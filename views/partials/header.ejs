@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title %></title>
+  <meta name="theme-color" content="#fffdf7">
+  <link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body data-role="<%= page === 'admin' || page === 'field' ? page : '' %>">
 <header class="site-header">
   <a class="logo" href="/">
-    <svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-      <path d="M20 35V15M20 25C4 28 3 12 5 9c12 0 15 6 15 16ZM20 19C20 6 30 3 37 3c1 13-5 22-17 22M20 28 9 16M20 22 30 10"/>
-    </svg>
-    <span>SRCA</span>
+    <img src="/images/brand/logo-mark.svg" width="78" height="54" alt="">
+    <span class="logo-text">SRCA<small>Solomon Rise &amp; Care Association</small></span>
   </a>
   <nav aria-label="Main navigation">
     <a class="<%= page === 'home' ? 'active' : '' %>" href="/">Home</a>
