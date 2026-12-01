@@ -1,0 +1,27 @@
+<%- include('partials/header', { page: 'field', title: 'Field Workspace | SRCA' }) %>
+
+<section class="content-section staff-section">
+  <h1>Field workspace</h1>
+  <p class="notice" data-connection-status></p>
+  <button type="button" data-sign-out>Sign out</button>
+
+  <h2>Assigned tasks</h2>
+  <div data-task-list></div>
+
+  <h2>New field record</h2>
+  <form id="record-form" class="card form-card">
+    <label>Project<select name="project" data-project-options></select></label>
+    <label>Pillar<select name="pillar" data-pillar-options></select></label>
+    <label>Location<input name="location" required></label>
+    <label>People served<input type="number" min="0" name="people" required></label>
+    <label>Notes<textarea name="notes"></textarea></label>
+    <label>Photo (optional)<input type="file" name="photo" accept="image/*"></label>
+    <label class="checkbox-label"><input name="photoConsent" type="checkbox"> Photo consent obtained (guardian if child)</label>
+    <button type="submit">Save for review</button>
+  </form>
+
+  <h2>My records</h2>
+  <div data-my-records></div>
+</section>
+
+<%- include('partials/footer') %>

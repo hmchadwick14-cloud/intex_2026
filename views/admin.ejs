@@ -1,0 +1,32 @@
+<%- include('partials/header', { page: 'admin', title: 'Admin Workspace | SRCA' }) %>
+
+<section class="content-section staff-section">
+  <span class="eyebrow">Staff workspace</span>
+  <h1>Overview <button class="button-small" type="button" data-sign-out>Sign out</button></h1>
+  <div class="card-grid metric-grid" data-metrics></div>
+
+  <h2>Assign a task</h2>
+  <form id="task-form" class="card form-card">
+    <label>Task<input name="name" required></label>
+    <label>Project<select name="project" data-project-options></select></label>
+    <label>Due date<input type="date" name="due" required></label>
+    <button type="submit">Assign to demo field worker</button>
+  </form>
+
+  <h2>Field records</h2>
+  <div class="scroll-container"><table data-record-table></table></div>
+
+  <h2>Inquiry records</h2>
+  <label>Filter inquiries<input id="inquiry-filter" placeholder="Filter inquiries"></label>
+  <div data-inquiry-list></div>
+
+  <h2>Post project</h2>
+  <form id="project-form" class="card form-card">
+    <label>Project name<input name="name" required></label>
+    <label>Pillar<select name="pillar" data-pillar-options></select></label>
+    <label>Description<textarea name="desc" required></textarea></label>
+    <button type="submit">Publish project</button>
+  </form>
+</section>
+
+<%- include('partials/footer') %>
