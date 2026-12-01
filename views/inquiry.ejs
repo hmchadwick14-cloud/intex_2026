@@ -9,7 +9,7 @@
   <% } else { %>
   <form id="inquiry-form" class="card form-card">
     <label>Inquiry type
-      <select name="type" required>
+      <select name="type" required data-edit-options>
         <option value="">Select an inquiry type</option>
         <option>Donor</option><option>Funder</option><option>University</option><option>Business</option><option>Volunteer/Mentor</option><option>Other</option>
       </select>
@@ -18,7 +18,7 @@
     <label>Email<input name="email" type="email" value="<%= currentUser.email %>" readonly required></label>
     <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
     <label>Are you representing an organization?
-      <select name="representingOrganization" required><option value="">Select one</option><option value="No">No, I am an individual</option><option value="Yes">Yes</option></select>
+      <select name="representingOrganization" required data-edit-options><option value="">Select one</option><option value="No">No, I am an individual</option><option value="Yes">Yes</option></select>
     </label>
     <label data-organization hidden>Organization and role<input name="organization"></label>
     <label>Country<select name="country" required><option value="">Select a country</option></select></label>
@@ -37,7 +37,7 @@
       <label class="checkbox-label"><input type="checkbox" name="support" value="In-kind"> In-kind</label>
     </fieldset>
     <label data-giving-range hidden>Giving range
-      <select name="givingRange"><option value="">Select a range</option><option>0–100</option><option>100–1,000</option><option>1,000–10,000</option><option>10,000+</option></select>
+      <select name="givingRange" data-edit-options><option value="">Select a range</option><option>0–100</option><option>100–1,000</option><option>1,000–10,000</option><option>10,000+</option></select>
     </label>
     <label data-university hidden>University and program<input name="university"></label>
     <label>Project (optional)<select name="project">

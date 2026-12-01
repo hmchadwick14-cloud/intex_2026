@@ -1,4 +1,16 @@
 const pillars = ['Education', 'Basic Human Needs', 'Job Creation'];
+
+const pillarButtons = document.querySelectorAll('[data-open-pillar]');
+if (pillarButtons.length) {
+  const pillarSections = document.querySelectorAll('.pillar-detail');
+  pillarButtons.forEach(button => button.addEventListener('click', () => {
+    const selectedId = button.dataset.openPillar;
+    pillarSections.forEach(section => { section.hidden = section.id !== selectedId; });
+    pillarButtons.forEach(item => item.setAttribute('aria-expanded', String(item === button)));
+    document.getElementById(selectedId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+}
+
 const read = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; }
   catch { return fallback; }
@@ -55,6 +67,30 @@ if (adminTablist) {
   });
   window.addEventListener('hashchange', () => activateAdminTab(tabForHash() || adminTabs[0], false));
 }
+
+document.querySelectorAll('[data-pillar-metrics-output]').forEach(container => {
+    const pillar = container.dataset.pillarMetricsOutput;
+    const approved = records.filter(record => record.status === 'Approved' && record.pillar === pillar);
+    const totals = new Map();
+    const peopleServed = approved.reduce((total, record) => total + Number(record.people || 0), 0);
+    if (peopleServed) totals.set('People served', peopleServed);
+    approved.forEach(record => (record.metrics || []).forEach(metric => {
+      if (metric.name !== 'People served' && Number.isFinite(Number(metric.value))) {
+        totals.set(metric.name, (totals.get(metric.name) || 0) + Number(metric.value));
+      }
+    }));
+    container.innerHTML = totals.size
+      ? [...totals].map(([name, value]) => `<article class="card metric-card"><span class="metric">${value}</span>${escapeHtml(name)}</article>`).join('')
+      : '<p class="metric-empty">No approved success metrics have been recorded for this pillar yet.</p>';
+/*
+  container.innerHTML = pillars.map(pillar => {
+    const people = records
+      .filter(record => record.status === 'Approved' && record.pillar === pillar)
+      .reduce((total, record) => total + Number(record.people || 0), 0);
+    return `<article class="card metric-card"><span class="metric">${people}</span>${pillar} · people served</article>`;
+  }).join('');
+*/
+});
 
 document.querySelectorAll('[data-project-options]').forEach(select => {
   select.innerHTML = projects.map(project => `<option>${escapeHtml(project.name)}</option>`).join('');
@@ -619,8 +655,7 @@ if (inquiryFilter && inquiryList) {
   });
 }
 
-const carousel = document.querySelector('[data-carousel]');
-if (carousel) {
+document.querySelectorAll('[data-carousel]').forEach(carousel => {
   const slides = Array.from(carousel.querySelectorAll('.carousel-slide'));
   let currentSlide = 0;
 
@@ -633,91 +668,4 @@ if (carousel) {
 
   carousel.querySelector('[data-carousel-prev]').addEventListener('click', () => showSlide(currentSlide - 1));
   carousel.querySelector('[data-carousel-next]').addEventListener('click', () => showSlide(currentSlide + 1));
-}
-
-const editablePaths = ['/', '/about', '/work', '/impact'];
-if (document.body.dataset.role === 'admin' && editablePaths.includes(window.location.pathname)) {
-  const main = document.querySelector('main');
-  const elements = Array.from(main.querySelectorAll('h1, h2, h3, p, figcaption, img'))
-    .filter(element => !element.closest('[data-project-list], form, .notice'));
-  const key = `public-content:${window.location.pathname}`;
-  const published = read(key, {});
-  const applyContent = content => {
-    elements.forEach((element, index) => {
-      if (!Object.prototype.hasOwnProperty.call(content, index)) return;
-      if (element.tagName === 'IMG') element.src = content[index];
-      else element.textContent = content[index];
-    });
-  };
-  applyContent(published);
-
-  if (document.body.dataset.role === 'admin') {
-    const toolbar = document.createElement('section');
-    toolbar.className = 'public-editor content-section';
-    toolbar.innerHTML = `
-      <div class="card">
-        <div class="actions"><strong>Public page editor · local prototype</strong>
-          <button type="button" class="button-small" data-open-editor>Edit this page</button></div>
-        <p class="muted">Edits are visible only in this browser. Project cards are edited on the admin project board.</p>
-        <form data-content-editor hidden>
-          <label>Page item<select name="item"></select></label>
-          <label data-content-label>Content<textarea name="content" required></textarea></label>
-          <p class="muted" data-image-help hidden>Use an HTTPS image URL or a path beginning with /images/. Provide descriptive alternative text in the page source.</p>
-          <div class="actions"><button type="button" data-preview-content>Preview item</button>
-            <button type="submit">Publish preview locally</button>
-            <button type="button" class="button-light" data-discard-content>Discard preview</button></div>
-          <p data-editor-status role="status"></p>
-        </form>
-      </div>`;
-    main.prepend(toolbar);
-    const form = toolbar.querySelector('[data-content-editor]');
-    const select = form.elements.namedItem('item');
-    const input = form.elements.content;
-    const status = toolbar.querySelector('[data-editor-status]');
-    const draft = { ...published };
-    elements.forEach((element, index) => {
-      const option = document.createElement('option');
-      option.value = index;
-      const label = element.tagName === 'IMG' ? `Image: ${element.alt || 'untitled'}` : `${element.tagName}: ${element.textContent.trim().slice(0, 60)}`;
-      option.textContent = label;
-      select.append(option);
-    });
-    const showItem = () => {
-      const element = elements[Number(select.value)];
-      const isImage = element.tagName === 'IMG';
-      input.value = isImage ? element.getAttribute('src') : element.textContent;
-      toolbar.querySelector('[data-content-label]').firstChild.textContent = isImage ? 'Image URL' : 'Text';
-      toolbar.querySelector('[data-image-help]').hidden = !isImage;
-    };
-    toolbar.querySelector('[data-open-editor]').addEventListener('click', () => {
-      form.hidden = !form.hidden;
-      if (!form.hidden) showItem();
-    });
-    select.addEventListener('change', showItem);
-    toolbar.querySelector('[data-preview-content]').addEventListener('click', () => {
-      const value = input.value.trim();
-      if (!value) { status.textContent = 'Enter content to preview.'; return; }
-      if (elements[Number(select.value)].tagName === 'IMG' && !/^\/images\/[^/\\]+$/i.test(value)) {
-        try {
-          if (new URL(value).protocol !== 'https:') throw new Error('Invalid protocol');
-        } catch {
-          status.textContent = 'Use an HTTPS image URL or a path beginning with /images/.';
-          return;
-        }
-      }
-      draft[select.value] = value;
-      applyContent(draft);
-      status.textContent = 'Previewing changes. Publish to save them in this browser.';
-    });
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      try {
-        write(key, draft);
-        status.textContent = 'Preview published in this browser.';
-      } catch {
-        status.textContent = 'Unable to save changes in this browser.';
-      }
-    });
-    toolbar.querySelector('[data-discard-content]').addEventListener('click', () => window.location.reload());
-  }
-}
+});
