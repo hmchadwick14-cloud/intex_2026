@@ -3,7 +3,9 @@
 <section class="content-section">
   <span class="eyebrow">About SRCA</span>
   <h1>Our story</h1>
-  <img class="wide-photo" src="/images/community-visit.jpg" alt="SRCA visitors meeting a Solomon Islands community">
+  <div class="photo-accent accent-right">
+    <img class="wide-photo" src="/images/community-visit.jpg" alt="SRCA visitors meeting a Solomon Islands community">
+  </div>
 
   <h2>Our mission</h2>
   <p>Working alongside communities to improve access to education, essential resources and sustainable livelihoods.</p>
@@ -16,6 +18,7 @@
   </div>
 
   <h2>Community stories</h2>
+  <div class="photo-accent carousel-frame">
   <section class="carousel" aria-label="SRCA community photo gallery" data-carousel>
     <div class="carousel-track">
       <figure class="carousel-slide active">
@@ -42,6 +45,20 @@
     <button class="carousel-button carousel-prev" type="button" aria-label="Previous photo" data-carousel-prev>‹</button>
     <button class="carousel-button carousel-next" type="button" aria-label="Next photo" data-carousel-next>›</button>
   </section>
+  </div>
+
+  <%# Keep this section last: the page editor saves content by element position. %>
+  <h2>Inspired by Solomon Islands</h2>
+  <div class="card-grid culture-grid">
+    <article class="card culture-card culture-bird">
+      <h3>The frigatebird</h3>
+      <p>Seen as a guide to fishermen. In our logo, its rising flight stands for communities rising together.</p>
+    </article>
+    <article class="card culture-card culture-weave">
+      <h3>Woven baskets and mats</h3>
+      <p>Baskets and mats are woven across Solomon Islands from pandanus and coconut leaves. They inspired the band at the top of our pages.</p>
+    </article>
+  </div>
 </section>
 
 <%- include('partials/footer') %>
