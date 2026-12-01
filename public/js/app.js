@@ -20,12 +20,61 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[char]));
 
-const projects = read('projects', [
-  { name: 'Education support', pillar: 'Education', desc: 'Help students access learning.' },
-  { name: 'Community water access', pillar: 'Basic Human Needs', desc: 'Support safe water infrastructure.' },
-  { name: 'Local livelihoods', pillar: 'Job Creation', desc: 'Build sustainable employment opportunities.' }
-]);
+const ensureIds = collection => collection.map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
+const migrateProjectCollections = () => {
+  if (localStorage.getItem('project-separation-v1')) return;
+  const legacyProjects = read('projects', []);
+  const oldTasks = read('tasks', []);
+  const oldRecords = read('records', []);
+  const oldInquiries = read('inquiries', []);
+  const universityProjects = ensureIds(read('universityProjects', legacyProjects.length ? legacyProjects : [
+    { name: 'Education support', pillar: 'Education', desc: 'Help students access learning.' },
+    { name: 'Community water access', pillar: 'Basic Human Needs', desc: 'Support safe water infrastructure.' },
+    { name: 'Local livelihoods', pillar: 'Job Creation', desc: 'Build sustainable employment opportunities.' }
+  ]));
+  const fieldProjects = ensureIds(read('fieldProjects', []));
+  const applications = read('applications', []);
+  const universityByName = new Map(universityProjects.map(project => [project.name, project]));
+  const fieldByName = new Map(fieldProjects.map(project => [project.name, project]));
+  const fieldNames = new Set([...oldTasks, ...oldRecords].map(item => item.project).filter(Boolean));
+  fieldNames.forEach(name => {
+    let project = fieldByName.get(name);
+    if (!project) {
+      const legacy = legacyProjects.find(item => item.name === name) || {};
+      project = { id: crypto.randomUUID(), name, pillar: legacy.pillar || 'Basic Human Needs', desc: legacy.desc || '' };
+      fieldProjects.push(project);
+      fieldByName.set(name, project);
+    }
+  });
+  const tasks = oldTasks.map(task => {
+    const project = fieldByName.get(task.project);
+    return { ...task, fieldProjectId: task.fieldProjectId || project?.id };
+  });
+  const records = oldRecords.map(record => {
+    const project = fieldByName.get(record.project);
+    return { ...record, fieldProjectId: record.fieldProjectId || project?.id };
+  });
+  const inquiries = [];
+  oldInquiries.forEach(inquiry => {
+    const universityProject = universityByName.get(inquiry.project);
+    if (universityProject) applications.push({ ...inquiry, universityProjectId: universityProject.id });
+    else inquiries.push(inquiry);
+  });
+  write('fieldProjects', fieldProjects);
+  write('universityProjects', universityProjects);
+  write('tasks', tasks);
+  write('records', records);
+  write('inquiries', inquiries);
+  write('applications', applications);
+  localStorage.setItem('project-separation-v1', 'complete');
+};
+migrateProjectCollections();
+const universityProjects = ensureIds(read('universityProjects', []));
+const fieldProjects = ensureIds(read('fieldProjects', []));
 const records = read('records', []);
+const tasks = read('tasks', []);
+const inquiries = read('inquiries', []);
+const applicationsData = read('applications', []);
 
 document.querySelectorAll('[data-demo-login]').forEach(button => {
   button.addEventListener('click', () => {
@@ -128,33 +177,33 @@ document.querySelectorAll('[data-pillar-metrics-output]').forEach(container => {
     const people = records
       .filter(record => record.status === 'Approved' && record.pillar === pillar)
       .reduce((total, record) => total + Number(record.people || 0), 0);
-    return `<article class="card metric-card"><span class="metric">${people}</span>${pillar} · people served</article>`;
+    return `<article class="card metric-card"><span class="metric">${people}</span>${pillar} Â· people served</article>`;
   }).join('');
 */
 });
 
-document.querySelectorAll('[data-project-options]').forEach(select => {
-  select.innerHTML = projects.map(project => `<option>${escapeHtml(project.name)}</option>`).join('');
+document.querySelectorAll('[data-field-project-options]').forEach(select => {
+  select.innerHTML = fieldProjects.map(project => `<option value="${escapeHtml(project.id)}">${escapeHtml(project.name)}</option>`).join('');
 });
 
-document.querySelectorAll('[data-pillar-options]').forEach(select => {
+document.querySelectorAll('[data-university-pillar-options]').forEach(select => {
   select.innerHTML = pillars.map(pillar => `<option>${pillar}</option>`).join('');
 });
 
 document.querySelectorAll('[data-project-list]').forEach(container => {
-  container.innerHTML = projects.map((project, index) => `
-    <article class="card" data-project-card="${index}">
+  container.innerHTML = universityProjects.map(project => `
+    <article class="card" data-project-card="${universityProjects.indexOf(project)}">
       <small data-project-field="pillar">${escapeHtml(project.pillar)}</small>
       <h3 data-project-field="name">${escapeHtml(project.name)}</h3>
       <p data-project-field="desc">${escapeHtml(project.desc)}</p>
-      <button type="button" data-project-index="${index}">Apply to partner</button>
+      <button type="button" data-university-project-id="${escapeHtml(project.id)}">Apply to partner</button>
     </article>
   `).join('');
 });
 
-document.querySelectorAll('[data-project-index]').forEach(button => {
+document.querySelectorAll('[data-university-project-id]').forEach(button => {
   button.addEventListener('click', () => {
-    sessionStorage.setItem('project', button.dataset.projectIndex);
+    sessionStorage.setItem('universityProjectId', button.dataset.universityProjectId);
     sessionStorage.setItem('inquirySource', window.location.pathname);
     window.location.href = '/inquiry';
   });
@@ -165,20 +214,16 @@ document.addEventListener('click', event => {
   if (link && window.location.pathname !== '/inquiry') sessionStorage.setItem('inquirySource', window.location.pathname);
 });
 
-const inquiryProject = document.querySelector('#inquiry-form select[name="project"]');
+const inquiryProject = document.querySelector('#inquiry-form [data-university-project-options]');
 if (inquiryProject) {
-  const selectedIndex = sessionStorage.getItem('project');
-  inquiryProject.innerHTML = '<option>General inquiry</option>' +
-    projects.map(project => `<option>${escapeHtml(project.name)}</option>`).join('');
-  if (selectedIndex !== null) {
-    const selected = projects[Number(selectedIndex)];
-    if (selected) inquiryProject.value = selected.name;
-    sessionStorage.removeItem('project');
+  const selectedId = sessionStorage.getItem('universityProjectId');
+  inquiryProject.innerHTML = '<option value="">General inquiry</option>' +
+    universityProjects.map(project => `<option value="${escapeHtml(project.id)}">${escapeHtml(project.name)}</option>`).join('');
+  if (selectedId !== null) {
+    if (universityProjects.some(project => project.id === selectedId)) inquiryProject.value = selectedId;
+    sessionStorage.removeItem('universityProjectId');
   }
 }
-
-const inquiries = read('inquiries', []);
-const tasks = read('tasks', []);
 
 const inquiryForm = document.querySelector('#inquiry-form');
 
@@ -216,7 +261,7 @@ if (inquiryForm) {
       if (!visible) input.value = '';
     });
     const application = inquiryForm.querySelector('[data-project-application]');
-    const isProject = inquiryProject.value && inquiryProject.value !== 'General inquiry';
+    const isProject = Boolean(inquiryProject.value);
     inquiryPillars.hidden = Boolean(isProject);
     inquiryPillars.disabled = Boolean(isProject);
     application.hidden = !isProject;
@@ -253,7 +298,7 @@ if (inquiryForm) {
       alert('Select at least one pillar.');
       return;
     }
-    if (!supportSelected.length) {
+    if (!inquiryProject.value && !supportSelected.length) {
       alert('Select at least one type of support.');
       return;
     }
@@ -289,13 +334,19 @@ if (inquiryForm) {
 
       // Temporary local storage until PostgreSQL is connected.
       try {
-        write('inquiries', [...inquiries, inquiry]);
+        if (inquiry.universityProjectId) {
+          const priorIndex = applicationsData.findIndex(item => item.email?.toLowerCase() === inquiry.email.toLowerCase() && item.universityProjectId === inquiry.universityProjectId);
+          if (priorIndex >= 0) applicationsData[priorIndex] = { ...applicationsData[priorIndex], ...inquiry, status: applicationsData[priorIndex].status || 'Pending' };
+          else applicationsData.push({ ...inquiry, status: 'Pending' });
+          write('applications', applicationsData);
+        } else {
+          write('inquiries', [...inquiries, inquiry]);
+          inquiries.push(inquiry);
+        }
       } catch {
         alert('Unable to save the inquiry on this device.');
         return;
       }
-
-      inquiries.push(inquiry);
 
       const sourcePage = inquiryForm.elements.sourcePage.value;
 
@@ -304,7 +355,7 @@ if (inquiryForm) {
       inquiryForm.elements.sourcePage.value = sourcePage;
       updateInquiryFields();
 
-      alert('Inquiry validated and saved on this device.');
+      alert('Submission validated and saved on this device.');
 
     } catch (error) {
       alert('Unable to connect to the server. Please try again.');
@@ -319,40 +370,71 @@ if (projectForm) {
   projectForm.addEventListener('submit', event => {
     event.preventDefault();
     const form = new FormData(projectForm);
-    const project = { name: form.get('name').trim(), pillar: form.get('pillar'), desc: form.get('desc').trim() };
+    const project = { id: form.get('id') || crypto.randomUUID(), name: form.get('name').trim(), pillar: form.get('pillar'), desc: form.get('desc').trim() };
     if (!project.name || !project.desc) { alert('Enter a project name and description.'); return; }
-    const index = form.get('index');
-    if (projects.some((item, i) => item.name.toLowerCase() === project.name.toLowerCase() && String(i) !== index)) {
+    const index = universityProjects.findIndex(item => item.id === project.id);
+    if (universityProjects.some((item, i) => item.name.toLowerCase() === project.name.toLowerCase() && i !== index)) {
       alert('A project with that name already exists.');
       return;
     }
-    if (index !== '') {
-      const oldName = projects[Number(index)].name;
-      [tasks, records, inquiries].forEach(collection => {
-        collection.forEach(item => { if (item.project === oldName) item.project = project.name; });
-      });
-      write('tasks', tasks);
-      write('records', records);
-      write('inquiries', inquiries);
-      projects[Number(index)] = project;
-    } else {
-      projects.push(project);
-    }
-    write('projects', projects);
+    if (index >= 0) universityProjects[index] = project;
+    else universityProjects.push(project);
+    write('universityProjects', universityProjects);
     window.location.reload();
   });
   document.querySelector('[data-cancel-project-edit]').addEventListener('click', () => {
     projectForm.reset();
-    projectForm.elements.index.value = '';
+    projectForm.elements.id.value = '';
     document.querySelector('[data-cancel-project-edit]').hidden = true;
   });
 }
 
 const taskForm = document.querySelector('#task-form');
+const fieldProjectForm = document.querySelector('#field-project-form');
+if (fieldProjectForm) {
+  fieldProjectForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(fieldProjectForm);
+    const project = { id: data.get('id') || crypto.randomUUID(), name: data.get('name').trim(), pillar: data.get('pillar'), desc: data.get('desc').trim() };
+    if (!project.name || !project.desc) { alert('Enter a field project name and description.'); return; }
+    const index = fieldProjects.findIndex(item => item.id === project.id);
+    if (fieldProjects.some((item, i) => i !== index && item.name.toLowerCase() === project.name.toLowerCase())) { alert('That field project name already exists.'); return; }
+    if (index >= 0) fieldProjects[index] = project;
+    else fieldProjects.push(project);
+    write('fieldProjects', fieldProjects);
+    window.location.reload();
+  });
+  document.querySelector('[data-cancel-field-project]').addEventListener('click', () => { fieldProjectForm.reset(); fieldProjectForm.elements.id.value = ''; });
+}
+document.querySelectorAll('[data-field-pillar-options]').forEach(select => {
+  select.innerHTML = pillars.map(pillar => `<option>${escapeHtml(pillar)}</option>`).join('');
+});
+const adminFieldProjects = document.querySelector('[data-admin-field-projects]');
+if (adminFieldProjects) {
+  adminFieldProjects.innerHTML = fieldProjects.map(project => {
+    const projectTasks = tasks.filter(task => task.fieldProjectId === project.id);
+    const projectRecords = records.filter(record => record.fieldProjectId === project.id);
+    return `<article class="card list-card"><h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.pillar)} · ${escapeHtml(project.desc)}</p><p>${projectTasks.length} task(s) · ${projectRecords.length} field record(s) · ${projectRecords.filter(record => record.status === 'Approved').length} approved</p><button type="button" data-edit-field-project="${escapeHtml(project.id)}">Edit field project</button></article>`;
+  }).join('') || '<p>No field projects yet.</p>';
+  adminFieldProjects.addEventListener('click', event => {
+    const button = event.target.closest('[data-edit-field-project]');
+    if (!button) return;
+    const project = fieldProjects.find(item => item.id === button.dataset.editFieldProject);
+    if (!project) return;
+    fieldProjectForm.elements.id.value = project.id;
+    fieldProjectForm.elements.name.value = project.name;
+    fieldProjectForm.elements.pillar.value = project.pillar;
+    fieldProjectForm.elements.desc.value = project.desc;
+    document.querySelector('[data-cancel-field-project]').hidden = false;
+    fieldProjectForm.scrollIntoView();
+  });
+}
 if (taskForm) {
   taskForm.addEventListener('submit', event => {
     event.preventDefault();
     const task = Object.fromEntries(new FormData(taskForm));
+    task.fieldProjectId = taskForm.elements.fieldProjectId.value;
+    delete task['field-project'];
     if (!task.name.trim() || !task.items.trim()) { alert('Enter a task name and items to complete.'); return; }
     task.status = 'Draft';
     tasks.push(task);
@@ -366,7 +448,7 @@ if (adminTasks) {
   adminTasks.innerHTML = tasks.length ? tasks.map((task, index) => `
     <article class="card list-card">
       <h3>${escapeHtml(task.name)}</h3>
-      <p>${escapeHtml(task.project)} · Due ${escapeHtml(task.due)} · ${escapeHtml(task.status || 'Assigned (legacy demo)')}</p>
+      <p>${escapeHtml(fieldProjects.find(project => project.id === task.fieldProjectId)?.name || 'Unassigned field project')} Â· Due ${escapeHtml(task.due)} Â· ${escapeHtml(task.status || 'Assigned (legacy demo)')}</p>
       <p class="preserve-lines">${escapeHtml(task.items || 'No items specified.')}</p>
       ${task.status === 'Draft' ? `<button type="button" data-deploy-task="${index}">Mark ready for field app</button>` : ''}
     </article>`).join('') : '<p>No tasks yet.</p>';
@@ -381,23 +463,23 @@ if (adminTasks) {
 
 const adminProjects = document.querySelector('[data-admin-projects]');
 if (adminProjects) {
-  adminProjects.innerHTML = projects.map((project, index) => {
-    const projectTasks = tasks.filter(task => task.project === project.name);
-    const projectRecords = records.filter(record => record.project === project.name);
+  adminProjects.innerHTML = universityProjects.map(project => {
+    const projectApplications = applicationsData.filter(application => application.universityProjectId === project.id);
     return `<article class="card list-card">
-      <h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.pillar)} · ${escapeHtml(project.desc)}</p>
-      <p>${projectTasks.length} task(s) · ${projectRecords.length} field record(s) · ${projectRecords.filter(record => record.status === 'Approved').length} approved</p>
-      <button type="button" data-edit-project="${index}">Edit project</button>
+      <h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.pillar)} Â· ${escapeHtml(project.desc)}</p>
+      <p>${projectApplications.length} application(s) Â· ${projectApplications.filter(application => application.status === 'Approved').length} approved</p>
+      <button type="button" data-edit-project="${escapeHtml(project.id)}">Edit project</button>
     </article>`;
-  }).join('') || '<p>No projects yet.</p>';
+  }).join('') || '<p>No university projects yet.</p>';
   adminProjects.addEventListener('click', event => {
     const button = event.target.closest('[data-edit-project]');
     if (!button) return;
-    const index = Number(button.dataset.editProject);
-    projectForm.elements.index.value = index;
-    projectForm.elements.name.value = projects[index].name;
-    projectForm.elements.pillar.value = projects[index].pillar;
-    projectForm.elements.desc.value = projects[index].desc;
+    const project = universityProjects.find(item => item.id === button.dataset.editProject);
+    if (!project) return;
+    projectForm.elements.id.value = project.id;
+    projectForm.elements.name.value = project.name;
+    projectForm.elements.pillar.value = project.pillar;
+    projectForm.elements.desc.value = project.desc;
     document.querySelector('[data-cancel-project-edit]').hidden = false;
     activateAdminTab(document.querySelector('#tab-project-editor'));
     projectForm.scrollIntoView();
@@ -412,16 +494,16 @@ const inquiryDetailsHtml = (inquiry, excluded) => inquiryColumns.filter(([, fiel
   }).join('');
 
 const applications = document.querySelector('[data-applications]');
+const universityProjectName = id => universityProjects.find(project => project.id === id)?.name || 'University project';
 if (applications) {
-  const projectInquiries = inquiries.map((inquiry, index) => ({ inquiry, index }))
-    .filter(({ inquiry }) => inquiry.project && inquiry.project !== 'General inquiry');
+  const projectInquiries = applicationsData.map((inquiry, index) => ({ inquiry, index }));
   applications.innerHTML = projectInquiries.map(({ inquiry, index }) => `
     <details class="card list-card application-card">
       <summary>
-        <strong>${escapeHtml(inquiry.name)} · ${escapeHtml(inquiry.project)}</strong>
-        <span class="application-contact">Email: ${escapeHtml(inquiry.email || 'Not provided')} · Phone: ${escapeHtml(inquiry.phone || 'Not provided')}</span>
+        <strong>${escapeHtml(inquiry.name)} Â· ${escapeHtml(universityProjectName(inquiry.universityProjectId))}</strong>
+        <span class="application-contact">Email: ${escapeHtml(inquiry.email || 'Not provided')} Â· Phone: ${escapeHtml(inquiry.phone || 'Not provided')}</span>
       </summary>
-      ${inquiryDetailsHtml(inquiry, ['project', 'name', 'email', 'phone', 'status', 'adminMessage'])}
+      ${inquiryDetailsHtml(inquiry, ['universityProjectId', 'project', 'name', 'email', 'phone', 'status', 'adminMessage'])}
       <p>Status: <strong data-application-status>${escapeHtml(inquiry.status || 'Pending')}</strong></p>
       <form data-application-response="${index}" class="form-card">
         <label>Message to applicant<textarea name="adminMessage">${escapeHtml(inquiry.adminMessage || '')}</textarea></label>
@@ -436,22 +518,23 @@ if (applications) {
   applications.addEventListener('submit', event => {
     event.preventDefault();
     const form = event.target;
-    const inquiry = inquiries[Number(form.dataset.applicationResponse)];
+    const inquiry = applicationsData[Number(form.dataset.applicationResponse)];
     const message = form.elements.adminMessage.value.trim();
     const action = event.submitter.value;
     const email = String(inquiry.email || '').trim();
     if (!/^[^\s@]+@[^\s@]+$/.test(email)) { alert('A valid applicant email is required to draft a response.'); return; }
     if (action === 'message' && !message) { alert('Enter a message to the applicant.'); return; }
     const updated = { ...inquiry, status: action === 'approve' ? 'Approved' : (inquiry.status || 'Pending'), adminMessage: message };
-    const next = inquiries.slice();
+    const next = applicationsData.slice();
     next[Number(form.dataset.applicationResponse)] = updated;
-    try { write('inquiries', next); }
+    try { write('applications', next); }
     catch { alert('Unable to save the response on this device.'); return; }
     Object.assign(inquiry, updated);
+    applicationsData[Number(form.dataset.applicationResponse)] = updated;
     form.closest('details').querySelector('[data-application-status]').textContent = updated.status;
     if (updated.status === 'Approved') form.querySelector('[value="approve"]').disabled = true;
     form.querySelector('[data-response-status]').textContent = 'Saved locally. Send the email draft to notify the applicant.';
-    const body = `Hello ${inquiry.name},\r\n\r\nYour application for ${inquiry.project} is ${updated.status.toLowerCase()}.\r\n${message ? `\r\n${message}\r\n` : ''}\r\nSRC&A`;
+    const body = `Hello ${inquiry.name},\r\n\r\nYour application for ${universityProjectName(inquiry.universityProjectId)} is ${updated.status.toLowerCase()}.\r\n${message ? `\r\n${message}\r\n` : ''}\r\nSRC&A`;
     const link = document.createElement('a');
     link.href = inquiryEmailLink(email, body);
     link.click();
@@ -462,10 +545,10 @@ const serviceSubmissions = document.querySelector('[data-service-submissions]');
 if (serviceSubmissions) {
   const email = sessionStorage.getItem('demoEmail') || '';
   document.querySelector('[data-service-email]').textContent = email;
-  const matches = inquiriesForEmail(inquiries, email);
+  const matches = [...inquiriesForEmail(inquiries, email), ...inquiriesForEmail(applicationsData, email)];
   serviceSubmissions.innerHTML = matches.map(inquiry => `
     <article class="card list-card">
-      <h3>${escapeHtml(inquiry.project && inquiry.project !== 'General inquiry' ? inquiry.project : 'General inquiry')}</h3>
+      <h3>${escapeHtml(inquiry.universityProjectId ? universityProjectName(inquiry.universityProjectId) : 'General inquiry')}</h3>
       <p>Status: <strong>${escapeHtml(inquiry.status || 'Pending')}</strong></p>
       ${inquiry.adminMessage ? `<p class="preserve-lines"><strong>Admin message:</strong> ${escapeHtml(inquiry.adminMessage)}</p>` : ''}
       ${inquiryDetailsHtml(inquiry, ['status', 'adminMessage'])}
@@ -476,10 +559,10 @@ const reviewRecords = document.querySelector('[data-review-records]');
 if (reviewRecords) {
   reviewRecords.innerHTML = records.map((record, index) => `
     <article class="card list-card">
-      <h3>${escapeHtml(record.project || record.business)} · ${escapeHtml(record.status)}</h3>
-      <p>${escapeHtml(record.pillar)} · ${escapeHtml(record.location)}${record.people !== undefined ? ` · ${escapeHtml(record.people)} people served` : ''}</p>
-      ${record.entryType ? `<p>${escapeHtml(record.entryType)} · ${escapeHtml(record.date)} · Recorded by ${escapeHtml(record.recordedBy)}</p>` : ''}
-      ${record.metrics ? `<p>Metrics: ${record.metrics.map(metric => `${escapeHtml(metric.name)}: ${escapeHtml(metric.value)}`).join(' · ')}</p>` : ''}
+      <h3>${escapeHtml(fieldProjects.find(project => project.id === record.fieldProjectId)?.name || record.business || 'Field record')} Â· ${escapeHtml(record.status)}</h3>
+      <p>${escapeHtml(record.pillar)} Â· ${escapeHtml(record.location)}${record.people !== undefined ? ` Â· ${escapeHtml(record.people)} people served` : ''}</p>
+      ${record.entryType ? `<p>${escapeHtml(record.entryType)} Â· ${escapeHtml(record.date)} Â· Recorded by ${escapeHtml(record.recordedBy)}</p>` : ''}
+      ${record.metrics ? `<p>Metrics: ${record.metrics.map(metric => `${escapeHtml(metric.name)}: ${escapeHtml(metric.value)}`).join(' Â· ')}</p>` : ''}
       <p class="preserve-lines">${escapeHtml(record.notes)}</p>
       ${(record.photos || (record.photo ? [record.photo] : [])).map(photo => `<img class="review-photo" src="${escapeHtml(photo)}" alt="Submitted photo">`).join('')}
       ${record.consentNames ? `<p class="preserve-lines">Consent recorded for: ${escapeHtml(record.consentNames)}</p>` : ''}
@@ -509,7 +592,7 @@ if (recordTable) {
   recordTable.innerHTML = '<tr><th>Project</th><th>People</th><th>Status</th><th>Review</th></tr>' +
     records.map((record, index) => `
       <tr>
-        <td>${escapeHtml(record.project)}${record.photo ? `<br><img width="65" src="${escapeHtml(record.photo)}" alt="Submitted photo">` : ''}</td>
+        <td>${escapeHtml(fieldProjects.find(project => project.id === record.fieldProjectId)?.name || '')}${record.photo ? `<br><img width="65" src="${escapeHtml(record.photo)}" alt="Submitted photo">` : ''}</td>
         <td>${escapeHtml(record.people)}</td>
         <td>${escapeHtml(record.status)}</td>
         <td>
@@ -542,7 +625,7 @@ if (inquiryFilter && inquiryList) {
   const exportButton = document.querySelector('#inquiry-export');
   const count = document.querySelector('#inquiry-count');
   const filtersContainer = document.querySelector('[data-inquiry-filters]');
-  const dropdownFields = new Set(['type', 'representingOrganization', 'country', 'state', 'givingRange', 'project']);
+  const dropdownFields = new Set(['type', 'representingOrganization', 'country', 'state', 'givingRange', 'universityProjectId']);
   inquiryColumns.forEach(([label, field]) => {
     searchField.add(new Option(label, field));
     if (!dropdownFields.has(field)) return;
@@ -589,7 +672,7 @@ if (inquiryFilter && inquiryList) {
     inquiryList.innerHTML = matches
       .map(inquiry => `
         <div class="card list-card">
-          <b>${escapeHtml(inquiry.type)} · ${escapeHtml(inquiry.name)}</b>
+          <b>${escapeHtml(inquiry.type)} Â· ${escapeHtml(inquiry.name)}</b>
           ${inquiryDetailsHtml(inquiry, ['type', 'name'])}
           ${typeof inquiry.email === 'string' && /^[^\s@]+@[^\s@]+$/.test(inquiry.email.trim())
             ? `<a class="button button-small" href="${escapeHtml(inquiryEmailLink(inquiry.email.trim()))}">Email response</a>`

@@ -138,7 +138,7 @@ if (typeof document !== 'undefined') (() => {
     main.querySelectorAll('[data-project-field]').forEach(element => {
       const index = Number(element.closest('[data-project-card]').dataset.projectCard);
       const property = element.dataset.projectField;
-      addField(element, projectStore, 'project', `${index}:${property}`, projects[index][property], {
+      addField(element, projectStore, 'project', `${index}:${property}`, universityProjects[index][property], {
         label: { name: 'Project name', pillar: 'Pillar', desc: 'Project description' }[property], index, property
       });
     });
@@ -378,14 +378,11 @@ if (typeof document !== 'undefined') (() => {
     const entries = [[shared.key, shared.draft], [page.key, page.draft]];
     const changes = Array.from(allFields).filter(field => field.kind === 'project' && isChanged(field));
     if (changes.length) {
-      const updated = projects.map(project => ({ ...project }));
+      const updated = universityProjects.map(project => ({ ...project }));
       changes.forEach(field => { updated[field.index][field.property] = valueOf(field); });
       const error = projectError(updated);
       if (error) { status.textContent = error; return; }
-      const renames = new Map(projects.map((project, index) => [project.name, updated[index].name])
-        .filter(([before, after]) => before !== after));
-      entries.push(['projects', updated]);
-      if (renames.size) ['tasks', 'records', 'inquiries'].forEach(key => entries.push([key, renameProjects(read(key, []), renames)]));
+      entries.push(['universityProjects', updated]);
     }
     try {
       saveAll(entries);

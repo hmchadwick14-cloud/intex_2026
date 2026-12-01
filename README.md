@@ -33,18 +33,23 @@ Response" as the subject. CSV export downloads matching records from this
 browser only. Cells that could be interpreted as spreadsheet formulas are
 prefixed with an apostrophe for safety.
 
-The records tabs edit or delete the local users, inquiries, projects, tasks,
-field records and businesses. Complex values are edited as JSON. User promotion
+The records tabs edit or delete the local users, inquiries, field projects,
+university projects, applications, tasks, field records and businesses. These
+are separate browser-local collections in this prototype. Field projects hold
+SRCA activities assigned to field tasks and referenced by field records.
+University projects appear on the public Project Board and receive applications;
+applications are stored separately from general inquiries. Complex values are
+edited as JSON. User promotion
 changes demo access only; the user must sign in again to see the change.
 Project responses and approvals are saved locally and open an email draft;
 an admin must send it manually. No email is sent automatically.
 
 The inquiry form captures its source page and supports multiple pillars for
-general inquiries and multiple support types. Selecting a project hides the
+general inquiries and multiple support types. Selecting a university project hides the
 pillar selection and shows optional questions about the
-applicant's plan, assistance needed and other details. Project inquiries and
-their answers appear in collapsible cards on the project board's applications
-tab and in inquiry records. General inquiries retain the message field. Admin pages with multiple
+applicant's plan, assistance needed and other details. Applications and their
+answers appear in collapsible cards on the project board's applications tab;
+general inquiries remain in the inquiry collection. Admin pages with multiple
 sections use tabs. Giving ranges are shown without a currency until one is
 specified. The demo field workspace has been removed; existing local field
 records remain available for review and editing.

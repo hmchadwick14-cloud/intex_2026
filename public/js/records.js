@@ -1,7 +1,9 @@
 const collections = {
   inquiries,
   users: read('users', []),
-  projects,
+  fieldProjects,
+  universityProjects,
+  applications: applicationsData,
   tasks,
   records,
   businesses: read('businesses', [])
@@ -10,8 +12,8 @@ const collections = {
 const recordLabel = key => key.replace(/([A-Z])/g, ' $1').replace(/^./, char => char.toUpperCase());
 const recordTitle = (key, item) => {
   if (typeof item === 'string') return item;
-  if (key === 'users') return `${item.email} · ${item.role}`;
-  if (key === 'records') return `${item.project || item.business || 'Field record'} · ${item.status || 'Pending'}`;
+  if (key === 'users') return `${item.email} Â· ${item.role}`;
+  if (key === 'records') return `${fieldProjects.find(project => project.id === item.fieldProjectId)?.name || item.business || 'Field record'} Â· ${item.status || 'Pending'}`;
   return item.name || item.project || 'Record';
 };
 
@@ -106,14 +108,12 @@ document.addEventListener('click', event => {
         alert('Cannot change a demo email while it is linked to inquiries.'); return;
       }
     }
-    if (key === 'projects') {
+    if (key === 'fieldProjects' || key === 'universityProjects') {
       updated.name = updated.name.trim();
       if (!updated.name || !updated.desc.trim()) { alert('Project name and description are required.'); return; }
       if (!pillars.includes(updated.pillar)) { alert('Use a valid project pillar.'); return; }
       if (collection.some((project, i) => i !== index && project.name.toLowerCase() === updated.name.toLowerCase())) { alert('That project name already exists.'); return; }
-      if (updated.name !== item.name && [tasks, records, inquiries].some(list => list.some(entry => entry.project === item.name))) {
-        alert('This project has linked records. Rename it on the project board to update those references.'); return;
-      }
+      updated.id = item.id;
     }
     if (key === 'businesses') {
       updated.name = updated.name.trim();
@@ -123,13 +123,13 @@ document.addEventListener('click', event => {
         alert('Cannot rename a business while field records reference it.'); return;
       }
     }
-    if (key === 'inquiries' && !/^[^\s@]+@[^\s@]+$/.test(String(updated.email || '').trim())) {
+    if (['inquiries', 'applications'].includes(key) && !/^[^\s@]+@[^\s@]+$/.test(String(updated.email || '').trim())) {
       alert('Enter a valid inquiry email address.'); return;
     }
-    if (['inquiries', 'records'].includes(key) && updated.status && !['Pending', 'Approved', 'Rejected'].includes(updated.status)) {
+    if (['inquiries', 'applications', 'records'].includes(key) && updated.status && !['Pending', 'Approved', 'Rejected'].includes(updated.status)) {
       alert('Status must be Pending, Approved, or Rejected.'); return;
     }
-    if (key === 'inquiries' && ['pillars', 'support'].some(field => updated[field] && (!Array.isArray(updated[field]) || updated[field].some(value => typeof value !== 'string')))) {
+    if (['inquiries', 'applications'].includes(key) && ['pillars', 'support'].some(field => updated[field] && (!Array.isArray(updated[field]) || updated[field].some(value => typeof value !== 'string')))) {
       alert('Pillars and support must be JSON arrays of text values.'); return;
     }
     if (key === 'records' && updated.metrics) {

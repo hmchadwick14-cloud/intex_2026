@@ -3,13 +3,14 @@ const inquiryColumns = [
   ['Representing an organization', 'representingOrganization'], ['Organization and role', 'organization'],
   ['Country', 'country'], ['State', 'state'], ['Pillars of interest', 'pillars'],
   ['Type of support', 'support'], ['Giving range', 'givingRange'], ['University and program', 'university'],
-  ['Project', 'project'], ['Project completion plan', 'projectPlan'], ['Assistance needed', 'projectAssistance'],
+  ['University project', 'universityProjectId'], ['Project completion plan', 'projectPlan'], ['Assistance needed', 'projectAssistance'],
   ['Other project details', 'projectDetails'], ['Message', 'message'], ['Status', 'status'], ['Admin message', 'adminMessage'], ['Newsletter opt-in', 'newsletter'],
   ['Contact consent', 'contactConsent'], ['Source page', 'sourcePage'], ['Funding plan (legacy)', 'funding']
 ];
 
 function inquiryValues(inquiry, field) {
   const value = inquiry[field];
+  if (field === 'universityProjectId') return [universityProjects.find(project => project.id === value)?.name || value].filter(Boolean);
   if (field === 'contactConsent' || field === 'newsletter') return [value && value !== 'false' ? 'Yes' : 'No'];
   return (Array.isArray(value) ? value : [value]).filter(item => item !== undefined && item !== null && item !== '').map(String);
 }
