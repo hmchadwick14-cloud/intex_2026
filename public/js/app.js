@@ -100,13 +100,47 @@ const inquiries = read('inquiries', []);
 const tasks = read('tasks', []);
 
 const inquiryForm = document.querySelector('#inquiry-form');
+
 if (inquiryForm) {
-  inquiryForm.addEventListener('submit', event => {
+  inquiryForm.addEventListener('submit', async event => {
     event.preventDefault();
-    inquiries.push(Object.fromEntries(new FormData(inquiryForm)));
-    write('inquiries', inquiries);
-    inquiryForm.reset();
-    alert('Saved on this device.');
+
+    const inquiry = Object.fromEntries(new FormData(inquiryForm));
+    const button = inquiryForm.querySelector('button[type="submit"]');
+
+    button.disabled = true;
+
+    try {
+      const response = await fetch('/api/inquiries/validate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(inquiry)
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        alert(result.errors?.join('\n') ||
+              result.message ||
+              'Unable to submit inquiry.');
+        return;
+      }
+
+      inquiry.email = result.email;
+
+      inquiries.push(inquiry);
+      write('inquiries', inquiries);
+
+      inquiryForm.reset();
+      alert('Inquiry validated and saved on this device.');
+
+    } catch (error) {
+      alert('Unable to connect to the server. Please try again.');
+    } finally {
+      button.disabled = false;
+    }
   });
 }
 
