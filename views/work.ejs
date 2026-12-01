@@ -39,6 +39,24 @@
   <h1>Lasting change begins locally.</h1>
   <p>SRCA works alongside communities in the Solomon Islands.</p>
 
+  <div class="card-grid">
+    <article class="card pillar-card">
+      <img src="/images/education-classroom.jpg" alt="Students learning in a classroom">
+      <h3><button class="pillar-select" type="button" data-open-pillar="education" aria-controls="education" aria-expanded="false">Education <span aria-hidden="true">→</span></button></h3>
+      <p>Access to learning and brighter futures.</p>
+    </article>
+    <article class="card pillar-card">
+      <img src="/images/water-tank.jpg" alt="Completed community water tank">
+      <h3><button class="pillar-select" type="button" data-open-pillar="clean-water-shelter" aria-controls="clean-water-shelter" aria-expanded="false">Basic Human Needs <span aria-hidden="true">→</span></button></h3>
+      <p>Clean water, sanitation and safe shelter.</p>
+    </article>
+    <article class="card pillar-card">
+      <img src="/images/small-business-class.jpg" alt="Small business training class">
+      <h3><button class="pillar-select" type="button" data-open-pillar="job-creation" aria-controls="job-creation" aria-expanded="false">Job Creation <span aria-hidden="true">→</span></button></h3>
+      <p>Meaningful work and sustainable livelihoods.</p>
+    </article>
+  </div>
+
   <%# Every focus area uses the same layout. Edit the wording here. %>
   <% const focusAreas = [
     {
@@ -82,7 +100,7 @@
     }
   ]; %>
   <% focusAreas.forEach(area => { %>
-  <section class="focus-area" id="<%= area.id %>">
+  <section class="focus-area pillar-detail" id="<%= area.id %>" hidden>
     <div class="focus-content">
       <span class="eyebrow">Focus area</span>
       <h2><%= area.title %></h2>
@@ -92,6 +110,14 @@
         <div><dt><%= label %></dt><dd><%= description %></dd></div>
         <% }); %>
       </dl>
+      <% if (area.id === 'clean-water-shelter') { %>
+      <h3>Success metrics</h3>
+      <div class="card-grid metric-grid essentials-metrics">
+        <article class="card metric-card"><span class="metric">105</span><strong>WASH stations built</strong><p>At members’ homes, each with a water tank, toilet, shower and sink.</p></article>
+        <article class="card metric-card"><span class="metric">450+</span><strong>People served</strong><p>With safe water and sanitation.</p></article>
+        <article class="card metric-card"><span class="metric">65</span><strong>Widows and single mothers receiving food</strong><p>For those with no way to earn a living and no family to help.</p></article>
+      </div>
+      <% } %>
     </div>
     <div class="focus-photo photo-accent accent-right">
       <img src="<%= area.image %>" alt="<%= area.alt %>">
