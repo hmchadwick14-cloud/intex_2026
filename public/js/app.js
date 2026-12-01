@@ -1,4 +1,15 @@
 const pillars = ['Education', 'Basic Human Needs', 'Job Creation'];
+
+const pillarButtons = document.querySelectorAll('[data-open-pillar]');
+if (pillarButtons.length) {
+  const pillarSections = document.querySelectorAll('.pillar-detail');
+  pillarButtons.forEach(button => button.addEventListener('click', () => {
+    const selectedId = button.dataset.openPillar;
+    pillarSections.forEach(section => { section.hidden = section.id !== selectedId; });
+    pillarButtons.forEach(item => item.setAttribute('aria-expanded', String(item === button)));
+    document.getElementById(selectedId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+}
 const read = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; }
   catch { return fallback; }
@@ -94,13 +105,28 @@ if (adminTablist) {
   window.addEventListener('hashchange', () => activateAdminTab(tabForHash() || adminTabs[0], false));
 }
 
-document.querySelectorAll('[data-metrics]').forEach(container => {
+document.querySelectorAll('[data-pillar-metrics-output]').forEach(container => {
+    const pillar = container.dataset.pillarMetricsOutput;
+    const approved = records.filter(record => record.status === 'Approved' && record.pillar === pillar);
+    const totals = new Map();
+    const peopleServed = approved.reduce((total, record) => total + Number(record.people || 0), 0);
+    if (peopleServed) totals.set('People served', peopleServed);
+    approved.forEach(record => (record.metrics || []).forEach(metric => {
+      if (metric.name !== 'People served' && Number.isFinite(Number(metric.value))) {
+        totals.set(metric.name, (totals.get(metric.name) || 0) + Number(metric.value));
+      }
+    }));
+    container.innerHTML = totals.size
+      ? [...totals].map(([name, value]) => `<article class="card metric-card"><span class="metric">${value}</span>${escapeHtml(name)}</article>`).join('')
+      : '<p class="metric-empty">No approved success metrics have been recorded for this pillar yet.</p>';
+/*
   container.innerHTML = pillars.map(pillar => {
     const people = records
       .filter(record => record.status === 'Approved' && record.pillar === pillar)
       .reduce((total, record) => total + Number(record.people || 0), 0);
     return `<article class="card metric-card"><span class="metric">${people}</span>${pillar} · people served</article>`;
   }).join('');
+*/
 });
 
 document.querySelectorAll('[data-project-options]').forEach(select => {

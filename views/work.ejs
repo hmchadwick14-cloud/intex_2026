@@ -8,23 +8,67 @@
   <div class="card-grid">
     <article class="card pillar-card">
       <img src="/images/education-classroom.jpg" alt="Students learning in a classroom">
-      <h3>Education</h3>
+      <h3><button class="pillar-select" type="button" data-open-pillar="education" aria-controls="education" aria-expanded="false">Education <span aria-hidden="true">→</span></button></h3>
       <p>Access to learning and brighter futures.</p>
     </article>
     <article class="card pillar-card">
       <img src="/images/water-tank.jpg" alt="Completed community water tank">
-      <h3>Basic Human Needs</h3>
+      <h3><button class="pillar-select" type="button" data-open-pillar="basic-needs" aria-controls="basic-needs" aria-expanded="false">Basic Human Needs <span aria-hidden="true">→</span></button></h3>
       <p>Clean water, sanitation and safe shelter.</p>
     </article>
     <article class="card pillar-card">
       <img src="/images/small-business-class.jpg" alt="Small business training class">
-      <h3>Job Creation</h3>
+      <h3><button class="pillar-select" type="button" data-open-pillar="job-creation" aria-controls="job-creation" aria-expanded="false">Job Creation <span aria-hidden="true">→</span></button></h3>
       <p>Meaningful work and sustainable livelihoods.</p>
     </article>
   </div>
 
-  <h2>Our impact</h2>
-  <div class="card-grid metric-grid" data-metrics></div>
+  <section class="pillar-detail" id="education" data-pillar-metrics="Education" hidden>
+    <span class="eyebrow">Pillar 1</span>
+    <h2>Education</h2>
+    <p>We work with communities to make learning more accessible and support students as they build skills for the future.</p>
+    <h3>Our goals</h3>
+    <ul><li>Improve access to learning resources and supportive learning spaces.</li><li>Help students stay engaged in education.</li></ul>
+    <h3>Projects and stories</h3>
+    <div class="card-grid">
+      <article class="card"><img class="wide-photo" src="/images/education-classroom.jpg" alt="Students learning together in a classroom"><h3>Learning together</h3><p>Community education efforts focus on the conditions and resources students need to learn.</p></article>
+      <article class="card"><img class="wide-photo" src="/images/coastal-children.jpg" alt="Children in a Solomon Islands community"><h3>Students at the center</h3><p>Education projects are shaped around the needs and priorities of local families and students.</p></article>
+    </div>
+    <h3>Success metrics</h3><div class="card-grid metric-grid" data-pillar-metrics-output="Education"></div>
+  </section>
+
+  <section class="pillar-detail" id="basic-needs" data-pillar-metrics="Basic Human Needs" hidden>
+    <span class="eyebrow">Pillar 2</span>
+    <h2>Basic Human Needs</h2>
+    <p>We partner with communities to strengthen access to essentials such as clean water, sanitation and safe shelter.</p>
+    <h3>Our goals</h3>
+    <ul><li>Support reliable access to safe water and sanitation.</li><li>Help families improve the safety and resilience of their homes.</li></ul>
+    <h3>Projects and stories</h3>
+    <div class="card-grid">
+      <article class="card"><img class="wide-photo" src="/images/water-tank.jpg" alt="Community water tank"><h3>Community water access</h3><p>Water projects support essential infrastructure planned with local communities.</p></article>
+      <article class="card"><img class="wide-photo" src="/images/home-repair-after.jpg" alt="A home after repair work"><h3>Safer homes</h3><p>Home repair work helps address practical safety needs identified with residents.</p></article>
+    </div>
+    <h3>Success metrics</h3>
+    <div class="card-grid metric-grid essentials-metrics">
+      <article class="card metric-card"><span class="metric">105</span><strong>Wash stations built</strong><p>At members’ homes, each with a water tank, toilet, shower and sink.</p></article>
+      <article class="card metric-card"><span class="metric">450+</span><strong>People served</strong><p>With safe water and sanitation.</p></article>
+      <article class="card metric-card"><span class="metric">65</span><strong>Widows and single mothers receiving food</strong><p>For those with no way to earn a living and no family to help.</p></article>
+    </div>
+  </section>
+
+  <section class="pillar-detail" id="job-creation" data-pillar-metrics="Job Creation" hidden>
+    <span class="eyebrow">Pillar 3</span>
+    <h2>Job Creation</h2>
+    <p>We support practical pathways to meaningful work, local enterprise and sustainable livelihoods.</p>
+    <h3>Our goals</h3>
+    <ul><li>Build skills that support employment and small businesses.</li><li>Strengthen locally led livelihood opportunities.</li></ul>
+    <h3>Projects and stories</h3>
+    <div class="card-grid">
+      <article class="card"><img class="wide-photo" src="/images/small-business-class.jpg" alt="Participants in a small business training class"><h3>Small business skills</h3><p>Training gives participants space to develop practical knowledge for local enterprise.</p></article>
+      <article class="card"><img class="wide-photo" src="/images/field-officers.jpg" alt="Field officers meeting with community members"><h3>Locally shaped opportunities</h3><p>Field officers work with community members to understand priorities and plan next steps.</p></article>
+    </div>
+    <h3>Success metrics</h3><div class="card-grid metric-grid" data-pillar-metrics-output="Job Creation"></div>
+  </section>
 
   <h2>Accountability</h2>
   <p>Approved field records inform our impact reporting. Financial reports will be added when verified information is available.</p>
