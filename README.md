@@ -19,7 +19,19 @@ through the admin project board. The preview and publication are browser-local,
 not a deployment to a shared public website. Real authentication, shared
 storage and field-app integration remain future work.
 
-On the admin inquiry records page, choose a field to search and optionally
-filter by inquiry type. CSV export downloads the matching records from this
-browser only. Cells that could be interpreted as spreadsheet formulas are
-prefixed with an apostrophe for safety.
+On the admin inquiry records page, search by field and select multiple values
+in dropdown-based filter categories. Values within a category match any selected
+value; different categories must all match. An inquiry's email response button
+opens the default email application with the recipient and "SRC&A Inquiry
+Response" as the subject. CSV export downloads matching
+records from this browser only. Cells that could be interpreted as spreadsheet
+formulas are prefixed with an apostrophe for safety.
+
+The inquiry form captures its source page and supports multiple pillars and
+support types. The optional project selection preserves the prototype's
+project-application workflow. Giving ranges are shown without a currency until
+one is specified. New field records require GPS permission and at least one
+metric, use the local project list or a separately maintained local business
+list, and are attributed to the shared demo field worker. Photos and stories
+require recorded consent and names. New records always start pending for admin
+review. Browser geolocation requires a secure context (HTTPS or localhost).

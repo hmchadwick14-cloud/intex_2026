@@ -2,19 +2,44 @@
 
 <section class="content-section narrow-section">
   <h1>Let's work together.</h1>
-  <p class="notice">Prototype: inquiries are saved only in this browser and are not sent to SRCA.</p>
+  <p class="notice">Prototype: inquiries are saved only in this browser and are not sent to SRCA. Do not enter real personal information.</p>
   <form id="inquiry-form" class="card form-card">
     <label>Inquiry type
-      <select name="type">
-        <option>Donor</option><option>University</option><option>Business</option><option>Other</option>
+      <select name="type" required>
+        <option value="">Select an inquiry type</option>
+        <option>Donor</option><option>Funder</option><option>University</option><option>Business</option><option>Volunteer/Mentor</option><option>Other</option>
       </select>
     </label>
     <label>Name<input name="name" autocomplete="name" required></label>
     <label>Email<input name="email" type="email" autocomplete="email" required></label>
-    <label>Project<select name="project" data-project-options></select></label>
-    <label>Message / proposed solution<textarea name="message" required></textarea></label>
-    <label>Funding plan<textarea name="funding"></textarea></label>
+    <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
+    <label>Are you representing an organization?
+      <select name="representingOrganization" required><option value="">Select one</option><option value="No">No, I am an individual</option><option value="Yes">Yes</option></select>
+    </label>
+    <label data-organization hidden>Organization and role<input name="organization"></label>
+    <label>Country<select name="country" required><option value="">Select a country</option></select></label>
+    <label data-state hidden>State<select name="state"><option value="">Select a state</option></select></label>
+    <fieldset><legend>Pillars of interest (select at least one)</legend>
+      <label class="checkbox-label"><input type="checkbox" name="pillars" value="Education"> Education</label>
+      <label class="checkbox-label"><input type="checkbox" name="pillars" value="Basic Human Needs"> Basic Human Needs</label>
+      <label class="checkbox-label"><input type="checkbox" name="pillars" value="Job Creation"> Job Creation</label>
+    </fieldset>
+    <fieldset><legend>Type of support (select at least one)</legend>
+      <label class="checkbox-label"><input type="checkbox" name="support" value="Funding"> Funding</label>
+      <label class="checkbox-label"><input type="checkbox" name="support" value="Student projects"> Student projects</label>
+      <label class="checkbox-label"><input type="checkbox" name="support" value="Mentoring"> Mentoring</label>
+      <label class="checkbox-label"><input type="checkbox" name="support" value="Expertise"> Expertise</label>
+      <label class="checkbox-label"><input type="checkbox" name="support" value="In-kind"> In-kind</label>
+    </fieldset>
+    <label data-giving-range hidden>Giving range
+      <select name="givingRange"><option value="">Select a range</option><option>0–100</option><option>100–1,000</option><option>1,000–10,000</option><option>10,000+</option></select>
+    </label>
+    <label data-university hidden>University and program<input name="university"></label>
+    <label>Project (optional)<select name="project" data-project-options></select></label>
+    <label>Message<textarea name="message" required></textarea></label>
+    <label class="checkbox-label"><input name="newsletter" type="checkbox"> Subscribe to the newsletter.</label>
     <label class="checkbox-label"><input name="contactConsent" type="checkbox" required> I consent to being contacted.</label>
+    <input type="hidden" name="sourcePage">
     <button type="submit">Submit inquiry</button>
   </form>
 </section>

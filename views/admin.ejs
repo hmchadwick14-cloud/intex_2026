@@ -68,16 +68,10 @@
     <label>Search in
       <select id="inquiry-search-field">
         <option value="">All fields</option>
-        <option value="name">Name</option>
-        <option value="email">Email</option>
-        <option value="type">Inquiry type</option>
-        <option value="project">Project</option>
-        <option value="message">Message</option>
-        <option value="funding">Funding plan</option>
       </select>
     </label>
     <label>Search inquiries<input id="inquiry-filter" type="search" placeholder="Search for a match"></label>
-    <label>Inquiry type<select id="inquiry-type-filter"><option value="">All types</option><option>Donor</option><option>University</option><option>Business</option><option>Other</option></select></label>
+    <div class="inquiry-filters" data-inquiry-filters aria-label="Filter inquiries"></div>
     <div class="actions inquiry-results">
       <p id="inquiry-count" role="status"></p>
       <button type="button" id="inquiry-export">Export matching inquiries as CSV</button>
