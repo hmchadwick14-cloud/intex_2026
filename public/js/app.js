@@ -7,6 +7,11 @@ const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[char]));
+const businessName = business => typeof business === 'string' ? business : business.name;
+const demoUserLabel = user => {
+  const name = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
+  return name ? `${name} (${user.email})` : user.email;
+};
 
 const projects = read('projects', []);
 const records = read('records', []);
@@ -72,6 +77,51 @@ if (inquiryProject) {
 
 const inquiries = read('inquiries', []);
 const tasks = read('tasks', []);
+
+const saveInquiryChanges = changes => {
+  const latest = read('inquiries', []);
+  if (changes.some(({ index }) => JSON.stringify(latest[index]) !== JSON.stringify(inquiries[index]))) {
+    alert('The inquiry changed on this device. Reload the page before saving.');
+    return false;
+  }
+  changes.forEach(({ index, updated }) => { latest[index] = updated; });
+  try { write('inquiries', latest); }
+  catch { alert('Unable to save the inquiry on this device.'); return false; }
+  changes.forEach(({ index, updated }) => { inquiries[index] = updated; });
+  return true;
+};
+
+const businessForm = document.querySelector('#business-form');
+if (businessForm) {
+  const users = read('users', []);
+  const select = businessForm.elements.attachedUserEmail;
+  users.forEach(user => select.add(new Option(demoUserLabel(user), user.email)));
+  const updateAttachment = () => {
+    select.disabled = !businessForm.elements.relationship.value;
+    select.required = !select.disabled;
+    if (select.disabled) select.value = '';
+  };
+  businessForm.elements.relationship.addEventListener('change', updateAttachment);
+  updateAttachment();
+  businessForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const name = businessForm.elements.name.value.trim();
+    const businesses = read('businesses', []);
+    if (!name) { alert('Enter a business name.'); return; }
+    if (businesses.some(business => businessName(business).toLowerCase() === name.toLowerCase())) {
+      alert('That business already exists.'); return;
+    }
+    const relationship = businessForm.elements.relationship.value;
+    const attachedUserEmail = select.value;
+    if (relationship && !users.some(user => user.email === attachedUserEmail)) {
+      alert('Select an existing demo user for the attachment.'); return;
+    }
+    const business = { name, description: businessForm.elements.description.value.trim(), relationship, attachedUserEmail };
+    try { write('businesses', [...businesses, business]); }
+    catch { alert('Unable to save this business on this device.'); return; }
+    window.location.reload();
+  });
+}
 
 const inquiryForm = document.querySelector('#inquiry-form');
 
@@ -154,6 +204,7 @@ if (inquiryForm) {
     inquiry.pillars = pillarsSelected;
     inquiry.support = supportSelected;
     inquiry.status = 'Pending';
+    inquiry.submittedAt = new Date().toISOString();
 
     const button = inquiryForm.querySelector('button[type="submit"]');
     button.disabled = true;
@@ -177,6 +228,21 @@ if (inquiryForm) {
         return;
       }
 
+<<<<<<< Updated upstream
+=======
+      inquiry.email = result.email;
+
+      // Temporary local storage until PostgreSQL is connected.
+      try {
+        write('inquiries', [...read('inquiries', []), inquiry]);
+      } catch {
+        alert('Unable to save the inquiry on this device.');
+        return;
+      }
+
+      inquiries.push(inquiry);
+
+>>>>>>> Stashed changes
       const sourcePage = inquiryForm.elements.sourcePage.value;
 
       inquiryForm.reset();
@@ -206,6 +272,11 @@ if (projectForm) {
       return;
     }
     if (index !== '') {
+      if ([['tasks', tasks], ['records', records], ['inquiries', inquiries]].some(([key, snapshot]) =>
+        JSON.stringify(read(key, [])) !== JSON.stringify(snapshot))) {
+        alert('Related records changed on this device. Reload before editing this project.');
+        return;
+      }
       const oldName = projects[Number(index)].name;
       [tasks, records, inquiries].forEach(collection => {
         collection.forEach(item => { if (item.project === oldName) item.project = project.name; });
@@ -284,7 +355,7 @@ if (adminProjects) {
   });
 }
 
-const inquiryDetailsHtml = (inquiry, excluded) => inquiryColumns.filter(([, field]) => !excluded.includes(field))
+const inquiryDetailsHtml = (inquiry, excluded) => inquiryColumns.filter(([, field]) => !excluded.includes(field) && !staffInquiryFields.includes(field))
   .map(([label, field]) => {
     const value = inquiryValues(inquiry, field).join(', ');
     return value ? `<p class="preserve-lines"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>` : '';
@@ -307,6 +378,7 @@ if (applications) {
         <strong>${escapeHtml(inquiry.name)} · ${escapeHtml(inquiry.project)}</strong>
         <span class="application-contact">Email: ${escapeHtml(inquiry.email || 'Not provided')} · Phone: ${escapeHtml(inquiry.phone || 'Not provided')}</span>
       </summary>
+<<<<<<< Updated upstream
       ${inquiryDetailsHtml(inquiry, ['project', 'name', 'email', 'phone'])}
     </details>`).join('') || '<p>No project applications found.</p>';
   }).catch(error => {
@@ -315,6 +387,140 @@ if (applications) {
   });
 }
 
+=======
+      ${inquiryDetailsHtml(inquiry, ['project', 'name', 'email', 'phone', 'status', 'adminMessage'])}
+      <p>Status: <strong data-application-status>${escapeHtml(inquiry.status || 'Pending')}</strong></p>
+      <form data-application-response="${index}" class="form-card">
+        <label>Message to applicant<textarea name="adminMessage">${escapeHtml(inquiry.adminMessage || '')}</textarea></label>
+        <div class="actions">
+          <button type="submit" name="action" value="approve" ${inquiry.status === 'Approved' ? 'disabled' : ''}>Approve &amp; draft email</button>
+          <button type="submit" name="action" value="message">Save message &amp; draft email</button>
+        </div>
+        <p class="muted">The email opens as a draft and must be sent manually.</p>
+        <p role="status" data-response-status></p>
+      </form>
+    </details>`).join('') || '<p>No project applications on this device.</p>';
+  applications.addEventListener('submit', event => {
+    event.preventDefault();
+    const form = event.target;
+    const inquiry = inquiries[Number(form.dataset.applicationResponse)];
+    const message = form.elements.adminMessage.value.trim();
+    const action = event.submitter.value;
+    const email = String(inquiry.email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+$/.test(email)) { alert('A valid applicant email is required to draft a response.'); return; }
+    if (action === 'message' && !message) { alert('Enter a message to the applicant.'); return; }
+    const updated = { ...inquiry, status: action === 'approve' ? 'Approved' : (inquiry.status || 'Pending'), adminMessage: message, responded: true };
+    if (!saveInquiryChanges([{ index: Number(form.dataset.applicationResponse), updated }])) return;
+    form.closest('details').querySelector('[data-application-status]').textContent = updated.status;
+    if (updated.status === 'Approved') form.querySelector('[value="approve"]').disabled = true;
+    form.querySelector('[data-response-status]').textContent = 'Saved locally and marked responded. Send the email draft to notify the applicant; you can undo the response mark in Inquiry search.';
+    const body = `Hello ${inquiry.name},\r\n\r\nYour application for ${inquiry.project} is ${updated.status.toLowerCase()}.\r\n${message ? `\r\n${message}\r\n` : ''}\r\nSRC&A`;
+    const link = document.createElement('a');
+    link.href = inquiryEmailLink(email, body);
+    link.click();
+  });
+}
+
+const followupForm = document.querySelector('#project-followup-form');
+if (followupForm) {
+  const accepted = approvedProjectApplications(inquiries);
+  const projectNames = [...new Set(accepted.map(({ inquiry }) => inquiry.project))];
+  const projectSelect = followupForm.elements.project;
+  const recipientSelect = followupForm.elements.recipient;
+  projectSelect.add(new Option(projectNames.length ? 'Select a project' : 'No approved applications', ''));
+  projectNames.forEach(name => projectSelect.add(new Option(name, name)));
+  const updateRecipients = () => {
+    recipientSelect.replaceChildren(new Option('Select a recipient', ''));
+    const recipients = accepted.filter(({ inquiry }) => inquiry.project === projectSelect.value);
+    if (recipients.length) recipientSelect.add(new Option('All approved applicants', 'all'));
+    recipients.forEach(({ inquiry, index }) => recipientSelect.add(new Option(`${inquiry.name} (${inquiry.email || 'No email'})`, String(index))));
+  };
+  projectSelect.addEventListener('change', updateRecipients);
+  updateRecipients();
+  followupForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const description = followupForm.elements.description.value.trim();
+    const kind = followupForm.elements.kind.value;
+    if (!description) { alert('Enter a description.'); return; }
+    if (!['request', 'milestone'].includes(kind)) { alert('Choose a valid type.'); return; }
+    if (recipientSelect.value === 'all') {
+      const current = projectRecipients(approvedProjectApplications(read('inquiries', [])), projectSelect.value, 'all').map(entry => entry.index);
+      const shown = projectRecipients(accepted, projectSelect.value, 'all').map(entry => entry.index);
+      if (JSON.stringify(current) !== JSON.stringify(shown)) {
+        alert('Approved applicants changed on this device. Reload before saving.'); return;
+      }
+    }
+    const recipients = projectRecipients(accepted, projectSelect.value, recipientSelect.value);
+    if (!recipients.length) { alert('Select an approved applicant.'); return; }
+    const entry = { kind, description, due: followupForm.elements.due.value, createdAt: new Date().toISOString() };
+    const changes = recipients.map(({ index }) => ({
+      index, updated: { ...inquiries[index], projectFollowups: [...(inquiries[index].projectFollowups || []), entry] }
+    }));
+    if (!saveInquiryChanges(changes)) return;
+    alert('Saved locally for the selected applicants.');
+    window.location.reload();
+  });
+  document.querySelector('[data-project-updates]').innerHTML = inquiries
+    .filter(inquiry => inquiry.project && inquiry.project !== 'General inquiry' && (inquiry.projectUpdates?.length || inquiry.projectFollowups?.length))
+    .map(inquiry => `<article class="card list-card"><h3>${escapeHtml(inquiry.project)} · ${escapeHtml(inquiry.name)}</h3>
+      <p>${escapeHtml(inquiry.email || 'No email')}</p>
+      ${(inquiry.projectFollowups || []).map(entry => `<p class="preserve-lines"><strong>${entry.kind === 'milestone' ? 'Milestone' : 'Update request'}:</strong> ${escapeHtml(entry.description)}${entry.due ? ` · Due ${escapeHtml(entry.due)}` : ''}</p>`).join('')}
+      ${(inquiry.projectUpdates || []).map(update => `<p class="preserve-lines"><strong>Update (${escapeHtml(new Date(update.createdAt).toLocaleString())}):</strong> ${escapeHtml(update.text)}</p>`).join('')}
+    </article>`).join('') || '<p>No project activity on this device.</p>';
+}
+
+const serviceSubmissions = document.querySelector('[data-service-submissions]');
+if (serviceSubmissions) {
+  const email = sessionStorage.getItem('demoEmail') || '';
+  document.querySelector('[data-service-email]').textContent = email;
+  const renderServiceSubmissions = () => {
+    const matches = inquiriesForEmail(inquiries, email);
+    serviceSubmissions.innerHTML = matches.map(inquiry => {
+      const isProject = inquiry.project && inquiry.project !== 'General inquiry';
+      const index = inquiries.indexOf(inquiry);
+      return `
+    <details class="card list-card application-card">
+      <summary><strong>${escapeHtml(isProject ? inquiry.project : 'General inquiry')}</strong>
+        <span class="application-contact">${escapeHtml(inquiry.name || '')} · ${escapeHtml(isProject ? `Application: ${inquiry.status || 'Pending'}` : `Inquiry: ${inquiry.workflowStatus || 'New'}`)}</span>
+      </summary>
+      ${isProject ? `<p>Application status: <strong>${escapeHtml(inquiry.status || 'Pending')}</strong></p>` : ''}
+      <p>Inquiry status: <strong>${escapeHtml(inquiry.workflowStatus || 'New')}</strong></p>
+      ${inquiry.adminMessage ? `<p class="preserve-lines"><strong>Admin message:</strong> ${escapeHtml(inquiry.adminMessage)}</p>` : ''}
+      ${inquiryDetailsHtml(inquiry, ['status', 'adminMessage'])}
+      ${isProject ? `
+        <h3>Requests and milestones</h3>
+        ${(inquiry.projectFollowups || []).map(entry => `<p class="preserve-lines"><strong>${entry.kind === 'milestone' ? 'Milestone' : 'Update request'}:</strong> ${escapeHtml(entry.description)}${entry.due ? ` · Due ${escapeHtml(entry.due)}` : ''}</p>`).join('') || '<p>No requests or milestones yet.</p>'}
+        <h3>Project updates</h3>
+        ${(inquiry.projectUpdates || []).map(update => `<p class="preserve-lines"><strong>${escapeHtml(new Date(update.createdAt).toLocaleString())}:</strong> ${escapeHtml(update.text)}</p>`).join('') || '<p>No updates submitted yet.</p>'}
+        <form class="form-card" data-service-update="${index}">
+          <label>Submit a project update<textarea name="update" required></textarea></label>
+          <button type="submit" class="button-small">Submit update</button>
+        </form>` : ''}
+    </details>`;
+    }).join('') || '<p>No inquiries or applications found for this demo email on this device.</p>';
+  };
+  renderServiceSubmissions();
+  serviceSubmissions.addEventListener('submit', event => {
+    const form = event.target.closest('[data-service-update]');
+    if (!form) return;
+    event.preventDefault();
+    const index = Number(form.dataset.serviceUpdate);
+    const inquiry = inquiries[index];
+    const text = form.elements.update.value.trim();
+    if (!text) { alert('Enter a project update.'); return; }
+    if (!inquiriesForEmail([inquiry], email).length || !inquiry.project || inquiry.project === 'General inquiry') {
+      alert('This project application is no longer available.'); return;
+    }
+    const updated = { ...inquiry, projectUpdates: [...(inquiry.projectUpdates || []), { text, createdAt: new Date().toISOString() }] };
+    if (!saveInquiryChanges([{ index, updated }])) return;
+    renderServiceSubmissions();
+    const savedForm = serviceSubmissions.querySelector(`[data-service-update="${index}"]`);
+    savedForm.closest('details').open = true;
+    savedForm.insertAdjacentHTML('beforeend', '<p role="status">Update saved on this device.</p>');
+  });
+}
+
+>>>>>>> Stashed changes
 const reviewRecords = document.querySelector('[data-review-records]');
 if (reviewRecords) {
   reviewRecords.innerHTML = records.map((record, index) => `
@@ -385,6 +591,7 @@ if (inquiryFilter && inquiryList) {
   const exportButton = document.querySelector('#inquiry-export');
   const count = document.querySelector('#inquiry-count');
   const filtersContainer = document.querySelector('[data-inquiry-filters]');
+<<<<<<< Updated upstream
   const actionStatus = document.querySelector('#inquiry-action-status');
   const pendingStatuses = new Set();
   exportButton.disabled = true;
@@ -394,6 +601,13 @@ if (inquiryFilter && inquiryList) {
     searchField.add(new Option(label, field));
     if (!dropdownFields.has(field)) return;
     const values = [...new Set(databaseInquiries.flatMap(inquiry => {
+=======
+  const dropdownFields = new Set(['type', 'representingOrganization', 'country', 'state', 'givingRange', 'project', 'workflowStatus']);
+  inquiryColumns.forEach(([label, field]) => {
+    searchField.add(new Option(label, field));
+    if (!dropdownFields.has(field)) return;
+    const values = field === 'workflowStatus' ? inquiryWorkflowStatuses : [...new Set(inquiries.flatMap(inquiry => {
+>>>>>>> Stashed changes
       const found = inquiryValues(inquiry, field);
       return found.length ? found : [''];
     }))].sort((a, b) => a.localeCompare(b));
@@ -434,9 +648,15 @@ if (inquiryFilter && inquiryList) {
     count.textContent = `${matches.length} matching ${matches.length === 1 ? 'inquiry' : 'inquiries'}`;
     exportButton.disabled = matches.length === 0;
     inquiryList.innerHTML = matches
-      .map(inquiry => `
+      .map(inquiry => {
+        const index = inquiries.indexOf(inquiry);
+        const responseState = inquiryResponseState(inquiry);
+        const owners = read('users', []).filter(user => user.role === 'admin' && user.firstName?.trim() && user.lastName?.trim());
+        const ownerAvailable = owners.some(user => user.email === inquiry.ownerEmail);
+        return `
         <div class="card list-card">
           <b>${escapeHtml(inquiry.type)} · ${escapeHtml(inquiry.name)}</b>
+<<<<<<< Updated upstream
           ${inquiryDetailsHtml(inquiry, ['type', 'name', 'status'])}
           <form data-inquiry-status="${escapeHtml(inquiry.id)}" class="form-card">
             <label>Inquiry status
@@ -447,12 +667,84 @@ if (inquiryFilter && inquiryList) {
             </label>
             <button type="submit" class="button-small" ${pendingStatuses.has(inquiry.id) ? 'disabled' : ''}>Save status</button>
           </form>
+=======
+          ${inquiryDetailsHtml(inquiry, ['type', 'name'])}
+          <p data-inquiry-response-state class="${responseState === 'overdue' ? 'notice' : 'muted'}">${responseState === 'overdue' ? 'No admin response after 5 business days.' : responseState === 'unknown' ? 'Submission date unknown; response deadline cannot be calculated.' : responseState === 'responded' ? 'Marked responded.' : 'Awaiting admin response.'}</p>
+>>>>>>> Stashed changes
           ${typeof inquiry.email === 'string' && /^[^\s@]+@[^\s@]+$/.test(inquiry.email.trim())
-            ? `<a class="button button-small" href="${escapeHtml(inquiryEmailLink(inquiry.email.trim()))}">Email response</a>`
+            ? `<a class="button button-small" data-inquiry-email="${index}" href="${escapeHtml(inquiryEmailLink(inquiry.email.trim()))}">Email response</a>`
             : '<p class="muted">No valid email address available.</p>'}
+<<<<<<< Updated upstream
         </div>
       `).join('') || '<p>No matching inquiries found.</p>';
+=======
+          <details class="inquiry-tracking">
+            <summary>Staff tracking</summary>
+            <p class="muted">Email drafts mark the inquiry responded, but must be sent manually.</p>
+            <form class="form-card" data-inquiry-tracking="${index}">
+              <label>Inquiry status<select name="workflowStatus">${inquiryWorkflowStatuses.map(status => `<option ${status === (inquiry.workflowStatus || 'New') ? 'selected' : ''}>${escapeHtml(status)}</option>`).join('')}</select></label>
+              <label>Owner<select name="owner"><option value="">Unassigned</option>
+                ${inquiry.ownerEmail && !ownerAvailable ? `<option value="${escapeHtml(inquiry.ownerEmail)}" selected>${escapeHtml(inquiry.ownerName || inquiry.ownerEmail)} (unavailable)</option>` : ''}
+                ${owners.map(user => `<option value="${escapeHtml(user.email)}" ${user.email === inquiry.ownerEmail ? 'selected' : ''}>${escapeHtml(user.firstName.trim() + ' ' + user.lastName.trim())}</option>`).join('')}
+              </select></label>
+              <p class="muted">Add first and last names to admin users in the Users tab to assign them.</p>
+              <label class="checkbox-label"><input type="checkbox" name="responded" ${inquiry.responded === true ? 'checked' : ''}> Admin has responded</label>
+              <p><strong>Staff notes:</strong></p>
+              ${inquiryValues(inquiry, 'staffNotes').map(note => `<p class="preserve-lines">${escapeHtml(note)}</p>`).join('') || '<p class="muted">No notes yet.</p>'}
+              <label>Add note<textarea name="note"></textarea></label>
+              <p><strong>Additional contacts:</strong></p>
+              ${inquiryValues(inquiry, 'additionalContacts').map(contact => `<p>${escapeHtml(contact)}</p>`).join('') || '<p class="muted">No additional contacts.</p>'}
+              <label>Contact name<input name="contactName"></label>
+              <label>Contact email<input name="contactEmail" type="email"></label>
+              <label>Contact phone<input name="contactPhone" type="tel"></label>
+              <button type="submit" class="button-small">Save staff tracking</button>
+            </form>
+          </details>
+          <div class="actions">
+            <button type="button" class="button-small" data-record-edit="inquiries" data-record-index="${index}">Edit</button>
+            <button type="button" class="button-small button-light" data-record-delete="inquiries" data-record-index="${index}">Delete</button>
+          </div>
+          <div data-record-editor></div>
+        </div>`;
+      }).join('') || '<p>No matching inquiries on this device.</p>';
+>>>>>>> Stashed changes
   };
+  inquiryList.addEventListener('click', event => {
+    const link = event.target.closest('[data-inquiry-email]');
+    if (!link) return;
+    const index = Number(link.dataset.inquiryEmail);
+    const updated = { ...inquiries[index], responded: true };
+    if (!saveInquiryChanges([{ index, updated }])) { event.preventDefault(); return; }
+    const card = link.closest('.list-card');
+    const state = card.querySelector('[data-inquiry-response-state]');
+    state.className = 'muted';
+    state.textContent = 'Marked responded.';
+    card.querySelector('[name="responded"]').checked = true;
+  });
+  inquiryList.addEventListener('submit', event => {
+    const form = event.target.closest('[data-inquiry-tracking]');
+    if (!form) return;
+    event.preventDefault();
+    const index = Number(form.dataset.inquiryTracking);
+    const inquiry = inquiries[index];
+    const note = form.elements.note.value.trim();
+    const contact = { name: form.elements.contactName.value.trim(), email: form.elements.contactEmail.value.trim(), phone: form.elements.contactPhone.value.trim() };
+    if ((contact.email || contact.phone) && !contact.name) { alert('Enter a name for the additional contact.'); return; }
+    const selectedEmail = form.elements.owner.value;
+    const owner = read('users', []).find(user => user.role === 'admin' && user.email === selectedEmail && user.firstName?.trim() && user.lastName?.trim());
+    if (selectedEmail && !owner && selectedEmail !== inquiry.ownerEmail) { alert('Select an available admin owner.'); return; }
+    const updated = {
+      ...inquiry,
+      workflowStatus: form.elements.workflowStatus.value,
+      ownerEmail: selectedEmail,
+      ownerName: owner ? `${owner.firstName.trim()} ${owner.lastName.trim()}` : (selectedEmail ? inquiry.ownerName : ''),
+      responded: form.elements.responded.checked,
+      staffNotes: [...(inquiry.staffNotes || []), ...(note ? [note] : [])],
+      additionalContacts: [...(inquiry.additionalContacts || []), ...(contact.name ? [contact] : [])]
+    };
+    if (!saveInquiryChanges([{ index, updated }])) return;
+    window.location.reload();
+  });
   inquiryFilter.addEventListener('input', renderInquiries);
   searchField.addEventListener('change', renderInquiries);
   filtersContainer.addEventListener('change', event => {
@@ -504,13 +796,7 @@ if (inquiryFilter && inquiryList) {
     }
   });
   exportButton.addEventListener('click', () => {
-    const csv = inquiriesToCsv(getMatches());
-    const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'inquiries.csv';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadCsv(inquiriesToCsv(getMatches()), 'inquiries.csv');
   });
   renderInquiries();
   }).catch(error => {
