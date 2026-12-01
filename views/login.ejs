@@ -1,15 +1,28 @@
-<%- include('partials/header', { page: 'login', title: 'Staff Portal | SRCA' }) %>
-
+<%- include('partials/header', { page: 'login', title: 'Sign in | SR&CA' }) %>
 <section class="content-section narrow-section">
-  <h1>Demo sign in</h1>
-  <p class="notice">Demo only: email addresses are not verified and data stays in this browser. Do not enter real personal information.</p>
-  <form id="demo-user-login" class="card form-card">
-    <label>Demo email<input type="email" name="email" required></label>
-    <button type="submit">Continue to service portal</button>
+  <h1>Sign in or create an account</h1>
+  <p class="notice">Development only: email addresses are not verified. Do not enter real personal information.</p>
+  <% if (error) { %><p class="notice" role="alert"><%= error %></p><% } %>
+  <form method="post" action="/login" class="card form-card">
+    <h2>Sign in</h2>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="next" value="<%= next %>">
+    <label>Email<input type="email" name="email" autocomplete="email" required></label>
+    <label>Password<input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
+    <div data-password-toggle hidden><label class="checkbox-label"><input type="checkbox" aria-controls="login-password"> Show password</label></div>
+    <button type="submit">Sign in</button>
   </form>
-  <div class="actions">
-    <button type="button" data-demo-login="admin">Admin demo</button>
-  </div>
+  <form method="post" action="/register" class="card form-card">
+    <h2>Create account</h2>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="next" value="<%= next %>">
+    <label>First name<input name="firstName" autocomplete="given-name" required></label>
+    <label>Last name<input name="lastName" autocomplete="family-name" required></label>
+    <label>Email<input type="email" name="email" autocomplete="email" required></label>
+    <label>Country<input name="country" autocomplete="country-name" required></label>
+    <label>Password (at least 12 characters)<input id="register-password" type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+    <div data-password-toggle hidden><label class="checkbox-label"><input type="checkbox" aria-controls="register-password"> Show password</label></div>
+    <button type="submit">Create account</button>
+  </form>
 </section>
-
 <%- include('partials/footer') %>

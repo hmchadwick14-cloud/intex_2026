@@ -15,14 +15,22 @@ const recordTitle = (key, item) => {
   return item.name || item.project || 'Record';
 };
 
+document.querySelectorAll('[data-collection-export]').forEach(button => {
+  const key = button.dataset.collectionExport;
+  button.disabled = collections[key].length === 0;
+  button.addEventListener('click', () => downloadCsv(recordsToCsv(collections[key]), `${key}.csv`));
+});
+
 document.querySelectorAll('[data-collection]').forEach(container => {
   const key = container.dataset.collection;
   container.innerHTML = collections[key].map((item, index) => `
     <article class="card list-card">
       <h3>${escapeHtml(recordTitle(key, item))}</h3>
       ${typeof item === 'string' ? '' : Object.entries(item).map(([field, value]) => {
-        const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
-        return `<p class="preserve-lines"><strong>${escapeHtml(recordLabel(field))}:</strong> ${escapeHtml(text)}</p>`;
+        const user = key === 'businesses' && field === 'attachedUserEmail' && collections.users.find(entry => entry.email === value);
+        const text = user ? demoUserLabel(user) : typeof value === 'object' ? JSON.stringify(value) : String(value);
+        const label = field === 'attachedUserEmail' ? 'Attached user' : recordLabel(field);
+        return `<p class="preserve-lines"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(text)}</p>`;
       }).join('')}
       <div class="actions">
         <button type="button" class="button-small" data-record-edit="${key}" data-record-index="${index}">Edit</button>
@@ -43,7 +51,11 @@ document.addEventListener('click', event => {
   if (item === undefined) { alert('This record no longer exists. Reload the page.'); return; }
   if (button.dataset.recordDelete) {
     if (!confirm('Delete this local record? Related records will not be deleted.')) return;
-    const updated = collection.filter((_, itemIndex) => itemIndex !== index);
+    const current = key === 'inquiries' ? read('inquiries', []) : collection;
+    if (key === 'inquiries' && JSON.stringify(current[index]) !== JSON.stringify(item)) {
+      alert('The inquiry changed on this device. Reload the page before deleting.'); return;
+    }
+    const updated = current.filter((_, itemIndex) => itemIndex !== index);
     try { write(key, updated); }
     catch { alert('Unable to delete this record on this device.'); return; }
     window.location.reload();
@@ -59,13 +71,24 @@ document.addEventListener('click', event => {
     return;
   }
   const editor = button.closest('.list-card').querySelector('[data-record-editor]');
-  const fields = typeof item === 'string' ? { name: item } :
-    key === 'inquiries' ? { status: 'Pending', adminMessage: '', ...item } : item;
+  const fields = key === 'businesses' ? { name: businessName(item), description: '', relationship: '', attachedUserEmail: '', ...(typeof item === 'string' ? {} : item) } :
+    typeof item === 'string' ? { name: item } :
+    key === 'users' ? { firstName: '', lastName: '', ...item } :
+    key === 'inquiries' ? Object.fromEntries(Object.entries({ status: 'Pending', adminMessage: '', ...item })
+      .filter(([field]) => !['submittedAt', 'workflowStatus', 'ownerEmail', 'ownerName', 'responded', 'staffNotes', 'additionalContacts', 'projectUpdates', 'projectFollowups'].includes(field))) : item;
   editor.innerHTML = `<form class="form-card record-editor">
     ${Object.entries(fields).map(([field, value]) => {
       const label = escapeHtml(recordLabel(field));
       if (key === 'users' && field === 'role') {
         return `<label>${label}<select name="${escapeHtml(field)}"><option value="user" ${value === 'user' ? 'selected' : ''}>User</option><option value="admin" ${value === 'admin' ? 'selected' : ''}>Admin</option></select></label>`;
+      }
+      if (key === 'businesses' && field === 'relationship') {
+        return `<label>${label}<select name="relationship">${['', 'Partner', 'Field worker'].map(type => `<option value="${type}" ${type === value ? 'selected' : ''}>${type || 'None'}</option>`).join('')}</select></label>`;
+      }
+      if (key === 'businesses' && field === 'attachedUserEmail') {
+        const users = collections.users;
+        const unavailable = value && !users.some(user => user.email === value);
+        return `<label>Attached demo user<select name="attachedUserEmail"><option value="">None</option>${unavailable ? `<option value="${escapeHtml(value)}" selected>${escapeHtml(value)} (unavailable)</option>` : ''}${users.map(user => `<option value="${escapeHtml(user.email)}" ${user.email === value ? 'selected' : ''}>${escapeHtml(demoUserLabel(user))}</option>`).join('')}</select></label>`;
       }
       if (typeof value === 'boolean') {
         return `<label class="checkbox-label"><input type="checkbox" name="${escapeHtml(field)}" ${value ? 'checked' : ''}> ${label}</label>`;
@@ -99,11 +122,17 @@ document.addEventListener('click', event => {
       } else updated[field] = input.value;
     }
     if (key === 'users') {
+      updated.firstName = updated.firstName.trim();
+      updated.lastName = updated.lastName.trim();
+      if (Boolean(updated.firstName) !== Boolean(updated.lastName)) { alert('Enter both a first and last name, or leave both blank.'); return; }
       updated.email = updated.email.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+$/.test(updated.email)) { alert('Enter a valid email address.'); return; }
       if (collection.some((user, i) => i !== index && user.email.toLowerCase() === updated.email)) { alert('That demo user already exists.'); return; }
       if (updated.email !== item.email.toLowerCase() && inquiries.some(inquiry => String(inquiry.email || '').trim().toLowerCase() === item.email.toLowerCase())) {
         alert('Cannot change a demo email while it is linked to inquiries.'); return;
+      }
+      if (updated.email !== item.email.toLowerCase() && collections.businesses.some(business => typeof business !== 'string' && business.attachedUserEmail === item.email)) {
+        alert('Cannot change a demo email while it is attached to a business.'); return;
       }
     }
     if (key === 'projects') {
@@ -118,9 +147,14 @@ document.addEventListener('click', event => {
     if (key === 'businesses') {
       updated.name = updated.name.trim();
       if (!updated.name) { alert('Enter a business name.'); return; }
-      if (collection.some((name, i) => i !== index && name.toLowerCase() === updated.name.toLowerCase())) { alert('That business already exists.'); return; }
-      if (updated.name !== item && records.some(record => record.business === item)) {
+      if (collection.some((business, i) => i !== index && businessName(business).toLowerCase() === updated.name.toLowerCase())) { alert('That business already exists.'); return; }
+      if (updated.name !== businessName(item) && records.some(record => record.business === businessName(item))) {
         alert('Cannot rename a business while field records reference it.'); return;
+      }
+      if (!['', 'Partner', 'Field worker'].includes(updated.relationship)) { alert('Choose a valid attachment type.'); return; }
+      if (Boolean(updated.relationship) !== Boolean(updated.attachedUserEmail)) { alert('Choose both an attachment type and a demo user, or neither.'); return; }
+      if (updated.attachedUserEmail && !collections.users.some(user => user.email === updated.attachedUserEmail) && updated.attachedUserEmail !== item.attachedUserEmail) {
+        alert('Select an existing demo user for the attachment.'); return;
       }
     }
     if (key === 'inquiries' && !/^[^\s@]+@[^\s@]+$/.test(String(updated.email || '').trim())) {
@@ -143,7 +177,13 @@ document.addEventListener('click', event => {
       }
     }
     const next = collection.slice();
-    next[index] = typeof item === 'string' ? updated.name : updated;
+    next[index] = key === 'businesses' && typeof item === 'string' ? updated :
+      typeof item === 'string' ? updated.name : { ...item, ...updated };
+    if (key === 'inquiries') {
+      if (!saveInquiryChanges([{ index, updated: next[index] }])) return;
+      window.location.reload();
+      return;
+    }
     try { write(key, next); }
     catch { alert('Unable to save this record on this device.'); return; }
     window.location.reload();

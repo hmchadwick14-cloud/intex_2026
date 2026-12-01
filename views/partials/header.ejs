@@ -3,30 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= csrfToken %>">
   <title><%= title %></title>
   <meta name="theme-color" content="#fffdf7">
   <link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body data-role="<%= page === 'admin' ? 'admin' : page === 'service' ? 'user' : '' %>">
+<body data-role="<%= currentUser && currentUser.isAdmin ? 'admin' : currentUser ? 'user' : '' %>">
 <header class="site-header">
   <a class="logo" href="/">
     <img src="/images/brand/logo-mark.svg" width="78" height="54" alt="">
-    <span class="logo-text">SRCA<small>Solomon Rise &amp; Care Association</small></span>
+    <span class="logo-text">SR&amp;CA<small>Solomon Rise &amp; Care Association</small></span>
   </a>
   <nav aria-label="Main navigation">
     <div class="nav-main">
-      <a class="<%= page === 'home' ? 'active' : '' %>" href="/">Home</a>
-      <a class="<%= page === 'about' ? 'active' : '' %>" href="/about">About</a>
-      <a class="<%= page === 'work' ? 'active' : '' %>" href="/work">Our Work</a>
-      <a class="<%= page === 'impact' ? 'active' : '' %>" href="/impact">Impact</a>
-      <a class="<%= page === 'projects' ? 'active' : '' %>" href="/projects">Project Board</a>
-      <a class="<%= page === 'inquiry' ? 'active' : '' %>" href="/inquiry">Get Involved ♡</a>
+    <a class="<%= page === 'home' ? 'active' : '' %>" href="/">Home</a>
+    <a class="<%= page === 'about' ? 'active' : '' %>" href="/about">About</a>
+    <a class="<%= page === 'work' ? 'active' : '' %>" href="/work">Our Work</a>
+    <a class="<%= page === 'impact' ? 'active' : '' %>" href="/impact">Impact</a>
+    <a class="<%= page === 'projects' ? 'active' : '' %>" href="/projects">Project Board</a>
+    <a class="<%= page === 'inquiry' ? 'active' : '' %>" href="/inquiry">Get Involved ♡</a>
     </div>
     <div class="nav-actions">
-      <a class="nav-cta <%= page === 'login' ? 'active' : '' %>" href="/login" data-login-link>Demo Login</a>
-      <a href="/admin" data-admin-link hidden>Admin workspace</a>
-      <a href="/service" data-service-link hidden>Service portal</a>
+    <% if (currentUser) { %>
+      <% if (currentUser.isAdmin) { %><a href="/admin">Admin workspace</a><% } %>
+      <a href="/service">Service portal</a>
+      <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="button-small">Sign out</button></form>
+    <% } else { %>
+      <a class="nav-cta <%= page === 'login' ? 'active' : '' %>" href="/login">Sign in</a>
+    <% } %>
     </div>
   </nav>
 </header>

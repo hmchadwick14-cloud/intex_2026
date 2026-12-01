@@ -1,11 +1,46 @@
-<%- include('partials/header', { page: 'service', title: 'Service Portal | SRCA' }) %>
+<%- include('partials/header', { page: 'service', title: 'Service Portal | SR&CA' }) %>
 <section class="content-section staff-section">
   <h1>Service portal</h1>
-  <p class="notice">Demo only: submissions are matched by email on this browser. Email addresses are not verified and no information is shared between devices.</p>
-  <p>Signed in as <strong data-service-email></strong></p>
-  <button type="button" data-sign-out>Sign out</button>
+  <p class="notice">Development only: admins can view these submissions, but cannot yet respond through the workspace.</p>
+  <p>Signed in as <strong><%= currentUser.email %></strong></p>
+  <% if (profile) { %>
+    <details class="card list-card">
+      <summary>Current submission contact details</summary>
+      <p><strong>Name:</strong> <%= profile.first_name %> <%= profile.last_name %></p>
+      <p><strong>Email:</strong> <%= profile.email %></p>
+      <% if (profile.phone) { %><p><strong>Phone:</strong> <%= profile.phone %></p><% } %>
+      <% if (profile.organization_name) { %><p><strong>Organization and role:</strong> <%= profile.organization_name %> <%= profile.organization_role || '' %></p><% } %>
+      <p><strong>Country / state:</strong> <%= profile.country %><%= profile.state_province ? ', ' + profile.state_province : '' %></p>
+      <% if (profile.university_and_program) { %><p><strong>University and program:</strong> <%= profile.university_and_program %></p><% } %>
+      <p><strong>Newsletter:</strong> <%= profile.newsletter_opt_in ? 'Opted in' : 'Not opted in' %></p>
+      <p>These details are shared by all your submissions and reflect your most recent submission.</p>
+    </details>
+  <% } %>
   <h2>My inquiries and applications</h2>
-  <div data-service-submissions></div>
+  <% if (!inquiries.length && !applications.length) { %><p>No inquiries or applications yet.</p><% } %>
+  <% inquiries.forEach(inquiry => { %>
+    <details class="card list-card">
+      <summary><strong>Inquiry: <%= inquiry.inquirytype %></strong> · <%= inquiry.inquirystatus %></summary>
+      <p class="preserve-lines"><strong>Message:</strong> <%= inquiry.message_body %></p>
+      <p><strong>Pillars:</strong> <%= inquiryPillars.filter(item => item.inquiryid === inquiry.inquiryid).map(item => item.pillarname).join(', ') %></p>
+      <p><strong>Support:</strong> <%= inquirySupport.filter(item => item.inquiryid === inquiry.inquiryid).map(item => item.supporttype).join(', ') %></p>
+      <p><strong>Submitted:</strong> <%= inquiry.inquirydate.toISOString().slice(0, 10) %></p>
+      <% if (inquiry.givingrange) { %><p><strong>Giving range:</strong> <%= inquiry.givingrange %></p><% } %>
+      <p><strong>Source page:</strong> <%= inquiry.sourcepage %></p>
+    </details>
+  <% }) %>
+  <% applications.forEach(application => { %>
+    <details class="card list-card">
+      <summary><strong>Project: <%= application.entityname %></strong> · <%= application.applicationstatus %></summary>
+      <% if (application.inquirytype) { %><p><strong>Inquiry type:</strong> <%= application.inquirytype %></p><% } %>
+      <% if (application.givingrange) { %><p><strong>Giving range:</strong> <%= application.givingrange %></p><% } %>
+      <p><strong>Support:</strong> <%= applicationSupport.filter(item => item.applicationid === application.applicationid).map(item => item.supporttype).join(', ') %></p>
+      <p><strong>Submitted:</strong> <%= application.submittedat.toISOString().slice(0, 10) %></p>
+      <% if (application.projectplan) { %><p class="preserve-lines"><strong>Plan:</strong> <%= application.projectplan %></p><% } %>
+      <% if (application.assistanceneeded) { %><p class="preserve-lines"><strong>Assistance needed:</strong> <%= application.assistanceneeded %></p><% } %>
+      <% if (application.otherdetails) { %><p class="preserve-lines"><strong>Other details:</strong> <%= application.otherdetails %></p><% } %>
+      <p><strong>Source page:</strong> <%= application.sourcepage %></p>
+    </details>
+  <% }) %>
 </section>
-<script src="/js/inquiry-tools.js"></script>
 <%- include('partials/footer') %>

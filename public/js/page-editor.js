@@ -146,7 +146,7 @@ if (typeof document !== 'undefined') (() => {
   const allFields = new Set(Array.from(fieldsFor.values()).flat());
   allFields.forEach(field => { if (isChanged(field)) apply(field); });
 
-  if (!isPublicPage || sessionStorage.getItem('role') !== 'admin') return;
+  if (!isPublicPage || document.body.dataset.role !== 'admin') return;
 
   const openButton = document.createElement('button');
   openButton.type = 'button';

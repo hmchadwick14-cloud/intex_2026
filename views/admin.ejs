@@ -1,16 +1,17 @@
-<%- include('partials/header', { page: 'admin', title: 'Admin Workspace | SRCA' }) %>
+<%- include('partials/header', { page: 'admin', title: 'Admin Workspace | SR&CA' }) %>
 
 <section class="content-section staff-section">
-  <span class="eyebrow">Staff workspace · local prototype</span>
-  <h1><%= { tasks: 'Field tasks & projects', board: 'Project board', review: 'Review progress', records: 'Records' }[section] %></h1>
-  <p class="notice">Demo access only. Changes and records are saved in this browser, not shared with other devices or the field app.</p>
+  <span class="eyebrow">Staff workspace · development</span>
+  <h1><%= { tasks: 'Field tasks & projects', board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
+  <p class="notice">Inquiry statuses can be changed in the database; other inquiry details and applications are read-only. Other admin tools remain browser-local prototypes. Do not use them for real work.</p>
   <nav class="admin-nav" aria-label="Admin navigation">
     <a href="/admin/tasks" <%- section === 'tasks' ? 'aria-current="page"' : '' %>>Field tasks</a>
     <a href="/admin/board" <%- section === 'board' ? 'aria-current="page"' : '' %>>Project board</a>
     <a href="/admin/review" <%- section === 'review' ? 'aria-current="page"' : '' %>>Review progress</a>
+    <a href="/admin/inquiries" <%- section === 'inquiries' ? 'aria-current="page"' : '' %>>Inquiry search</a>
+    <a href="/admin/businesses" <%- section === 'businesses' ? 'aria-current="page"' : '' %>>Businesses</a>
     <a href="/admin/records" <%- section === 'records' ? 'aria-current="page"' : '' %>>Records</a>
     <a href="/?edit=1">Edit public site</a>
-    <button class="button-small" type="button" data-sign-out>Sign out</button>
   </nav>
 
   <% if (section === 'tasks') { %>
@@ -39,6 +40,7 @@
       <button type="button" role="tab" id="tab-project-editor" aria-controls="project-editor" aria-selected="true">Post or edit project</button>
       <button type="button" role="tab" id="tab-project-progress" aria-controls="project-progress" aria-selected="false" tabindex="-1">Projects &amp; progress</button>
       <button type="button" role="tab" id="tab-applications" aria-controls="applications" aria-selected="false" tabindex="-1">Project applications</button>
+      <button type="button" role="tab" id="tab-project-updates" aria-controls="project-updates" aria-selected="false" tabindex="-1">Project updates</button>
     </div>
     <section role="tabpanel" id="project-editor" aria-labelledby="tab-project-editor" tabindex="0">
     <h2>Post or edit a public project</h2>
@@ -57,15 +59,30 @@
     </section>
     <section role="tabpanel" id="applications" aria-labelledby="tab-applications" tabindex="0" hidden>
     <h2>Project applications</h2>
-    <p class="muted">Applications are inquiries associated with a project on this device.</p>
-    <div data-applications></div>
+    <p class="muted">Applications are read-only; approvals and responses are not yet connected.</p>
+    <div data-applications role="status">Loading applications…</div>
+    </section>
+    <section role="tabpanel" id="project-updates" aria-labelledby="tab-project-updates" tabindex="0" hidden>
+    <h2>Project updates</h2>
+    <p class="muted">Legacy demo applications only: requests and milestones are saved on this device and do not affect database applications. No notification is sent automatically.</p>
+    <form id="project-followup-form" class="card form-card">
+      <label>Project<select name="project" required></select></label>
+      <label>Recipient<select name="recipient" required></select></label>
+      <label>Type<select name="kind"><option value="request">Update request</option><option value="milestone">Milestone</option></select></label>
+      <label>Description<textarea name="description" required></textarea></label>
+      <label>Due date (optional)<input type="date" name="due"></label>
+      <button type="submit">Save request or milestone</button>
+    </form>
+    <h3>Project activity</h3>
+    <div data-project-updates></div>
     </section>
   <% } else if (section === 'review') { %>
     <h2>Submitted field records</h2>
     <p class="muted">Reject a submission with feedback to mark it for reassignment. No data is sent to the field app in this prototype.</p>
     <div data-review-records></div>
-  <% } else { %>
-    <p class="muted">These are browser-local prototype collections, not database tables.</p>
+  <% } else if (section === 'inquiries' || section === 'records') { %>
+    <p class="muted">Inquiry statuses are saved to PostgreSQL. Other inquiry fields are read-only, and other tabs contain browser-local prototype collections.</p>
+    <% if (section === 'records') { %>
     <div class="admin-tabs" role="tablist" aria-label="Record collections" data-admin-tabs>
       <button type="button" role="tab" id="tab-inquiry-records" aria-controls="inquiry-records" aria-selected="true">Inquiries</button>
       <% for (const [key, label] of [['users', 'Users'], ['projects', 'Projects'], ['tasks', 'Tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
@@ -73,6 +90,7 @@
       <% } %>
     </div>
     <section role="tabpanel" id="inquiry-records" aria-labelledby="tab-inquiry-records" tabindex="0">
+    <% } %>
     <label>Search in
       <select id="inquiry-search-field">
         <option value="">All fields</option>
@@ -84,17 +102,32 @@
       <p id="inquiry-count" role="status"></p>
       <button type="button" id="inquiry-export">Export matching inquiries as CSV</button>
     </div>
-    <div data-inquiry-list></div>
+    <p id="inquiry-action-status" role="status"></p>
+    <div data-inquiry-list role="status">Loading inquiries…</div>
+    <% if (section === 'records') { %>
     </section>
     <% for (const [key, label] of [['users', 'Users'], ['projects', 'Projects'], ['tasks', 'Tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
       <section role="tabpanel" id="collection-<%= key %>" aria-labelledby="tab-collection-<%= key %>" tabindex="0" hidden>
         <h2><%= label %></h2>
+        <button type="button" data-collection-export="<%= key %>">Export <%= label %> as CSV</button>
         <div data-collection="<%= key %>"></div>
       </section>
     <% } %>
+    <% } %>
+  <% } else if (section === 'businesses') { %>
+    <p class="muted">Businesses and attachments are saved on this device only.</p>
+    <form id="business-form" class="card form-card">
+      <label>Business name<input name="name" required></label>
+      <label>Description<textarea name="description"></textarea></label>
+      <label>Attachment type<select name="relationship"><option value="">None</option><option value="Partner">Partner</option><option value="Field worker">Field worker</option></select></label>
+      <label>Attached demo user<select name="attachedUserEmail"><option value="">Select a demo user</option></select></label>
+      <button type="submit">Add business</button>
+    </form>
+    <h2>Businesses</h2>
+    <div data-collection="businesses"></div>
   <% } %>
 </section>
 
-<% if (section === 'records' || section === 'board') { %><script src="/js/inquiry-tools.js"></script><% } %>
-<% if (section === 'records') { %><script src="/js/records.js" defer></script><% } %>
+<% if (['records', 'inquiries', 'board', 'businesses'].includes(section)) { %><script src="/js/inquiry-tools.js"></script><% } %>
+<% if (['records', 'inquiries', 'businesses'].includes(section)) { %><script src="/js/records.js" defer></script><% } %>
 <%- include('partials/footer') %>

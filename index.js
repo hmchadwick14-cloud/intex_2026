@@ -1,53 +1,175 @@
 const express = require('express');
+const session = require('express-session');
+const crypto = require('crypto');
 const path = require('path');
-const inquiryRoutes = require('./routes/inquiryRoutes');
+const db = require('./services/database');
+const { emailPattern, hashPassword, verifyPassword, safeNext, requireUser, requireAdmin } = require('./services/auth');
+const { createInquiryRateLimiter } = require('./services/inquiryRateLimiter');
+const createInquiryRoutes = require('./routes/submissionRoutes');
+const createAdminSubmissionRoutes = require('./routes/adminSubmissionRoutes');
 
-const app = express();
-const port = process.env.PORT || 3000;
-
-app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
-
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/api/inquiries', inquiryRoutes);
-
-app.get('/', (req, res) => {
-  res.render('home');
-});
-app.get('/home', (req, res) => {
-  res.redirect('/');
-});
-
-const publicPages = {
-  '/about': 'about',
-  '/work': 'work',
-  '/impact': 'impact',
-  '/projects': 'projects',
-  '/inquiry': 'inquiry',
-  '/login': 'login'
-};
-
-for (const [route, view] of Object.entries(publicPages)) {
-  app.get(route, (req, res) => {
-    res.render(view);
+function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
+  if (!sessionSecret || sessionSecret.length < 32) throw new Error('Set SESSION_SECRET to at least 32 characters.');
+  if (process.env.NODE_ENV === 'production') throw new Error('Production requires a persistent session store; this development setup uses MemoryStore.');
+  const app = express();
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(__dirname, 'views'));
+  app.use(express.urlencoded({ extended: false, limit: '32kb' }));
+  app.use(express.json({ limit: '32kb' }));
+  app.use(express.static(path.join(__dirname, 'public')));
+  app.use(session({
+    secret: sessionSecret,
+    resave: false,
+    saveUninitialized: false,
+    cookie: { httpOnly: true, sameSite: 'lax', maxAge: 8 * 60 * 60 * 1000 }
+  }));
+  app.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
   });
+  app.use(async (req, res, next) => {
+    if (!req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+    res.locals.csrfToken = req.session.csrfToken;
+    res.locals.currentUser = null;
+    if (req.session.accountId) {
+      const account = await db('user_account as u')
+        .leftJoin('staff_user as s', 's.userid', 'u.accountid')
+        .select('u.accountid', 'u.userfirstname', 'u.userlastname', 'u.useremail', 's.staffrole', 's.mfa_enabled')
+        .where({ 'u.accountid': req.session.accountId, 'u.accountisactive': true }).first();
+      if (account && !account.mfa_enabled) {
+        req.user = { id: account.accountid, firstName: account.userfirstname, lastName: account.userlastname,
+          email: account.useremail, isAdmin: String(account.staffrole || '').toLowerCase() === 'admin' };
+        res.locals.currentUser = req.user;
+      } else {
+        delete req.session.accountId;
+      }
+    }
+    next();
+  });
+  app.use((req, res, next) => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+    const token = req.get('X-CSRF-Token') || (req.body && req.body._csrf);
+    if (typeof token !== 'string' || token !== req.session.csrfToken) {
+      return res.status(403).send('Invalid or expired request token. Reload the page and try again.');
+    }
+    next();
+  });
+
+  const authLimiter = createInquiryRateLimiter({ maxRequests: 20 });
+  app.get('/login', (req, res) => res.render('login', { error: null, next: safeNext(req.query.next) }));
+  app.post('/register', authLimiter, async (req, res) => {
+    const firstName = String(req.body.firstName || '').trim();
+    const lastName = String(req.body.lastName || '').trim();
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const country = String(req.body.country || '').trim();
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    const next = safeNext(req.body.next);
+    if (!firstName || !lastName || `${firstName} ${lastName}`.length > 100 ||
+        !emailPattern.test(email) || email.length > 254 || !country || country.length > 255 ||
+        password.length < 12 || password.length > 128) {
+      return res.status(400).render('login', { error: 'Enter valid account details and a password of 12 to 128 characters.', next });
+    }
+    const passwordhash = await hashPassword(password);
+    const account = await db.transaction(async trx => {
+      await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [email]);
+      if (await trx('user_account').whereRaw('lower(useremail) = ?', [email]).first()) return null;
+      const [created] = await trx('user_account').insert({
+        userfirstname: firstName, userlastname: lastName, useremail: email, country, passwordhash
+      }).returning('accountid');
+      return created;
+    });
+    if (!account) return res.status(409).render('login', { error: 'An account with that email already exists.', next });
+    req.session.regenerate(err => {
+      if (err) return res.status(500).send('Unable to start a session.');
+      req.session.accountId = account.accountid;
+      res.redirect(next);
+    });
+  });
+  app.post('/login', authLimiter, async (req, res) => {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const password = typeof req.body.password === 'string' && req.body.password.length <= 128 ? req.body.password : '';
+    const next = safeNext(req.body.next);
+    const account = await db('user_account as u').leftJoin('staff_user as s', 'u.accountid', 's.userid')
+      .select('u.accountid', 'u.passwordhash', 'u.accountisactive', 's.mfa_enabled')
+      .whereRaw('lower(u.useremail) = ?', [email]).first();
+    const valid = await verifyPassword(password, account && account.passwordhash);
+    if (!account || !valid || !account.accountisactive || account.mfa_enabled) {
+      return res.status(401).render('login', { error: 'Sign-in failed. Check your credentials; MFA-enabled accounts are not yet supported.', next });
+    }
+    req.session.regenerate(err => {
+      if (err) return res.status(500).send('Unable to start a session.');
+      req.session.accountId = account.accountid;
+      res.redirect(next);
+    });
+  });
+  app.post('/logout', (req, res, next) => req.session.destroy(err => {
+    if (err) return next(err);
+    res.clearCookie('connect.sid');
+    res.redirect('/');
+  }));
+
+  app.use('/api/submissions', requireUser, createInquiryRoutes(db));
+  app.use('/api/admin', requireAdmin, createAdminSubmissionRoutes(db));
+  app.get('/', (req, res) => res.render('home'));
+  app.get('/home', (req, res) => res.redirect('/'));
+  for (const page of ['about', 'work', 'impact']) app.get(`/${page}`, (req, res) => res.render(page));
+  app.get('/projects', async (req, res) => {
+    const projects = await db('project_business as p').join('pillar as pi', 'pi.pillarid', 'p.pillarid')
+      .select('p.projectbusinessid', 'p.entityname', 'p.entitydescription', 'pi.pillarname')
+      .where({ 'p.entitytype': 'project', 'p.publication_status': 'published' }).orderBy('p.projectbusinessid');
+    res.render('projects', { projects });
+  });
+  app.get('/inquiry', async (req, res) => {
+    const [projects, pillars] = await Promise.all([
+      db('project_business').select('projectbusinessid', 'entityname')
+        .where({ entitytype: 'project', publication_status: 'published' }).orderBy('projectbusinessid'),
+      db('pillar').select('pillarid', 'pillarname').orderBy('pillarid')
+    ]);
+    res.render('inquiry', { projects, pillars, projectSelection: req.query.project });
+  });
+  app.get('/admin', requireAdmin, (req, res) => res.redirect('/admin/tasks'));
+  app.get('/admin/:section', requireAdmin, (req, res, next) => {
+    const section = req.params.section;
+    if (!['tasks', 'board', 'review', 'records', 'inquiries', 'businesses'].includes(section)) return next();
+    res.render('admin', { section });
+  });
+  app.get('/service', requireUser, async (req, res) => {
+    const [inquiries, applications, inquirySupport, inquiryPillars, applicationSupport, profile] = await Promise.all([
+      db('inquiry as i').join('contact_profile as c', 'c.contact_id', 'i.contact_id')
+        .where('c.account_id', req.user.id)
+        .select('i.inquiryid', 'i.inquirytype', 'i.inquirystatus', 'i.message_body', 'i.inquirydate', 'i.givingrange', 'i.sourcepage')
+        .orderBy('i.inquirydate', 'desc'),
+      db('project_application as a').join('contact_profile as c', 'c.contact_id', 'a.contact_id')
+        .join('project_business as p', 'p.projectbusinessid', 'a.projectbusinessid')
+        .where('c.account_id', req.user.id)
+        .select('a.applicationid', 'a.applicationstatus', 'a.inquirytype', 'a.givingrange', 'a.projectplan', 'a.assistanceneeded', 'a.otherdetails', 'a.submittedat', 'a.sourcepage', 'p.entityname')
+        .orderBy('a.submittedat', 'desc'),
+      db('inquiry_support as s').join('inquiry as i', 'i.inquiryid', 's.inquiryid')
+        .join('contact_profile as c', 'c.contact_id', 'i.contact_id')
+        .where('c.account_id', req.user.id).select('s.inquiryid', 's.supporttype'),
+      db('inquiry_pillar_interest as ip').join('inquiry as i', 'i.inquiryid', 'ip.inquiryid')
+        .join('contact_profile as c', 'c.contact_id', 'i.contact_id').join('pillar as p', 'p.pillarid', 'ip.pillarid')
+        .where('c.account_id', req.user.id).select('ip.inquiryid', 'p.pillarname'),
+      db('project_application_support as s').join('project_application as a', 'a.applicationid', 's.applicationid')
+        .join('contact_profile as c', 'c.contact_id', 'a.contact_id')
+        .where('c.account_id', req.user.id).select('s.applicationid', 's.supporttype'),
+      db('contact_profile').where('account_id', req.user.id)
+        .select('first_name', 'last_name', 'email', 'phone', 'organization_name', 'organization_role', 'country', 'state_province', 'university_and_program', 'newsletter_opt_in').first()
+    ]);
+    res.render('service', { inquiries, applications, inquirySupport, inquiryPillars, applicationSupport, profile });
+  });
+  app.use((req, res) => res.status(404).render('404'));
+  app.use((err, req, res, next) => {
+    console.error('Request failed:', err.code || err.name);
+    if (res.headersSent) return next(err);
+    if (req.originalUrl.startsWith('/api/')) return res.status(500).json({ success: false, message: 'Server error. Please try again later.' });
+    res.status(500).send('Server error. Please try again later.');
+  });
+  return app;
 }
 
-app.get('/admin', (req, res) => res.redirect('/admin/tasks'));
-app.get('/admin/:section', (req, res, next) => {
-  const section = req.params.section;
-  if (!['tasks', 'board', 'review', 'records'].includes(section)) return next();
-  res.render('admin', { section });
-});
+if (require.main === module) {
+  createApp().listen(process.env.PORT || 3000, '127.0.0.1', () => console.log(`Server listening on http://localhost:${process.env.PORT || 3000}`));
+}
 
-app.get('/service', (req, res) => res.render('service'));
-
-app.use((req, res) => {
-  res.status(404).render('404');
-});
-
-app.listen(port, () => {
-  console.log(`Server listening on http://localhost:${port}`);
-});
+module.exports = { createApp };
