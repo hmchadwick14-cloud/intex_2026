@@ -239,3 +239,19 @@ if (myRecords) {
       `).join('')
     : '<p>No field records submitted.</p>';
 }
+
+const carousel = document.querySelector('[data-carousel]');
+if (carousel) {
+  const slides = Array.from(carousel.querySelectorAll('.carousel-slide'));
+  let currentSlide = 0;
+
+  const showSlide = index => {
+    currentSlide = (index + slides.length) % slides.length;
+    slides.forEach((slide, slideIndex) => {
+      slide.classList.toggle('active', slideIndex === currentSlide);
+    });
+  };
+
+  carousel.querySelector('[data-carousel-prev]').addEventListener('click', () => showSlide(currentSlide - 1));
+  carousel.querySelector('[data-carousel-next]').addEventListener('click', () => showSlide(currentSlide + 1));
+}
