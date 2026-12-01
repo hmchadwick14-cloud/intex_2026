@@ -35,6 +35,9 @@ if (pageRole) {
     window.location.replace('/login');
   }
 }
+if (sessionStorage.getItem('role') === 'admin') {
+  document.querySelectorAll('[data-admin-link]').forEach(link => { link.hidden = false; });
+}
 
 document.querySelectorAll('[data-metrics]').forEach(container => {
   container.innerHTML = pillars.map(pillar => {
@@ -46,7 +49,7 @@ document.querySelectorAll('[data-metrics]').forEach(container => {
 });
 
 document.querySelectorAll('[data-project-options]').forEach(select => {
-  select.innerHTML = projects.map(project => `<option>${project.name}</option>`).join('');
+  select.innerHTML = projects.map(project => `<option>${escapeHtml(project.name)}</option>`).join('');
 });
 
 document.querySelectorAll('[data-pillar-options]').forEach(select => {
@@ -56,9 +59,9 @@ document.querySelectorAll('[data-pillar-options]').forEach(select => {
 document.querySelectorAll('[data-project-list]').forEach(container => {
   container.innerHTML = projects.map((project, index) => `
     <article class="card">
-      <small>${project.pillar}</small>
-      <h3>${project.name}</h3>
-      <p>${project.desc}</p>
+      <small>${escapeHtml(project.pillar)}</small>
+      <h3>${escapeHtml(project.name)}</h3>
+      <p>${escapeHtml(project.desc)}</p>
       <button type="button" data-project-index="${index}">Apply to partner</button>
     </article>
   `).join('');
@@ -111,10 +114,33 @@ const projectForm = document.querySelector('#project-form');
 if (projectForm) {
   projectForm.addEventListener('submit', event => {
     event.preventDefault();
-    projects.push(Object.fromEntries(new FormData(projectForm)));
+    const form = new FormData(projectForm);
+    const project = { name: form.get('name').trim(), pillar: form.get('pillar'), desc: form.get('desc').trim() };
+    if (!project.name || !project.desc) { alert('Enter a project name and description.'); return; }
+    const index = form.get('index');
+    if (projects.some((item, i) => item.name.toLowerCase() === project.name.toLowerCase() && String(i) !== index)) {
+      alert('A project with that name already exists.');
+      return;
+    }
+    if (index !== '') {
+      const oldName = projects[Number(index)].name;
+      [tasks, records, inquiries].forEach(collection => {
+        collection.forEach(item => { if (item.project === oldName) item.project = project.name; });
+      });
+      write('tasks', tasks);
+      write('records', records);
+      write('inquiries', inquiries);
+      projects[Number(index)] = project;
+    } else {
+      projects.push(project);
+    }
     write('projects', projects);
+    window.location.reload();
+  });
+  document.querySelector('[data-cancel-project-edit]').addEventListener('click', () => {
     projectForm.reset();
-    alert('Project published.');
+    projectForm.elements.index.value = '';
+    document.querySelector('[data-cancel-project-edit]').hidden = true;
   });
 }
 
@@ -122,10 +148,95 @@ const taskForm = document.querySelector('#task-form');
 if (taskForm) {
   taskForm.addEventListener('submit', event => {
     event.preventDefault();
-    tasks.push(Object.fromEntries(new FormData(taskForm)));
+    const task = Object.fromEntries(new FormData(taskForm));
+    if (!task.name.trim() || !task.items.trim()) { alert('Enter a task name and items to complete.'); return; }
+    task.status = 'Draft';
+    tasks.push(task);
     write('tasks', tasks);
-    taskForm.reset();
-    alert('Task assigned to the demo field worker.');
+    window.location.reload();
+  });
+}
+
+const adminTasks = document.querySelector('[data-admin-tasks]');
+if (adminTasks) {
+  adminTasks.innerHTML = tasks.length ? tasks.map((task, index) => `
+    <article class="card list-card">
+      <h3>${escapeHtml(task.name)}</h3>
+      <p>${escapeHtml(task.project)} · Due ${escapeHtml(task.due)} · ${escapeHtml(task.status || 'Assigned (legacy demo)')}</p>
+      <p class="preserve-lines">${escapeHtml(task.items || 'No items specified.')}</p>
+      ${task.status === 'Draft' ? `<button type="button" data-deploy-task="${index}">Mark ready for field app</button>` : ''}
+    </article>`).join('') : '<p>No tasks yet.</p>';
+  adminTasks.addEventListener('click', event => {
+    const button = event.target.closest('[data-deploy-task]');
+    if (!button) return;
+    tasks[Number(button.dataset.deployTask)].status = 'Ready for field app';
+    write('tasks', tasks);
+    window.location.reload();
+  });
+}
+
+const adminProjects = document.querySelector('[data-admin-projects]');
+if (adminProjects) {
+  adminProjects.innerHTML = projects.map((project, index) => {
+    const projectTasks = tasks.filter(task => task.project === project.name);
+    const projectRecords = records.filter(record => record.project === project.name);
+    return `<article class="card list-card">
+      <h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.pillar)} · ${escapeHtml(project.desc)}</p>
+      <p>${projectTasks.length} task(s) · ${projectRecords.length} field record(s) · ${projectRecords.filter(record => record.status === 'Approved').length} approved</p>
+      <button type="button" data-edit-project="${index}">Edit project</button>
+    </article>`;
+  }).join('') || '<p>No projects yet.</p>';
+  adminProjects.addEventListener('click', event => {
+    const button = event.target.closest('[data-edit-project]');
+    if (!button) return;
+    const index = Number(button.dataset.editProject);
+    projectForm.elements.index.value = index;
+    projectForm.elements.name.value = projects[index].name;
+    projectForm.elements.pillar.value = projects[index].pillar;
+    projectForm.elements.desc.value = projects[index].desc;
+    document.querySelector('[data-cancel-project-edit]').hidden = false;
+    projectForm.scrollIntoView();
+    projectForm.elements.name.focus();
+  });
+}
+
+const applications = document.querySelector('[data-applications]');
+if (applications) {
+  const projectInquiries = inquiries.filter(inquiry => inquiry.project && inquiry.project !== 'General inquiry');
+  applications.innerHTML = projectInquiries.map(inquiry => `
+    <article class="card list-card"><h3>${escapeHtml(inquiry.project)}</h3>
+      <p>${escapeHtml(inquiry.name)} · ${escapeHtml(inquiry.type)} · ${escapeHtml(inquiry.email)}</p>
+      <p class="preserve-lines">${escapeHtml(inquiry.message)}</p>
+      ${inquiry.funding ? `<p>Funding plan: ${escapeHtml(inquiry.funding)}</p>` : ''}
+    </article>`).join('') || '<p>No project applications on this device.</p>';
+}
+
+const reviewRecords = document.querySelector('[data-review-records]');
+if (reviewRecords) {
+  reviewRecords.innerHTML = records.map((record, index) => `
+    <article class="card list-card">
+      <h3>${escapeHtml(record.project)} · ${escapeHtml(record.status)}</h3>
+      <p>${escapeHtml(record.pillar)} · ${escapeHtml(record.location)} · ${escapeHtml(record.people)} people served</p>
+      <p class="preserve-lines">${escapeHtml(record.notes)}</p>
+      ${record.photo ? `<img class="review-photo" src="${escapeHtml(record.photo)}" alt="Submitted photo">` : ''}
+      ${record.feedback ? `<p>Feedback for reassignment: ${escapeHtml(record.feedback)}</p>` : ''}
+      ${record.status === 'Pending' ? `<form data-review-form="${index}">
+        <label>Feedback (required to reject)<textarea name="feedback"></textarea></label>
+        <div class="actions"><button type="submit" name="decision" value="Approved">Accept</button>
+        <button type="submit" name="decision" value="Rejected">Reject &amp; mark for reassignment</button></div>
+      </form>` : ''}
+    </article>`).join('') || '<p>No field records submitted on this device.</p>';
+  reviewRecords.addEventListener('submit', event => {
+    event.preventDefault();
+    const form = event.target;
+    const record = records[Number(form.dataset.reviewForm)];
+    const decision = event.submitter.value;
+    const feedback = form.elements.feedback.value.trim();
+    if (decision === 'Rejected' && !feedback) { alert('Describe what needs to be corrected.'); return; }
+    record.status = decision;
+    record.feedback = decision === 'Rejected' ? feedback : '';
+    write('records', records);
+    window.location.reload();
   });
 }
 
@@ -163,27 +274,32 @@ if (recordTable) {
 const inquiryFilter = document.querySelector('#inquiry-filter');
 const inquiryList = document.querySelector('[data-inquiry-list]');
 if (inquiryFilter && inquiryList) {
+  const typeFilter = document.querySelector('#inquiry-type-filter');
   const renderInquiries = () => {
     const filter = inquiryFilter.value.toLowerCase();
-    inquiryList.innerHTML = inquiries
-      .filter(inquiry => Object.values(inquiry).join(' ').toLowerCase().includes(filter))
+    const matches = inquiries.filter(inquiry => Object.values(inquiry).join(' ').toLowerCase().includes(filter) &&
+      (!typeFilter || !typeFilter.value || inquiry.type === typeFilter.value));
+    inquiryList.innerHTML = matches
       .map(inquiry => `
-        <div class="card">
+        <div class="card list-card">
           <b>${escapeHtml(inquiry.type)} · ${escapeHtml(inquiry.name)}</b>
           <p>${escapeHtml(inquiry.email)} · ${escapeHtml(inquiry.project)}</p>
-          <p>${escapeHtml(inquiry.message)}</p>
-          <p class="muted">Suggested routing (rule-based demo): ${escapeHtml(inquiry.type)}</p>
+          <p class="preserve-lines">${escapeHtml(inquiry.message)}</p>
+          ${inquiry.funding ? `<p>Funding plan: ${escapeHtml(inquiry.funding)}</p>` : ''}
+          <p>Contact consent: ${inquiry.contactConsent ? 'Yes' : 'No'}</p>
         </div>
-      `).join('');
+      `).join('') || '<p>No matching inquiries on this device.</p>';
   };
   inquiryFilter.addEventListener('input', renderInquiries);
+  if (typeFilter) typeFilter.addEventListener('change', renderInquiries);
   renderInquiries();
 }
 
 const taskList = document.querySelector('[data-task-list]');
 if (taskList) {
-  taskList.innerHTML = tasks.length
-    ? tasks.map(task => `<div class="card">${escapeHtml(task.name)} · ${escapeHtml(task.project)} · Due ${escapeHtml(task.due)}</div>`).join('')
+  const visibleTasks = tasks.filter(task => task.status !== 'Draft');
+  taskList.innerHTML = visibleTasks.length
+    ? visibleTasks.map(task => `<div class="card">${escapeHtml(task.name)} · ${escapeHtml(task.project)} · Due ${escapeHtml(task.due)}<p class="preserve-lines">${escapeHtml(task.items || '')}</p></div>`).join('')
     : '<p>No assigned tasks.</p>';
 }
 
@@ -254,4 +370,91 @@ if (carousel) {
 
   carousel.querySelector('[data-carousel-prev]').addEventListener('click', () => showSlide(currentSlide - 1));
   carousel.querySelector('[data-carousel-next]').addEventListener('click', () => showSlide(currentSlide + 1));
+}
+
+const editablePaths = ['/', '/about', '/work', '/impact', '/projects', '/inquiry'];
+if (editablePaths.includes(window.location.pathname)) {
+  const main = document.querySelector('main');
+  const elements = Array.from(main.querySelectorAll('h1, h2, h3, p, figcaption, img'))
+    .filter(element => !element.closest('[data-metrics], [data-project-list], form, .notice'));
+  const key = `public-content:${window.location.pathname}`;
+  const published = read(key, {});
+  const applyContent = content => {
+    elements.forEach((element, index) => {
+      if (!Object.prototype.hasOwnProperty.call(content, index)) return;
+      if (element.tagName === 'IMG') element.src = content[index];
+      else element.textContent = content[index];
+    });
+  };
+  applyContent(published);
+
+  if (sessionStorage.getItem('role') === 'admin') {
+    const toolbar = document.createElement('section');
+    toolbar.className = 'public-editor content-section';
+    toolbar.innerHTML = `
+      <div class="card">
+        <div class="actions"><strong>Public page editor · local prototype</strong>
+          <button type="button" class="button-small" data-open-editor>Edit this page</button></div>
+        <p class="muted">Edits are visible only in this browser. Project cards are edited on the admin project board.</p>
+        <form data-content-editor hidden>
+          <label>Page item<select name="item"></select></label>
+          <label data-content-label>Content<textarea name="content" required></textarea></label>
+          <p class="muted" data-image-help hidden>Use an HTTPS image URL or a path beginning with /images/. Provide descriptive alternative text in the page source.</p>
+          <div class="actions"><button type="button" data-preview-content>Preview item</button>
+            <button type="submit">Publish preview locally</button>
+            <button type="button" class="button-light" data-discard-content>Discard preview</button></div>
+          <p data-editor-status role="status"></p>
+        </form>
+      </div>`;
+    main.prepend(toolbar);
+    const form = toolbar.querySelector('[data-content-editor]');
+    const select = form.elements.namedItem('item');
+    const input = form.elements.content;
+    const status = toolbar.querySelector('[data-editor-status]');
+    const draft = { ...published };
+    elements.forEach((element, index) => {
+      const option = document.createElement('option');
+      option.value = index;
+      const label = element.tagName === 'IMG' ? `Image: ${element.alt || 'untitled'}` : `${element.tagName}: ${element.textContent.trim().slice(0, 60)}`;
+      option.textContent = label;
+      select.append(option);
+    });
+    const showItem = () => {
+      const element = elements[Number(select.value)];
+      const isImage = element.tagName === 'IMG';
+      input.value = isImage ? element.getAttribute('src') : element.textContent;
+      toolbar.querySelector('[data-content-label]').firstChild.textContent = isImage ? 'Image URL' : 'Text';
+      toolbar.querySelector('[data-image-help]').hidden = !isImage;
+    };
+    toolbar.querySelector('[data-open-editor]').addEventListener('click', () => {
+      form.hidden = !form.hidden;
+      if (!form.hidden) showItem();
+    });
+    select.addEventListener('change', showItem);
+    toolbar.querySelector('[data-preview-content]').addEventListener('click', () => {
+      const value = input.value.trim();
+      if (!value) { status.textContent = 'Enter content to preview.'; return; }
+      if (elements[Number(select.value)].tagName === 'IMG' && !/^\/images\/[^/\\]+$/i.test(value)) {
+        try {
+          if (new URL(value).protocol !== 'https:') throw new Error('Invalid protocol');
+        } catch {
+          status.textContent = 'Use an HTTPS image URL or a path beginning with /images/.';
+          return;
+        }
+      }
+      draft[select.value] = value;
+      applyContent(draft);
+      status.textContent = 'Previewing changes. Publish to save them in this browser.';
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      try {
+        write(key, draft);
+        status.textContent = 'Preview published in this browser.';
+      } catch {
+        status.textContent = 'Unable to save changes in this browser.';
+      }
+    });
+    toolbar.querySelector('[data-discard-content]').addEventListener('click', () => window.location.reload());
+  }
 }

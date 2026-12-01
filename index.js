@@ -33,8 +33,14 @@ for (const [route, view] of Object.entries(publicPages)) {
   });
 }
 
-app.get(['/admin', '/field'], (req, res) => {
-  res.render(req.path.slice(1));
+app.get(['/admin', '/admin/:section'], (req, res, next) => {
+  const section = req.params.section || 'home';
+  if (!['home', 'tasks', 'board', 'review', 'records'].includes(section)) return next();
+  res.render('admin', { section });
+});
+
+app.get('/field', (req, res) => {
+  res.render('field');
 });
 
 app.use((req, res) => {
