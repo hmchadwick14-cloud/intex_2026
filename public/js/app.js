@@ -1,4 +1,16 @@
 const pillars = ['Education', 'Basic Human Needs', 'Job Creation'];
+
+const pillarButtons = document.querySelectorAll('[data-open-pillar]');
+if (pillarButtons.length) {
+  const pillarSections = document.querySelectorAll('.pillar-detail');
+  pillarButtons.forEach(button => button.addEventListener('click', () => {
+    const selectedId = button.dataset.openPillar;
+    pillarSections.forEach(section => { section.hidden = section.id !== selectedId; });
+    pillarButtons.forEach(item => item.setAttribute('aria-expanded', String(item === button)));
+    document.getElementById(selectedId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+}
+
 const read = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; }
   catch { return fallback; }
