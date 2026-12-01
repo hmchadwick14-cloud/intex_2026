@@ -15,6 +15,12 @@
   </nav>
 
   <% if (section === 'home') { %>
+    <div class="admin-tabs" role="tablist" aria-label="Admin home sections" data-admin-tabs>
+      <button type="button" role="tab" id="tab-mission" aria-controls="mission" aria-selected="true">Mission &amp; pillars</button>
+      <button type="button" role="tab" id="tab-workspace" aria-controls="workspace" aria-selected="false" tabindex="-1">Workspace</button>
+      <button type="button" role="tab" id="tab-impact" aria-controls="approved-impact" aria-selected="false" tabindex="-1">Approved impact</button>
+    </div>
+    <section role="tabpanel" id="mission" aria-labelledby="tab-mission" tabindex="0">
     <h2>Our mission</h2>
     <p>Working alongside communities to improve access to education, essential resources and sustainable livelihoods.</p>
     <div class="card-grid">
@@ -22,6 +28,8 @@
       <article class="card"><h3>Basic human needs</h3><p>Clean water, sanitation and safe shelter.</p></article>
       <article class="card"><h3>Job creation</h3><p>Meaningful work and sustainable livelihoods.</p></article>
     </div>
+    </section>
+    <section role="tabpanel" id="workspace" aria-labelledby="tab-workspace" tabindex="0" hidden>
     <h2>Workspace</h2>
     <div class="card-grid admin-links">
       <a class="card" href="/admin/tasks"><h3>Field tasks & projects →</h3><p>Prepare tasks and see their status.</p></a>
@@ -30,9 +38,17 @@
       <a class="card" href="/admin/records"><h3>Inquiry records →</h3><p>Search and filter inquiries.</p></a>
       <a class="card" href="/"><h3>Edit public site →</h3><p>Visit a public page to preview and publish local edits.</p></a>
     </div>
+    </section>
+    <section role="tabpanel" id="approved-impact" aria-labelledby="tab-impact" tabindex="0" hidden>
     <h2>Approved impact</h2>
     <div class="card-grid metric-grid" data-metrics></div>
+    </section>
   <% } else if (section === 'tasks') { %>
+    <div class="admin-tabs" role="tablist" aria-label="Field task sections" data-admin-tabs>
+      <button type="button" role="tab" id="tab-create-task" aria-controls="create-task" aria-selected="true">Create task</button>
+      <button type="button" role="tab" id="tab-tasks" aria-controls="tasks" aria-selected="false" tabindex="-1">Tasks</button>
+    </div>
+    <section role="tabpanel" id="create-task" aria-labelledby="tab-create-task" tabindex="0">
     <h2>Create a field task</h2>
     <form id="task-form" class="card form-card">
       <label>Task name<input name="name" required></label>
@@ -42,10 +58,19 @@
       <button type="submit">Save task draft</button>
     </form>
     <p>Create a project on the <a class="text-link" href="/admin/board">project board</a> before assigning tasks to it.</p>
+    </section>
+    <section role="tabpanel" id="tasks" aria-labelledby="tab-tasks" tabindex="0" hidden>
     <h2>Tasks</h2>
     <p class="muted">Marking a task ready is a local demonstration; it does not deploy to the separate field app.</p>
     <div data-admin-tasks></div>
+    </section>
   <% } else if (section === 'board') { %>
+    <div class="admin-tabs" role="tablist" aria-label="Project board sections" data-admin-tabs>
+      <button type="button" role="tab" id="tab-project-editor" aria-controls="project-editor" aria-selected="true">Post or edit project</button>
+      <button type="button" role="tab" id="tab-project-progress" aria-controls="project-progress" aria-selected="false" tabindex="-1">Projects &amp; progress</button>
+      <button type="button" role="tab" id="tab-applications" aria-controls="applications" aria-selected="false" tabindex="-1">Project applications</button>
+    </div>
+    <section role="tabpanel" id="project-editor" aria-labelledby="tab-project-editor" tabindex="0">
     <h2>Post or edit a public project</h2>
     <form id="project-form" class="card form-card">
       <input type="hidden" name="index" value="">
@@ -55,11 +80,16 @@
       <button type="submit">Publish project locally</button>
       <button type="button" class="button-light" data-cancel-project-edit hidden>Cancel edit</button>
     </form>
+    </section>
+    <section role="tabpanel" id="project-progress" aria-labelledby="tab-project-progress" tabindex="0" hidden>
     <h2>Projects & progress</h2>
     <div data-admin-projects></div>
+    </section>
+    <section role="tabpanel" id="applications" aria-labelledby="tab-applications" tabindex="0" hidden>
     <h2>Project applications</h2>
     <p class="muted">Applications are inquiries associated with a project on this device.</p>
     <div data-applications></div>
+    </section>
   <% } else if (section === 'review') { %>
     <h2>Submitted field records</h2>
     <p class="muted">Reject a submission with feedback to mark it for reassignment. No data is sent to the field app in this prototype.</p>
@@ -68,16 +98,10 @@
     <label>Search in
       <select id="inquiry-search-field">
         <option value="">All fields</option>
-        <option value="name">Name</option>
-        <option value="email">Email</option>
-        <option value="type">Inquiry type</option>
-        <option value="project">Project</option>
-        <option value="message">Message</option>
-        <option value="funding">Funding plan</option>
       </select>
     </label>
     <label>Search inquiries<input id="inquiry-filter" type="search" placeholder="Search for a match"></label>
-    <label>Inquiry type<select id="inquiry-type-filter"><option value="">All types</option><option>Donor</option><option>University</option><option>Business</option><option>Other</option></select></label>
+    <div class="inquiry-filters" data-inquiry-filters aria-label="Filter inquiries"></div>
     <div class="actions inquiry-results">
       <p id="inquiry-count" role="status"></p>
       <button type="button" id="inquiry-export">Export matching inquiries as CSV</button>
@@ -86,5 +110,5 @@
   <% } %>
 </section>
 
-<% if (section === 'records') { %><script src="/js/inquiry-tools.js"></script><% } %>
+<% if (section === 'records' || section === 'board') { %><script src="/js/inquiry-tools.js"></script><% } %>
 <%- include('partials/footer') %>

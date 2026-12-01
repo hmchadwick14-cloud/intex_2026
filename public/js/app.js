@@ -39,6 +39,37 @@ if (sessionStorage.getItem('role') === 'admin') {
   document.querySelectorAll('[data-admin-link]').forEach(link => { link.hidden = false; });
 }
 
+const adminTablist = document.querySelector('[data-admin-tabs]');
+const adminTabs = adminTablist ? Array.from(adminTablist.querySelectorAll('[role="tab"]')) : [];
+const activateAdminTab = (tab, updateUrl = true) => {
+  if (!tab) return;
+  adminTabs.forEach(item => {
+    const active = item === tab;
+    item.setAttribute('aria-selected', String(active));
+    item.tabIndex = active ? 0 : -1;
+    document.getElementById(item.getAttribute('aria-controls')).hidden = !active;
+  });
+  if (updateUrl) history.replaceState(null, '', `#${tab.getAttribute('aria-controls')}`);
+};
+if (adminTablist) {
+  const tabForHash = () => adminTabs.find(tab => `#${tab.getAttribute('aria-controls')}` === window.location.hash);
+  activateAdminTab(tabForHash() || adminTabs[0], false);
+  adminTablist.addEventListener('click', event => {
+    const tab = event.target.closest('[role="tab"]');
+    if (tab) activateAdminTab(tab);
+  });
+  adminTablist.addEventListener('keydown', event => {
+    const current = adminTabs.indexOf(event.target);
+    if (current < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? adminTabs.length - 1
+      : (current + (event.key === 'ArrowRight' ? 1 : -1) + adminTabs.length) % adminTabs.length;
+    activateAdminTab(adminTabs[index]);
+    adminTabs[index].focus();
+  });
+  window.addEventListener('hashchange', () => activateAdminTab(tabForHash() || adminTabs[0], false));
+}
+
 document.querySelectorAll('[data-metrics]').forEach(container => {
   container.innerHTML = pillars.map(pillar => {
     const people = records
@@ -70,8 +101,14 @@ document.querySelectorAll('[data-project-list]').forEach(container => {
 document.querySelectorAll('[data-project-index]').forEach(button => {
   button.addEventListener('click', () => {
     sessionStorage.setItem('project', button.dataset.projectIndex);
+    sessionStorage.setItem('inquirySource', window.location.pathname);
     window.location.href = '/inquiry';
   });
+});
+
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href="/inquiry"]');
+  if (link && window.location.pathname !== '/inquiry') sessionStorage.setItem('inquirySource', window.location.pathname);
 });
 
 const inquiryProject = document.querySelector('#inquiry-form select[name="project"]');
@@ -86,26 +123,75 @@ if (inquiryProject) {
   }
 }
 
-document.querySelectorAll('[data-project-options]').forEach(select => {
-  const routeName = window.location.pathname;
-  if (routeName === '/inquiry') {
-    select.innerHTML = '<option>General inquiry</option>' +
-      projects.map(project => `<option>${escapeHtml(project.name)}</option>`).join('');
-  } else {
-    select.innerHTML = projects.map(project => `<option>${escapeHtml(project.name)}</option>`).join('');
-  }
-});
-
 const inquiries = read('inquiries', []);
 const tasks = read('tasks', []);
 
 const inquiryForm = document.querySelector('#inquiry-form');
 if (inquiryForm) {
+  const countryCodes = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+  const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+  const country = inquiryForm.elements.country;
+  countryCodes.map(code => ({ code, name: regionNames.of(code) })).sort((a, b) => a.name.localeCompare(b.name))
+    .forEach(item => country.add(new Option(item.name, item.name)));
+  const states = 'Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|District of Columbia|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming'.split('|');
+  states.forEach(state => inquiryForm.elements.state.add(new Option(state, state)));
+  const source = sessionStorage.getItem('inquirySource');
+  let referrerPath = '/inquiry';
+  if (document.referrer) {
+    const referrer = new URL(document.referrer);
+    if (referrer.origin === window.location.origin) referrerPath = referrer.pathname;
+  }
+  inquiryForm.elements.sourcePage.value = source || referrerPath;
+  sessionStorage.removeItem('inquirySource');
+  const updateInquiryFields = () => {
+    const conditions = [
+      ['[data-organization]', inquiryForm.elements.representingOrganization.value === 'Yes'],
+      ['[data-state]', country.value === regionNames.of('US')],
+      ['[data-giving-range]', ['Donor', 'Funder'].includes(inquiryForm.elements.type.value)],
+      ['[data-university]', inquiryForm.elements.type.value === 'University']
+    ];
+    conditions.forEach(([selector, visible]) => {
+      const wrapper = inquiryForm.querySelector(selector);
+      const input = wrapper.querySelector('input, select');
+      wrapper.hidden = !visible;
+      input.required = visible;
+      input.disabled = !visible;
+      if (!visible) input.value = '';
+    });
+    const application = inquiryForm.querySelector('[data-project-application]');
+    const isProject = inquiryProject.value && inquiryProject.value !== 'General inquiry';
+    application.hidden = !isProject;
+    application.disabled = !isProject;
+  };
+  inquiryForm.addEventListener('change', updateInquiryFields);
+  updateInquiryFields();
   inquiryForm.addEventListener('submit', event => {
     event.preventDefault();
-    inquiries.push(Object.fromEntries(new FormData(inquiryForm)));
-    write('inquiries', inquiries);
+    const data = new FormData(inquiryForm);
+    for (const name of ['name', 'organization', 'university', 'message']) {
+      const input = inquiryForm.elements.namedItem(name);
+      if (input.required && !input.value.trim()) {
+        alert(`Enter ${name === 'organization' ? 'an organization and role' : name === 'university' ? 'a university and program' : `a ${name}`}.`);
+        input.focus();
+        return;
+      }
+    }
+    const pillarsSelected = data.getAll('pillars');
+    const supportSelected = data.getAll('support');
+    if (!pillarsSelected.length || !supportSelected.length) {
+      alert('Select at least one pillar and one type of support.');
+      return;
+    }
+    const inquiry = Object.fromEntries(data);
+    inquiry.pillars = pillarsSelected;
+    inquiry.support = supportSelected;
+    try { write('inquiries', [...inquiries, inquiry]); }
+    catch { alert('Unable to save the inquiry on this device.'); return; }
+    inquiries.push(inquiry);
+    const sourcePage = inquiryForm.elements.sourcePage.value;
     inquiryForm.reset();
+    inquiryForm.elements.sourcePage.value = sourcePage;
+    updateInquiryFields();
     alert('Saved on this device.');
   });
 }
@@ -195,10 +281,17 @@ if (adminProjects) {
     projectForm.elements.pillar.value = projects[index].pillar;
     projectForm.elements.desc.value = projects[index].desc;
     document.querySelector('[data-cancel-project-edit]').hidden = false;
+    activateAdminTab(document.querySelector('#tab-project-editor'));
     projectForm.scrollIntoView();
     projectForm.elements.name.focus();
   });
 }
+
+const inquiryDetailsHtml = (inquiry, excluded) => inquiryColumns.filter(([, field]) => !excluded.includes(field))
+  .map(([label, field]) => {
+    const value = inquiryValues(inquiry, field).join(', ');
+    return value ? `<p class="preserve-lines"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>` : '';
+  }).join('');
 
 const applications = document.querySelector('[data-applications]');
 if (applications) {
@@ -206,8 +299,7 @@ if (applications) {
   applications.innerHTML = projectInquiries.map(inquiry => `
     <article class="card list-card"><h3>${escapeHtml(inquiry.project)}</h3>
       <p>${escapeHtml(inquiry.name)} · ${escapeHtml(inquiry.type)} · ${escapeHtml(inquiry.email)}</p>
-      <p class="preserve-lines">${escapeHtml(inquiry.message)}</p>
-      ${inquiry.funding ? `<p>Funding plan: ${escapeHtml(inquiry.funding)}</p>` : ''}
+      ${inquiryDetailsHtml(inquiry, ['project', 'name', 'type', 'email'])}
     </article>`).join('') || '<p>No project applications on this device.</p>';
 }
 
@@ -215,10 +307,13 @@ const reviewRecords = document.querySelector('[data-review-records]');
 if (reviewRecords) {
   reviewRecords.innerHTML = records.map((record, index) => `
     <article class="card list-card">
-      <h3>${escapeHtml(record.project)} · ${escapeHtml(record.status)}</h3>
-      <p>${escapeHtml(record.pillar)} · ${escapeHtml(record.location)} · ${escapeHtml(record.people)} people served</p>
+      <h3>${escapeHtml(record.project || record.business)} · ${escapeHtml(record.status)}</h3>
+      <p>${escapeHtml(record.pillar)} · ${escapeHtml(record.location)}${record.people !== undefined ? ` · ${escapeHtml(record.people)} people served` : ''}</p>
+      ${record.entryType ? `<p>${escapeHtml(record.entryType)} · ${escapeHtml(record.date)} · Recorded by ${escapeHtml(record.recordedBy)}</p>` : ''}
+      ${record.metrics ? `<p>Metrics: ${record.metrics.map(metric => `${escapeHtml(metric.name)}: ${escapeHtml(metric.value)}`).join(' · ')}</p>` : ''}
       <p class="preserve-lines">${escapeHtml(record.notes)}</p>
-      ${record.photo ? `<img class="review-photo" src="${escapeHtml(record.photo)}" alt="Submitted photo">` : ''}
+      ${(record.photos || (record.photo ? [record.photo] : [])).map(photo => `<img class="review-photo" src="${escapeHtml(photo)}" alt="Submitted photo">`).join('')}
+      ${record.consentNames ? `<p class="preserve-lines">Consent recorded for: ${escapeHtml(record.consentNames)}</p>` : ''}
       ${record.feedback ? `<p>Feedback for reassignment: ${escapeHtml(record.feedback)}</p>` : ''}
       ${record.status === 'Pending' ? `<form data-review-form="${index}">
         <label>Feedback (required to reject)<textarea name="feedback"></textarea></label>
@@ -274,11 +369,50 @@ if (recordTable) {
 const inquiryFilter = document.querySelector('#inquiry-filter');
 const inquiryList = document.querySelector('[data-inquiry-list]');
 if (inquiryFilter && inquiryList) {
-  const typeFilter = document.querySelector('#inquiry-type-filter');
   const searchField = document.querySelector('#inquiry-search-field');
   const exportButton = document.querySelector('#inquiry-export');
   const count = document.querySelector('#inquiry-count');
-  const getMatches = () => filterInquiries(inquiries, inquiryFilter.value, searchField.value, typeFilter.value);
+  const filtersContainer = document.querySelector('[data-inquiry-filters]');
+  const dropdownFields = new Set(['type', 'representingOrganization', 'country', 'state', 'givingRange', 'project']);
+  inquiryColumns.forEach(([label, field]) => {
+    searchField.add(new Option(label, field));
+    if (!dropdownFields.has(field)) return;
+    const values = [...new Set(inquiries.flatMap(inquiry => {
+      const found = inquiryValues(inquiry, field);
+      return found.length ? found : [''];
+    }))].sort((a, b) => a.localeCompare(b));
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = label;
+    summary.dataset.label = label;
+    const options = document.createElement('div');
+    options.className = 'inquiry-filter-options';
+    values.forEach(value => {
+      const option = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.dataset.field = field;
+      checkbox.value = value;
+      option.append(checkbox, document.createTextNode(value || 'Not provided'));
+      options.append(option);
+    });
+    if (!values.length) options.textContent = 'No values available.';
+    details.append(summary, options);
+    details.addEventListener('toggle', () => {
+      if (details.open) filtersContainer.querySelectorAll('details').forEach(other => {
+        if (other !== details) other.open = false;
+      });
+    });
+    filtersContainer.append(details);
+  });
+  const getMatches = () => {
+    const filters = {};
+    filtersContainer.querySelectorAll('input:checked').forEach(input => {
+      if (!filters[input.dataset.field]) filters[input.dataset.field] = [];
+      filters[input.dataset.field].push(input.value);
+    });
+    return filterInquiries(inquiries, inquiryFilter.value, searchField.value, filters);
+  };
   const renderInquiries = () => {
     const matches = getMatches();
     count.textContent = `${matches.length} matching ${matches.length === 1 ? 'inquiry' : 'inquiries'}`;
@@ -287,16 +421,22 @@ if (inquiryFilter && inquiryList) {
       .map(inquiry => `
         <div class="card list-card">
           <b>${escapeHtml(inquiry.type)} · ${escapeHtml(inquiry.name)}</b>
-          <p>${escapeHtml(inquiry.email)} · ${escapeHtml(inquiry.project)}</p>
-          <p class="preserve-lines">${escapeHtml(inquiry.message)}</p>
-          ${inquiry.funding ? `<p>Funding plan: ${escapeHtml(inquiry.funding)}</p>` : ''}
-          <p>Contact consent: ${inquiry.contactConsent ? 'Yes' : 'No'}</p>
+          ${inquiryDetailsHtml(inquiry, ['type', 'name'])}
+          ${typeof inquiry.email === 'string' && /^[^\s@]+@[^\s@]+$/.test(inquiry.email.trim())
+            ? `<a class="button button-small" href="${escapeHtml(inquiryEmailLink(inquiry.email.trim()))}">Email response</a>`
+            : '<p class="muted">No valid email address available.</p>'}
         </div>
       `).join('') || '<p>No matching inquiries on this device.</p>';
   };
   inquiryFilter.addEventListener('input', renderInquiries);
   searchField.addEventListener('change', renderInquiries);
-  typeFilter.addEventListener('change', renderInquiries);
+  filtersContainer.addEventListener('change', event => {
+    const details = event.target.closest('details');
+    const summary = details.querySelector('summary');
+    const selected = details.querySelectorAll('input:checked').length;
+    summary.textContent = summary.dataset.label + (selected ? ` (${selected})` : '');
+    renderInquiries();
+  });
   exportButton.addEventListener('click', () => {
     const csv = inquiriesToCsv(getMatches());
     const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }));
@@ -325,36 +465,144 @@ if (connectionStatus) {
 const recordForm = document.querySelector('#record-form');
 const myRecords = document.querySelector('[data-my-records]');
 if (recordForm) {
+  const businesses = read('businesses', []);
+  const businessForm = document.querySelector('#business-form');
+  const subject = recordForm.elements.subject;
+  const projectGroup = document.createElement('optgroup');
+  projectGroup.label = 'Projects';
+  projects.forEach((project, index) => projectGroup.append(new Option(project.name, `project:${index}`)));
+  const businessGroup = document.createElement('optgroup');
+  businessGroup.label = 'Businesses';
+  businesses.forEach((business, index) => businessGroup.append(new Option(business, `business:${index}`)));
+  subject.append(new Option('Select a project or business', ''), projectGroup, businessGroup);
+  businessForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const name = businessForm.elements.name.value.trim();
+    if (!name) { alert('Enter a business name.'); return; }
+    if (businesses.some(business => business.toLowerCase() === name.toLowerCase())) {
+      alert('That business is already in the list.'); return;
+    }
+    try { write('businesses', [...businesses, name]); }
+    catch { alert('Unable to save the business on this device.'); return; }
+    businesses.push(name);
+    businessGroup.append(new Option(name, `business:${businesses.length - 1}`));
+    subject.value = `business:${businesses.length - 1}`;
+    businessForm.reset();
+  });
+
+  const gpsStatus = recordForm.querySelector('[data-gps-status]');
+  let coordinates = null;
+  let locationRequest = 0;
+  const captureLocation = () => {
+    const request = ++locationRequest;
+    coordinates = null;
+    if (!navigator.geolocation) { gpsStatus.textContent = 'Location is unavailable in this browser.'; return; }
+    gpsStatus.textContent = 'Requesting location…';
+    navigator.geolocation.getCurrentPosition(position => {
+      if (request !== locationRequest) return;
+      coordinates = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      gpsStatus.textContent = `${coordinates.latitude.toFixed(6)}, ${coordinates.longitude.toFixed(6)}`;
+    }, error => {
+      if (request === locationRequest) gpsStatus.textContent = `Unable to capture location: ${error.message}. Allow location access and retry.`;
+    },
+    { enableHighAccuracy: true, timeout: 15000 });
+  };
+  recordForm.querySelector('[data-get-location]').addEventListener('click', captureLocation);
+  captureLocation();
+
+  const metricsInput = recordForm.querySelector('[data-metrics-input]');
+  const addMetric = () => {
+    const row = document.createElement('div');
+    row.className = 'metric-input';
+    row.innerHTML = `<label>Metric<select data-metric-name required>
+      <option value="">Select a metric</option><option>People served</option><option>Employees</option>
+      <option>Hours</option><option>Monthly revenue</option><option>Other</option></select></label>
+      <label data-custom-metric hidden>Metric name<input data-metric-custom></label>
+      <label>Value<input type="number" min="0" step="any" data-metric-value required></label>
+      <button type="button" class="button-small button-light" data-remove-metric>Remove metric</button>`;
+    metricsInput.append(row);
+  };
+  addMetric();
+  recordForm.querySelector('[data-add-metric]').addEventListener('click', addMetric);
+  metricsInput.addEventListener('change', event => {
+    if (!event.target.matches('[data-metric-name]')) return;
+    const row = event.target.closest('.metric-input');
+    const custom = row.querySelector('[data-custom-metric]');
+    custom.hidden = event.target.value !== 'Other';
+    custom.querySelector('input').required = !custom.hidden;
+    if (custom.hidden) custom.querySelector('input').value = '';
+  });
+  metricsInput.addEventListener('click', event => {
+    const button = event.target.closest('[data-remove-metric]');
+    if (button) button.closest('.metric-input').remove();
+  });
+  const updateConsent = () => {
+    const required = recordForm.elements.entryType.value === 'Story' || recordForm.elements.photos.files.length > 0;
+    recordForm.querySelector('[data-consent-fields]').hidden = !required;
+    recordForm.elements.photoConsent.required = required;
+    recordForm.elements.consentNames.required = required;
+  };
+  recordForm.elements.entryType.addEventListener('change', updateConsent);
+  recordForm.elements.photos.addEventListener('change', updateConsent);
+
   recordForm.addEventListener('submit', async event => {
     event.preventDefault();
     const formData = new FormData(recordForm);
-    const record = Object.fromEntries(formData);
-    record.status = 'Pending';
-
-    const photoFile = formData.get('photo');
-    delete record.photo;
-    if (photoFile && photoFile.size) {
-      if (!record.photoConsent) {
-        alert('Photo consent is required.');
-        return;
-      }
-      try {
+    if (!coordinates) { alert('Capture the GPS location before saving.'); return; }
+    const rows = Array.from(metricsInput.querySelectorAll('.metric-input'));
+    if (!rows.length) { alert('Add at least one metric.'); return; }
+    const metrics = rows.map(row => ({
+      name: row.querySelector('[data-metric-name]').value === 'Other'
+        ? row.querySelector('[data-metric-custom]').value.trim()
+        : row.querySelector('[data-metric-name]').value,
+      value: Number(row.querySelector('[data-metric-value]').value)
+    }));
+    if (metrics.some(metric => !metric.name || !Number.isFinite(metric.value) || metric.value < 0)) {
+      alert('Provide a name and a non-negative value for every metric.'); return;
+    }
+    if (new Set(metrics.map(metric => metric.name.toLowerCase())).size !== metrics.length) {
+      alert('Each metric can only be entered once.'); return;
+    }
+    const consentRequired = recordForm.elements.entryType.value === 'Story' || recordForm.elements.photos.files.length > 0;
+    if (consentRequired && (!formData.get('photoConsent') || !formData.get('consentNames').trim())) {
+      alert('Record consent and provide the names of everyone shown or featured.'); return;
+    }
+    const [kind, index] = subject.value.split(':');
+    const record = {
+      pillar: formData.get('pillar'), entryType: formData.get('entryType'), date: formData.get('date'),
+      coordinates, location: `${coordinates.latitude.toFixed(6)}, ${coordinates.longitude.toFixed(6)}`,
+      metrics, notes: formData.get('notes'), recordedBy: 'Demo field worker', status: 'Pending'
+    };
+    if (kind === 'project' && projects[Number(index)]) record.project = projects[Number(index)].name;
+    else if (kind === 'business' && businesses[Number(index)]) record.business = businesses[Number(index)];
+    else { alert('Select a valid project or business.'); return; }
+    const peopleMetric = metrics.find(metric => metric.name === 'People served');
+    if (peopleMetric) record.people = peopleMetric.value;
+    if (consentRequired) {
+      record.photoConsent = true;
+      record.consentNames = formData.get('consentNames').trim();
+    }
+    const submit = recordForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      record.photos = [];
+      for (const photoFile of recordForm.elements.photos.files) {
         const image = await createImageBitmap(photoFile);
         const canvas = document.createElement('canvas');
         const scale = Math.min(1, 700 / Math.max(image.width, image.height));
         canvas.width = image.width * scale;
         canvas.height = image.height * scale;
         canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-        record.photo = canvas.toDataURL('image/jpeg', 0.65);
-      } catch {
-        alert('Unable to read photo.');
-        return;
+        image.close();
+        record.photos.push(canvas.toDataURL('image/jpeg', 0.65));
       }
+      write('records', [...records, record]);
+    } catch (error) {
+      console.error('Unable to save field record:', error);
+      alert('Unable to read photos or save this record on this device.');
+      submit.disabled = false;
+      return;
     }
-
-    records.push(record);
-    write('records', records);
-    recordForm.reset();
     window.location.reload();
   });
 }
@@ -363,7 +611,7 @@ if (myRecords) {
   myRecords.innerHTML = records.length
     ? records.map(record => `
         <div class="card">
-          ${escapeHtml(record.project)} · ${escapeHtml(record.status)}
+          ${escapeHtml(record.project || record.business)} · ${escapeHtml(record.status)}
           ${record.feedback ? `<p>${escapeHtml(record.feedback)}</p>` : ''}
         </div>
       `).join('')
