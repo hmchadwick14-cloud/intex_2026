@@ -66,6 +66,10 @@ a { color:inherit; text-decoration:none; }
 .pillar-card img { display:block; width:100%; height:var(--photo); object-fit:cover; border-radius:var(--photo-radius); }
 .pillar-card h3,.pillar-card p { margin-left:0; margin-right:0; }
 .pillar-card h3 { margin-top:calc(var(--accent-offset) + 24px); margin-bottom:8px; font:700 26px/1.2 var(--font); letter-spacing:-.5px; color:var(--navy); }
+.pillar-card .pillar-select { display:inline-flex; align-items:center; gap:10px; padding:0; border:0; border-radius:0; background:transparent; color:var(--navy); font:inherit; text-align:left; }
+.pillar-card .pillar-select:hover { background:transparent; color:var(--red); }
+.pillar-card .pillar-select span { color:var(--red); font-size:24px; transition:transform .2s ease; }
+.pillar-card .pillar-select:hover span { transform:translateX(4px); }
 .pillar-card a { color:var(--red); font-weight:bold; }
 .pillar-card a:hover { text-decoration:underline; }
 .metric-grid { grid-template-columns:repeat(5,1fr); gap:0; padding:48px 24px; border-radius:28px; background:var(--navy); }
