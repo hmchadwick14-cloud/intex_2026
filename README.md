@@ -18,3 +18,8 @@ publishing; discard reloads the published version. Project cards are edited
 through the admin project board. The preview and publication are browser-local,
 not a deployment to a shared public website. Real authentication, shared
 storage and field-app integration remain future work.
+
+On the admin inquiry records page, choose a field to search and optionally
+filter by inquiry type. CSV export downloads the matching records from this
+browser only. Cells that could be interpreted as spreadsheet formulas are
+prefixed with an apostrophe for safety.

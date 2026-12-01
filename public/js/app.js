@@ -275,10 +275,14 @@ const inquiryFilter = document.querySelector('#inquiry-filter');
 const inquiryList = document.querySelector('[data-inquiry-list]');
 if (inquiryFilter && inquiryList) {
   const typeFilter = document.querySelector('#inquiry-type-filter');
+  const searchField = document.querySelector('#inquiry-search-field');
+  const exportButton = document.querySelector('#inquiry-export');
+  const count = document.querySelector('#inquiry-count');
+  const getMatches = () => filterInquiries(inquiries, inquiryFilter.value, searchField.value, typeFilter.value);
   const renderInquiries = () => {
-    const filter = inquiryFilter.value.toLowerCase();
-    const matches = inquiries.filter(inquiry => Object.values(inquiry).join(' ').toLowerCase().includes(filter) &&
-      (!typeFilter || !typeFilter.value || inquiry.type === typeFilter.value));
+    const matches = getMatches();
+    count.textContent = `${matches.length} matching ${matches.length === 1 ? 'inquiry' : 'inquiries'}`;
+    exportButton.disabled = matches.length === 0;
     inquiryList.innerHTML = matches
       .map(inquiry => `
         <div class="card list-card">
@@ -291,7 +295,17 @@ if (inquiryFilter && inquiryList) {
       `).join('') || '<p>No matching inquiries on this device.</p>';
   };
   inquiryFilter.addEventListener('input', renderInquiries);
-  if (typeFilter) typeFilter.addEventListener('change', renderInquiries);
+  searchField.addEventListener('change', renderInquiries);
+  typeFilter.addEventListener('change', renderInquiries);
+  exportButton.addEventListener('click', () => {
+    const csv = inquiriesToCsv(getMatches());
+    const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'inquiries.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
   renderInquiries();
 }
 

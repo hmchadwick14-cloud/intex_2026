@@ -65,10 +65,26 @@
     <p class="muted">Reject a submission with feedback to mark it for reassignment. No data is sent to the field app in this prototype.</p>
     <div data-review-records></div>
   <% } else { %>
-    <label>Search inquiries<input id="inquiry-filter" placeholder="Search name, email, project or message"></label>
+    <label>Search in
+      <select id="inquiry-search-field">
+        <option value="">All fields</option>
+        <option value="name">Name</option>
+        <option value="email">Email</option>
+        <option value="type">Inquiry type</option>
+        <option value="project">Project</option>
+        <option value="message">Message</option>
+        <option value="funding">Funding plan</option>
+      </select>
+    </label>
+    <label>Search inquiries<input id="inquiry-filter" type="search" placeholder="Search for a match"></label>
     <label>Inquiry type<select id="inquiry-type-filter"><option value="">All types</option><option>Donor</option><option>University</option><option>Business</option><option>Other</option></select></label>
+    <div class="actions inquiry-results">
+      <p id="inquiry-count" role="status"></p>
+      <button type="button" id="inquiry-export">Export matching inquiries as CSV</button>
+    </div>
     <div data-inquiry-list></div>
   <% } %>
 </section>
 
+<% if (section === 'records') { %><script src="/js/inquiry-tools.js"></script><% } %>
 <%- include('partials/footer') %>
