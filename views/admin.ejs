@@ -1,16 +1,15 @@
 <%- include('partials/header', { page: 'admin', title: 'Admin Workspace | SRCA' }) %>
 
 <section class="content-section staff-section">
-  <span class="eyebrow">Staff workspace · local prototype</span>
+  <span class="eyebrow">Staff workspace · development</span>
   <h1><%= { tasks: 'Field tasks & projects', board: 'Project board', review: 'Review progress', records: 'Records' }[section] %></h1>
-  <p class="notice">Demo access only. Changes and records are saved in this browser, not shared with other devices or the field app.</p>
+  <p class="notice">Inquiry statuses can be changed in the database; other inquiry details and applications are read-only. Other admin tools remain browser-local prototypes. Do not use them for real work.</p>
   <nav class="admin-nav" aria-label="Admin navigation">
     <a href="/admin/tasks" <%- section === 'tasks' ? 'aria-current="page"' : '' %>>Field tasks</a>
     <a href="/admin/board" <%- section === 'board' ? 'aria-current="page"' : '' %>>Project board</a>
     <a href="/admin/review" <%- section === 'review' ? 'aria-current="page"' : '' %>>Review progress</a>
     <a href="/admin/records" <%- section === 'records' ? 'aria-current="page"' : '' %>>Records</a>
     <a href="/">Edit public site</a>
-    <button class="button-small" type="button" data-sign-out>Sign out</button>
   </nav>
 
   <% if (section === 'tasks') { %>
@@ -57,15 +56,15 @@
     </section>
     <section role="tabpanel" id="applications" aria-labelledby="tab-applications" tabindex="0" hidden>
     <h2>Project applications</h2>
-    <p class="muted">Applications are inquiries associated with a project on this device.</p>
-    <div data-applications></div>
+    <p class="muted">Applications are read-only; approvals and responses are not yet connected.</p>
+    <div data-applications role="status">Loading applications…</div>
     </section>
   <% } else if (section === 'review') { %>
     <h2>Submitted field records</h2>
     <p class="muted">Reject a submission with feedback to mark it for reassignment. No data is sent to the field app in this prototype.</p>
     <div data-review-records></div>
   <% } else { %>
-    <p class="muted">These are browser-local prototype collections, not database tables.</p>
+    <p class="muted">Inquiry statuses are saved to PostgreSQL. Other inquiry fields are read-only, and other tabs contain browser-local prototype collections.</p>
     <div class="admin-tabs" role="tablist" aria-label="Record collections" data-admin-tabs>
       <button type="button" role="tab" id="tab-inquiry-records" aria-controls="inquiry-records" aria-selected="true">Inquiries</button>
       <% for (const [key, label] of [['users', 'Users'], ['projects', 'Projects'], ['tasks', 'Tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
@@ -84,7 +83,8 @@
       <p id="inquiry-count" role="status"></p>
       <button type="button" id="inquiry-export">Export matching inquiries as CSV</button>
     </div>
-    <div data-inquiry-list></div>
+    <p id="inquiry-action-status" role="status"></p>
+    <div data-inquiry-list role="status">Loading inquiries…</div>
     </section>
     <% for (const [key, label] of [['users', 'Users'], ['projects', 'Projects'], ['tasks', 'Tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
       <section role="tabpanel" id="collection-<%= key %>" aria-labelledby="tab-collection-<%= key %>" tabindex="0" hidden>

@@ -1,8 +1,16 @@
-<%- include('partials/header', { page: 'projects', title: 'Project Board | SRCA' }) %>
-
+<%- include('partials/header', { page: 'projects', title: 'Project Board | SRC&A' }) %>
 <section class="content-section">
   <h1>Partner with purpose.</h1>
-  <div class="card-grid" data-project-list></div>
+  <div class="card-grid">
+    <% if (!projects.length) { %><p>No published projects are available yet.</p><% } %>
+    <% projects.forEach(project => { %>
+      <article class="card">
+        <small><%= project.pillarname %></small>
+        <h3><%= project.entityname %></h3>
+        <p><%= project.entitydescription %></p>
+        <a href="/inquiry?project=<%= project.projectbusinessid %>">Apply to partner</a>
+      </article>
+    <% }) %>
+  </div>
 </section>
-
 <%- include('partials/footer') %>

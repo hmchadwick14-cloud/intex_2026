@@ -8,60 +8,17 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[char]));
 
-const projects = read('projects', [
-  { name: 'Education support', pillar: 'Education', desc: 'Help students access learning.' },
-  { name: 'Community water access', pillar: 'Basic Human Needs', desc: 'Support safe water infrastructure.' },
-  { name: 'Local livelihoods', pillar: 'Job Creation', desc: 'Build sustainable employment opportunities.' }
-]);
+const projects = read('projects', []);
 const records = read('records', []);
 
-document.querySelectorAll('[data-demo-login]').forEach(button => {
-  button.addEventListener('click', () => {
-    sessionStorage.removeItem('demoEmail');
-    sessionStorage.setItem('role', button.dataset.demoLogin);
-    window.location.href = '/' + button.dataset.demoLogin;
+document.querySelectorAll('[data-password-toggle]').forEach(container => {
+  const checkbox = container.querySelector('input[type="checkbox"]');
+  const password = document.getElementById(checkbox.getAttribute('aria-controls'));
+  checkbox.addEventListener('change', () => {
+    password.type = checkbox.checked ? 'text' : 'password';
   });
+  container.hidden = false;
 });
-
-const demoUserLogin = document.querySelector('#demo-user-login');
-if (demoUserLogin) {
-  demoUserLogin.addEventListener('submit', event => {
-    event.preventDefault();
-    const email = demoUserLogin.elements.email.value.trim().toLowerCase();
-    const users = read('users', []);
-    let user = users.find(item => item.email.toLowerCase() === email);
-    if (!user) {
-      user = { email, role: 'user' };
-      try { write('users', [...users, user]); }
-      catch { alert('Unable to save the demo user on this device.'); return; }
-    }
-    sessionStorage.setItem('demoEmail', user.email);
-    sessionStorage.setItem('role', user.role);
-    window.location.href = user.role === 'admin' ? '/admin' : '/service';
-  });
-}
-
-document.querySelectorAll('[data-sign-out]').forEach(button => {
-  button.addEventListener('click', () => {
-    sessionStorage.removeItem('role');
-    sessionStorage.removeItem('demoEmail');
-    window.location.href = '/login';
-  });
-});
-
-const pageRole = document.body.dataset.role;
-if (pageRole) {
-  if ((pageRole === 'admin' && sessionStorage.getItem('role') !== 'admin') ||
-      (pageRole === 'user' && !sessionStorage.getItem('demoEmail'))) {
-    window.location.replace('/login');
-  }
-}
-if (sessionStorage.getItem('role') === 'admin') {
-  document.querySelectorAll('[data-admin-link]').forEach(link => { link.hidden = false; });
-}
-if (sessionStorage.getItem('demoEmail')) {
-  document.querySelectorAll('[data-service-link]').forEach(link => { link.hidden = false; });
-}
 
 const adminTablist = document.querySelector('[data-admin-tabs]');
 const adminTabs = adminTablist ? Array.from(adminTablist.querySelectorAll('[role="tab"]')) : [];
@@ -102,25 +59,6 @@ document.querySelectorAll('[data-pillar-options]').forEach(select => {
   select.innerHTML = pillars.map(pillar => `<option>${pillar}</option>`).join('');
 });
 
-document.querySelectorAll('[data-project-list]').forEach(container => {
-  container.innerHTML = projects.map((project, index) => `
-    <article class="card">
-      <small>${escapeHtml(project.pillar)}</small>
-      <h3>${escapeHtml(project.name)}</h3>
-      <p>${escapeHtml(project.desc)}</p>
-      <button type="button" data-project-index="${index}">Apply to partner</button>
-    </article>
-  `).join('');
-});
-
-document.querySelectorAll('[data-project-index]').forEach(button => {
-  button.addEventListener('click', () => {
-    sessionStorage.setItem('project', button.dataset.projectIndex);
-    sessionStorage.setItem('inquirySource', window.location.pathname);
-    window.location.href = '/inquiry';
-  });
-});
-
 document.addEventListener('click', event => {
   const link = event.target.closest('a[href="/inquiry"]');
   if (link && window.location.pathname !== '/inquiry') sessionStorage.setItem('inquirySource', window.location.pathname);
@@ -128,14 +66,8 @@ document.addEventListener('click', event => {
 
 const inquiryProject = document.querySelector('#inquiry-form select[name="project"]');
 if (inquiryProject) {
-  const selectedIndex = sessionStorage.getItem('project');
-  inquiryProject.innerHTML = '<option>General inquiry</option>' +
-    projects.map(project => `<option>${escapeHtml(project.name)}</option>`).join('');
-  if (selectedIndex !== null) {
-    const selected = projects[Number(selectedIndex)];
-    if (selected) inquiryProject.value = selected.name;
-    sessionStorage.removeItem('project');
-  }
+  const projectId = new URLSearchParams(window.location.search).get('project');
+  if (projectId && Array.from(inquiryProject.options).some(option => option.value === projectId)) inquiryProject.value = projectId;
 }
 
 const inquiries = read('inquiries', []);
@@ -145,7 +77,6 @@ const inquiryForm = document.querySelector('#inquiry-form');
 
 if (inquiryForm) {
   const inquiryPillars = inquiryForm.querySelector('[data-inquiry-pillars]');
-  if (sessionStorage.getItem('demoEmail')) inquiryForm.elements.email.value = sessionStorage.getItem('demoEmail');
   const countryCodes = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
   const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
   const country = inquiryForm.elements.country;
@@ -159,7 +90,7 @@ if (inquiryForm) {
     const referrer = new URL(document.referrer);
     if (referrer.origin === window.location.origin) referrerPath = referrer.pathname;
   }
-  inquiryForm.elements.sourcePage.value = source || referrerPath;
+  inquiryForm.elements.sourcePage.value = new URLSearchParams(window.location.search).has('project') ? '/projects' : (source || referrerPath);
   sessionStorage.removeItem('inquirySource');
   const updateInquiryFields = () => {
     const conditions = [
@@ -177,7 +108,7 @@ if (inquiryForm) {
       if (!visible) input.value = '';
     });
     const application = inquiryForm.querySelector('[data-project-application]');
-    const isProject = inquiryProject.value && inquiryProject.value !== 'General inquiry';
+    const isProject = Boolean(inquiryProject.value);
     inquiryPillars.hidden = Boolean(isProject);
     inquiryPillars.disabled = Boolean(isProject);
     application.hidden = !isProject;
@@ -228,11 +159,11 @@ if (inquiryForm) {
     button.disabled = true;
 
     try {
-      // Validate the inquiry and apply spam protection on the server.
-      const response = await fetch('/api/inquiries/validate', {
+      const response = await fetch('/api/submissions', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
         },
         body: JSON.stringify(inquiry)
       });
@@ -246,26 +177,13 @@ if (inquiryForm) {
         return;
       }
 
-      inquiry.email = result.email;
-
-      // Temporary local storage until PostgreSQL is connected.
-      try {
-        write('inquiries', [...inquiries, inquiry]);
-      } catch {
-        alert('Unable to save the inquiry on this device.');
-        return;
-      }
-
-      inquiries.push(inquiry);
-
       const sourcePage = inquiryForm.elements.sourcePage.value;
 
       inquiryForm.reset();
-      if (sessionStorage.getItem('demoEmail')) inquiryForm.elements.email.value = sessionStorage.getItem('demoEmail');
       inquiryForm.elements.sourcePage.value = sourcePage;
       updateInquiryFields();
 
-      alert('Inquiry validated and saved on this device.');
+      alert('Submission saved. You can view its status in the service portal.');
 
     } catch (error) {
       alert('Unable to connect to the server. Please try again.');
@@ -372,65 +290,29 @@ const inquiryDetailsHtml = (inquiry, excluded) => inquiryColumns.filter(([, fiel
     return value ? `<p class="preserve-lines"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>` : '';
   }).join('');
 
+const loadAdminList = async (path, key) => {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`Request failed (${response.status})`);
+  const data = await response.json();
+  if (!Array.isArray(data[key])) throw new Error('Invalid response from server');
+  return data[key];
+};
+
 const applications = document.querySelector('[data-applications]');
 if (applications) {
-  const projectInquiries = inquiries.map((inquiry, index) => ({ inquiry, index }))
-    .filter(({ inquiry }) => inquiry.project && inquiry.project !== 'General inquiry');
-  applications.innerHTML = projectInquiries.map(({ inquiry, index }) => `
+  loadAdminList('/api/admin/applications', 'applications').then(projectApplications => {
+    applications.innerHTML = projectApplications.map(inquiry => `
     <details class="card list-card application-card">
       <summary>
         <strong>${escapeHtml(inquiry.name)} · ${escapeHtml(inquiry.project)}</strong>
         <span class="application-contact">Email: ${escapeHtml(inquiry.email || 'Not provided')} · Phone: ${escapeHtml(inquiry.phone || 'Not provided')}</span>
       </summary>
-      ${inquiryDetailsHtml(inquiry, ['project', 'name', 'email', 'phone', 'status', 'adminMessage'])}
-      <p>Status: <strong data-application-status>${escapeHtml(inquiry.status || 'Pending')}</strong></p>
-      <form data-application-response="${index}" class="form-card">
-        <label>Message to applicant<textarea name="adminMessage">${escapeHtml(inquiry.adminMessage || '')}</textarea></label>
-        <div class="actions">
-          <button type="submit" name="action" value="approve" ${inquiry.status === 'Approved' ? 'disabled' : ''}>Approve &amp; draft email</button>
-          <button type="submit" name="action" value="message">Save message &amp; draft email</button>
-        </div>
-        <p class="muted">The email opens as a draft and must be sent manually.</p>
-        <p role="status" data-response-status></p>
-      </form>
-    </details>`).join('') || '<p>No project applications on this device.</p>';
-  applications.addEventListener('submit', event => {
-    event.preventDefault();
-    const form = event.target;
-    const inquiry = inquiries[Number(form.dataset.applicationResponse)];
-    const message = form.elements.adminMessage.value.trim();
-    const action = event.submitter.value;
-    const email = String(inquiry.email || '').trim();
-    if (!/^[^\s@]+@[^\s@]+$/.test(email)) { alert('A valid applicant email is required to draft a response.'); return; }
-    if (action === 'message' && !message) { alert('Enter a message to the applicant.'); return; }
-    const updated = { ...inquiry, status: action === 'approve' ? 'Approved' : (inquiry.status || 'Pending'), adminMessage: message };
-    const next = inquiries.slice();
-    next[Number(form.dataset.applicationResponse)] = updated;
-    try { write('inquiries', next); }
-    catch { alert('Unable to save the response on this device.'); return; }
-    Object.assign(inquiry, updated);
-    form.closest('details').querySelector('[data-application-status]').textContent = updated.status;
-    if (updated.status === 'Approved') form.querySelector('[value="approve"]').disabled = true;
-    form.querySelector('[data-response-status]').textContent = 'Saved locally. Send the email draft to notify the applicant.';
-    const body = `Hello ${inquiry.name},\r\n\r\nYour application for ${inquiry.project} is ${updated.status.toLowerCase()}.\r\n${message ? `\r\n${message}\r\n` : ''}\r\nSRC&A`;
-    const link = document.createElement('a');
-    link.href = inquiryEmailLink(email, body);
-    link.click();
+      ${inquiryDetailsHtml(inquiry, ['project', 'name', 'email', 'phone'])}
+    </details>`).join('') || '<p>No project applications found.</p>';
+  }).catch(error => {
+    console.error('Unable to load project applications:', error);
+    applications.textContent = 'Unable to load project applications. Reload the page or check your admin access.';
   });
-}
-
-const serviceSubmissions = document.querySelector('[data-service-submissions]');
-if (serviceSubmissions) {
-  const email = sessionStorage.getItem('demoEmail') || '';
-  document.querySelector('[data-service-email]').textContent = email;
-  const matches = inquiriesForEmail(inquiries, email);
-  serviceSubmissions.innerHTML = matches.map(inquiry => `
-    <article class="card list-card">
-      <h3>${escapeHtml(inquiry.project && inquiry.project !== 'General inquiry' ? inquiry.project : 'General inquiry')}</h3>
-      <p>Status: <strong>${escapeHtml(inquiry.status || 'Pending')}</strong></p>
-      ${inquiry.adminMessage ? `<p class="preserve-lines"><strong>Admin message:</strong> ${escapeHtml(inquiry.adminMessage)}</p>` : ''}
-      ${inquiryDetailsHtml(inquiry, ['status', 'adminMessage'])}
-    </article>`).join('') || '<p>No inquiries or applications found for this demo email on this device.</p>';
 }
 
 const reviewRecords = document.querySelector('[data-review-records]');
@@ -503,11 +385,15 @@ if (inquiryFilter && inquiryList) {
   const exportButton = document.querySelector('#inquiry-export');
   const count = document.querySelector('#inquiry-count');
   const filtersContainer = document.querySelector('[data-inquiry-filters]');
-  const dropdownFields = new Set(['type', 'representingOrganization', 'country', 'state', 'givingRange', 'project']);
+  const actionStatus = document.querySelector('#inquiry-action-status');
+  const pendingStatuses = new Set();
+  exportButton.disabled = true;
+  loadAdminList('/api/admin/inquiries', 'inquiries').then(databaseInquiries => {
+  const dropdownFields = new Set(['type', 'representingOrganization', 'country', 'state', 'givingRange']);
   inquiryColumns.forEach(([label, field]) => {
     searchField.add(new Option(label, field));
     if (!dropdownFields.has(field)) return;
-    const values = [...new Set(inquiries.flatMap(inquiry => {
+    const values = [...new Set(databaseInquiries.flatMap(inquiry => {
       const found = inquiryValues(inquiry, field);
       return found.length ? found : [''];
     }))].sort((a, b) => a.localeCompare(b));
@@ -541,7 +427,7 @@ if (inquiryFilter && inquiryList) {
       if (!filters[input.dataset.field]) filters[input.dataset.field] = [];
       filters[input.dataset.field].push(input.value);
     });
-    return filterInquiries(inquiries, inquiryFilter.value, searchField.value, filters);
+    return filterInquiries(databaseInquiries, inquiryFilter.value, searchField.value, filters);
   };
   const renderInquiries = () => {
     const matches = getMatches();
@@ -551,17 +437,21 @@ if (inquiryFilter && inquiryList) {
       .map(inquiry => `
         <div class="card list-card">
           <b>${escapeHtml(inquiry.type)} · ${escapeHtml(inquiry.name)}</b>
-          ${inquiryDetailsHtml(inquiry, ['type', 'name'])}
+          ${inquiryDetailsHtml(inquiry, ['type', 'name', 'status'])}
+          <form data-inquiry-status="${escapeHtml(inquiry.id)}" class="form-card">
+            <label>Inquiry status
+              <select name="status" required ${pendingStatuses.has(inquiry.id) ? 'disabled' : ''}>
+                ${!inquiryStatuses.includes(inquiry.status) ? `<option value="" selected disabled>Current status: ${escapeHtml(inquiry.status)}</option>` : ''}
+                ${inquiryStatuses.map(status => `<option value="${escapeHtml(status)}" ${status === inquiry.status ? 'selected' : ''}>${escapeHtml(status)}</option>`).join('')}
+              </select>
+            </label>
+            <button type="submit" class="button-small" ${pendingStatuses.has(inquiry.id) ? 'disabled' : ''}>Save status</button>
+          </form>
           ${typeof inquiry.email === 'string' && /^[^\s@]+@[^\s@]+$/.test(inquiry.email.trim())
             ? `<a class="button button-small" href="${escapeHtml(inquiryEmailLink(inquiry.email.trim()))}">Email response</a>`
             : '<p class="muted">No valid email address available.</p>'}
-          <div class="actions">
-            <button type="button" class="button-small" data-record-edit="inquiries" data-record-index="${inquiries.indexOf(inquiry)}">Edit</button>
-            <button type="button" class="button-small button-light" data-record-delete="inquiries" data-record-index="${inquiries.indexOf(inquiry)}">Delete</button>
-          </div>
-          <div data-record-editor></div>
         </div>
-      `).join('') || '<p>No matching inquiries on this device.</p>';
+      `).join('') || '<p>No matching inquiries found.</p>';
   };
   inquiryFilter.addEventListener('input', renderInquiries);
   searchField.addEventListener('change', renderInquiries);
@@ -571,6 +461,47 @@ if (inquiryFilter && inquiryList) {
     const selected = details.querySelectorAll('input:checked').length;
     summary.textContent = summary.dataset.label + (selected ? ` (${selected})` : '');
     renderInquiries();
+  });
+  inquiryList.addEventListener('submit', async event => {
+    const form = event.target.closest('form[data-inquiry-status]');
+    if (!form) return;
+    event.preventDefault();
+    const id = Number(form.dataset.inquiryStatus);
+    const inquiry = databaseInquiries.find(item => item.id === id);
+    if (!inquiry || pendingStatuses.has(id)) return;
+    const select = form.elements.namedItem('status');
+    const selectedStatus = select.value;
+    pendingStatuses.add(id);
+    select.disabled = true;
+    form.querySelector('button').disabled = true;
+    actionStatus.textContent = 'Saving status...';
+    try {
+      const response = await fetch(`/api/admin/inquiries/${id}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+        },
+        body: JSON.stringify({ status: selectedStatus })
+      });
+      if (!response.ok) throw new Error(`Request failed (${response.status})`);
+      const result = await response.json();
+      if (!inquiryStatuses.includes(result.status) || typeof result.changed !== 'boolean') throw new Error('Invalid response from server');
+      inquiry.status = result.status;
+      pendingStatuses.delete(id);
+      renderInquiries();
+      actionStatus.textContent = result.changed ? `Status saved: ${result.status}.` : 'Status unchanged.';
+    } catch (error) {
+      console.error('Unable to save inquiry status:', error);
+      actionStatus.textContent = 'Unable to save status. Reload the page to verify the current status and try again.';
+    } finally {
+      pendingStatuses.delete(id);
+      const currentForm = inquiryList.querySelector(`form[data-inquiry-status="${id}"]`);
+      if (currentForm) {
+        currentForm.elements.namedItem('status').disabled = false;
+        currentForm.querySelector('button').disabled = false;
+      }
+    }
   });
   exportButton.addEventListener('click', () => {
     const csv = inquiriesToCsv(getMatches());
@@ -582,6 +513,11 @@ if (inquiryFilter && inquiryList) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   renderInquiries();
+  }).catch(error => {
+    console.error('Unable to load inquiries:', error);
+    count.textContent = '';
+    inquiryList.textContent = 'Unable to load inquiries. Reload the page or check your admin access.';
+  });
 }
 
 const carousel = document.querySelector('[data-carousel]');
@@ -600,8 +536,8 @@ if (carousel) {
   carousel.querySelector('[data-carousel-next]').addEventListener('click', () => showSlide(currentSlide + 1));
 }
 
-const editablePaths = ['/', '/about', '/work', '/impact', '/projects', '/inquiry'];
-if (editablePaths.includes(window.location.pathname)) {
+const editablePaths = ['/', '/about', '/work', '/impact'];
+if (document.body.dataset.role === 'admin' && editablePaths.includes(window.location.pathname)) {
   const main = document.querySelector('main');
   const elements = Array.from(main.querySelectorAll('h1, h2, h3, p, figcaption, img'))
     .filter(element => !element.closest('[data-project-list], form, .notice'));
@@ -616,7 +552,7 @@ if (editablePaths.includes(window.location.pathname)) {
   };
   applyContent(published);
 
-  if (sessionStorage.getItem('role') === 'admin') {
+  if (document.body.dataset.role === 'admin') {
     const toolbar = document.createElement('section');
     toolbar.className = 'public-editor content-section';
     toolbar.innerHTML = `

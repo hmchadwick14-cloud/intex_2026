@@ -2,7 +2,11 @@
 
 <section class="content-section narrow-section">
   <h1>Let's work together.</h1>
-  <p class="notice">Prototype: inquiries are saved only in this browser and are not sent to SRCA. Do not enter real personal information.</p>
+  <p class="notice">Development only: submissions are saved in the test database. Admins can view them, but responses are not yet connected. Do not enter real personal information.</p>
+  <% if (!currentUser) { %>
+    <p>Sign in or create an account to submit an inquiry or project application.</p>
+    <a href="/login?next=<%= encodeURIComponent('/inquiry' + (/^\d+$/.test(String(projectSelection || '')) ? '?project=' + projectSelection : '')) %>">Sign in</a>
+  <% } else { %>
   <form id="inquiry-form" class="card form-card">
     <label>Inquiry type
       <select name="type" required>
@@ -10,8 +14,8 @@
         <option>Donor</option><option>Funder</option><option>University</option><option>Business</option><option>Volunteer/Mentor</option><option>Other</option>
       </select>
     </label>
-    <label>Name<input name="name" autocomplete="name" required></label>
-    <label>Email<input name="email" type="email" autocomplete="email" required></label>
+    <label>Name<input name="name" value="<%= currentUser.firstName + ' ' + currentUser.lastName %>" readonly required></label>
+    <label>Email<input name="email" type="email" value="<%= currentUser.email %>" readonly required></label>
     <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
     <label>Are you representing an organization?
       <select name="representingOrganization" required><option value="">Select one</option><option value="No">No, I am an individual</option><option value="Yes">Yes</option></select>
@@ -20,9 +24,10 @@
     <label>Country<select name="country" required><option value="">Select a country</option></select></label>
     <label data-state hidden>State<select name="state"><option value="">Select a state</option></select></label>
     <fieldset data-inquiry-pillars><legend>Pillars of interest (select at least one)</legend>
-      <label class="checkbox-label"><input type="checkbox" name="pillars" value="Education"> Education</label>
-      <label class="checkbox-label"><input type="checkbox" name="pillars" value="Basic Human Needs"> Basic Human Needs</label>
-      <label class="checkbox-label"><input type="checkbox" name="pillars" value="Job Creation"> Job Creation</label>
+      <% if (!pillars.length) { %><p class="notice">No pillars have been configured. General inquiries cannot be submitted until pillars are added.</p><% } %>
+      <% pillars.forEach(pillar => { %>
+        <label class="checkbox-label"><input type="checkbox" name="pillars" value="<%= pillar.pillarid %>"> <%= pillar.pillarname %></label>
+      <% }) %>
     </fieldset>
     <fieldset><legend>Type of support (select at least one)</legend>
       <label class="checkbox-label"><input type="checkbox" name="support" value="Funding"> Funding</label>
@@ -35,7 +40,10 @@
       <select name="givingRange"><option value="">Select a range</option><option>0–100</option><option>100–1,000</option><option>1,000–10,000</option><option>10,000+</option></select>
     </label>
     <label data-university hidden>University and program<input name="university"></label>
-    <label>Project (optional)<select name="project" data-project-options></select></label>
+    <label>Project (optional)<select name="project">
+      <option value="">General inquiry</option>
+      <% projects.forEach(project => { %><option value="<%= project.projectbusinessid %>"><%= project.entityname %></option><% }) %>
+    </select></label>
     <fieldset data-project-application hidden disabled>
       <legend>Project application</legend>
       <label>How would you complete this project?<textarea name="projectPlan"></textarea></label>
@@ -48,6 +56,7 @@
     <input type="hidden" name="sourcePage">
     <button type="submit">Submit inquiry</button>
   </form>
+  <% } %>
 </section>
 
 <%- include('partials/footer') %>

@@ -1,0 +1,70 @@
+const express = require('express');
+const { inquiryStatuses } = require('../public/js/inquiry-tools');
+const { changeInquiryStatus } = require('../services/inquiryStatusService');
+
+module.exports = db => {
+  const router = express.Router();
+  const contactColumns = [
+    'c.first_name', 'c.last_name', 'c.email', 'c.phone', 'c.organization_name',
+    'c.organization_role', 'c.country', 'c.state_province', 'c.university_and_program', 'c.newsletter_opt_in'
+  ];
+  const contactFields = row => ({
+    name: `${row.first_name} ${row.last_name}`,
+    email: row.email,
+    phone: row.phone,
+    representingOrganization: row.organization_name ? 'Yes' : '',
+    organization: [row.organization_name, row.organization_role].filter(Boolean).join(' · '),
+    country: row.country,
+    state: row.state_province,
+    university: row.university_and_program,
+    newsletter: row.newsletter_opt_in
+  });
+
+  router.get('/inquiries', async (req, res) => {
+    const rows = await db('inquiry as i')
+      .join('contact_profile as c', 'c.contact_id', 'i.contact_id')
+      .leftJoin('user_account as owner', 'owner.accountid', 'i.owner_staff_id')
+      .select(...contactColumns, 'i.inquiryid', 'i.inquirytype', 'i.givingrange', 'i.inquirystatus',
+        'i.consentforcontact', 'i.sourcepage', 'i.inquirydate', 'i.message_body',
+        'owner.userfirstname as owner_first_name', 'owner.userlastname as owner_last_name',
+        db.raw('ARRAY(SELECT p.pillarname FROM inquiry_pillar_interest ip JOIN pillar p ON p.pillarid = ip.pillarid WHERE ip.inquiryid = i.inquiryid ORDER BY p.pillarname) AS pillars'),
+        db.raw('ARRAY(SELECT s.supporttype FROM inquiry_support s WHERE s.inquiryid = i.inquiryid ORDER BY s.supporttype) AS support'))
+      .orderBy('i.inquirydate', 'desc').orderBy('i.inquiryid', 'desc');
+    res.json({ inquiries: rows.map(row => ({
+      id: row.inquiryid, ...contactFields(row), type: row.inquirytype, givingRange: row.givingrange,
+      status: row.inquirystatus, contactConsent: row.consentforcontact, sourcePage: row.sourcepage,
+      submittedAt: row.inquirydate, message: row.message_body, pillars: row.pillars, support: row.support,
+      owner: [row.owner_first_name, row.owner_last_name].filter(Boolean).join(' ')
+    })) });
+  });
+
+  router.patch('/inquiries/:id/status', async (req, res) => {
+    const id = req.params.id;
+    const status = req.body && req.body.status;
+    if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647 || !inquiryStatuses.includes(status)) {
+      return res.status(400).json({ message: 'Enter a valid inquiry and status.' });
+    }
+    const result = await changeInquiryStatus(db, Number(id), status, req.user.id);
+    if (!result) return res.status(404).json({ message: 'Inquiry not found.' });
+    res.json(result);
+  });
+
+  router.get('/applications', async (req, res) => {
+    const rows = await db('project_application as a')
+      .join('contact_profile as c', 'c.contact_id', 'a.contact_id')
+      .join('project_business as p', 'p.projectbusinessid', 'a.projectbusinessid')
+      .select(...contactColumns, 'a.applicationid', 'a.inquirytype', 'a.givingrange', 'a.applicationstatus',
+        'a.consentforcontact', 'a.sourcepage', 'a.submittedat', 'a.projectplan', 'a.assistanceneeded',
+        'a.otherdetails', 'p.entityname',
+        db.raw('ARRAY(SELECT s.supporttype FROM project_application_support s WHERE s.applicationid = a.applicationid ORDER BY s.supporttype) AS support'))
+      .orderBy('a.submittedat', 'desc').orderBy('a.applicationid', 'desc');
+    res.json({ applications: rows.map(row => ({
+      id: row.applicationid, ...contactFields(row), type: row.inquirytype, givingRange: row.givingrange,
+      status: row.applicationstatus, contactConsent: row.consentforcontact, sourcePage: row.sourcepage,
+      submittedAt: row.submittedat, project: row.entityname, projectPlan: row.projectplan,
+      projectAssistance: row.assistanceneeded, projectDetails: row.otherdetails, support: row.support
+    })) });
+  });
+
+  return router;
+};

@@ -1,10 +1,12 @@
+const inquiryStatuses = ['New', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed'];
+
 const inquiryColumns = [
   ['Inquiry type', 'type'], ['Name', 'name'], ['Email', 'email'], ['Phone', 'phone'],
   ['Representing an organization', 'representingOrganization'], ['Organization and role', 'organization'],
   ['Country', 'country'], ['State', 'state'], ['Pillars of interest', 'pillars'],
   ['Type of support', 'support'], ['Giving range', 'givingRange'], ['University and program', 'university'],
   ['Project', 'project'], ['Project completion plan', 'projectPlan'], ['Assistance needed', 'projectAssistance'],
-  ['Other project details', 'projectDetails'], ['Message', 'message'], ['Status', 'status'], ['Admin message', 'adminMessage'], ['Newsletter opt-in', 'newsletter'],
+  ['Other project details', 'projectDetails'], ['Message', 'message'], ['Status', 'status'], ['Submitted', 'submittedAt'], ['Owner', 'owner'], ['Admin message', 'adminMessage'], ['Newsletter opt-in', 'newsletter'],
   ['Contact consent', 'contactConsent'], ['Source page', 'sourcePage'], ['Funding plan (legacy)', 'funding']
 ];
 
@@ -17,12 +19,6 @@ function inquiryValues(inquiry, field) {
 function inquiryEmailLink(email, body = '') {
   const bodyParam = body ? `&body=${encodeURIComponent(body)}` : '';
   return `mailto:${encodeURIComponent(email).replace(/%40/i, '@')}?subject=${encodeURIComponent('SRC&A Inquiry Response')}${bodyParam}`;
-}
-
-function inquiriesForEmail(inquiries, email) {
-  const normalized = String(email || '').trim().toLowerCase();
-  return normalized ? inquiries.filter(inquiry =>
-    String(inquiry.email || '').trim().toLowerCase() === normalized) : [];
 }
 
 function filterInquiries(inquiries, query, field, filters = {}) {
@@ -50,4 +46,4 @@ function inquiriesToCsv(inquiries) {
   return [inquiryColumns.map(([label]) => cell(label)).join(','), ...rows].join('\r\n');
 }
 
-if (typeof module !== 'undefined') module.exports = { inquiryColumns, inquiryValues, inquiryEmailLink, inquiriesForEmail, filterInquiries, inquiriesToCsv };
+if (typeof module !== 'undefined') module.exports = { inquiryStatuses, inquiryColumns, inquiryValues, inquiryEmailLink, filterInquiries, inquiriesToCsv };
