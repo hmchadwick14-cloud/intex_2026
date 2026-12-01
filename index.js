@@ -8,6 +8,7 @@ const { createInquiryRateLimiter } = require('./services/inquiryRateLimiter');
 const createInquiryRoutes = require('./routes/submissionRoutes');
 const createAdminSubmissionRoutes = require('./routes/adminSubmissionRoutes');
 
+<<<<<<< Updated upstream
 function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
   if (!sessionSecret || sessionSecret.length < 32) throw new Error('Set SESSION_SECRET to at least 32 characters.');
   if (process.env.NODE_ENV === 'production') throw new Error('Production requires a persistent session store; this development setup uses MemoryStore.');
