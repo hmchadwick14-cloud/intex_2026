@@ -35,8 +35,9 @@ changes demo access only; the user must sign in again to see the change.
 Project responses and approvals are saved locally and open an email draft;
 an admin must send it manually. No email is sent automatically.
 
-The inquiry form captures its source page and supports multiple pillars and
-support types. Selecting a project shows optional questions about the
+The inquiry form captures its source page and supports multiple pillars for
+general inquiries and multiple support types. Selecting a project hides the
+pillar selection and shows optional questions about the
 applicant's plan, assistance needed and other details. Project inquiries and
 their answers appear in collapsible cards on the project board's applications
 tab and in inquiry records. General inquiries retain the message field. Admin pages with multiple
