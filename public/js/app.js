@@ -62,6 +62,9 @@ if (sessionStorage.getItem('role') === 'admin') {
 if (sessionStorage.getItem('demoEmail')) {
   document.querySelectorAll('[data-service-link]').forEach(link => { link.hidden = false; });
 }
+if (sessionStorage.getItem('role') || sessionStorage.getItem('demoEmail')) {
+  document.querySelectorAll('[data-login-link]').forEach(link => { link.classList.remove('nav-cta'); });
+}
 
 const adminTablist = document.querySelector('[data-admin-tabs]');
 const adminTabs = adminTablist ? Array.from(adminTablist.querySelectorAll('[role="tab"]')) : [];
@@ -104,10 +107,10 @@ document.querySelectorAll('[data-pillar-options]').forEach(select => {
 
 document.querySelectorAll('[data-project-list]').forEach(container => {
   container.innerHTML = projects.map((project, index) => `
-    <article class="card">
-      <small>${escapeHtml(project.pillar)}</small>
-      <h3>${escapeHtml(project.name)}</h3>
-      <p>${escapeHtml(project.desc)}</p>
+    <article class="card" data-project-card="${index}">
+      <small data-project-field="pillar">${escapeHtml(project.pillar)}</small>
+      <h3 data-project-field="name">${escapeHtml(project.name)}</h3>
+      <p data-project-field="desc">${escapeHtml(project.desc)}</p>
       <button type="button" data-project-index="${index}">Apply to partner</button>
     </article>
   `).join('');
@@ -598,91 +601,4 @@ if (carousel) {
 
   carousel.querySelector('[data-carousel-prev]').addEventListener('click', () => showSlide(currentSlide - 1));
   carousel.querySelector('[data-carousel-next]').addEventListener('click', () => showSlide(currentSlide + 1));
-}
-
-const editablePaths = ['/', '/about', '/work', '/impact', '/projects', '/inquiry'];
-if (editablePaths.includes(window.location.pathname)) {
-  const main = document.querySelector('main');
-  const elements = Array.from(main.querySelectorAll('h1, h2, h3, p, figcaption, img'))
-    .filter(element => !element.closest('[data-project-list], form, .notice'));
-  const key = `public-content:${window.location.pathname}`;
-  const published = read(key, {});
-  const applyContent = content => {
-    elements.forEach((element, index) => {
-      if (!Object.prototype.hasOwnProperty.call(content, index)) return;
-      if (element.tagName === 'IMG') element.src = content[index];
-      else element.textContent = content[index];
-    });
-  };
-  applyContent(published);
-
-  if (sessionStorage.getItem('role') === 'admin') {
-    const toolbar = document.createElement('section');
-    toolbar.className = 'public-editor content-section';
-    toolbar.innerHTML = `
-      <div class="card">
-        <div class="actions"><strong>Public page editor · local prototype</strong>
-          <button type="button" class="button-small" data-open-editor>Edit this page</button></div>
-        <p class="muted">Edits are visible only in this browser. Project cards are edited on the admin project board.</p>
-        <form data-content-editor hidden>
-          <label>Page item<select name="item"></select></label>
-          <label data-content-label>Content<textarea name="content" required></textarea></label>
-          <p class="muted" data-image-help hidden>Use an HTTPS image URL or a path beginning with /images/. Provide descriptive alternative text in the page source.</p>
-          <div class="actions"><button type="button" data-preview-content>Preview item</button>
-            <button type="submit">Publish preview locally</button>
-            <button type="button" class="button-light" data-discard-content>Discard preview</button></div>
-          <p data-editor-status role="status"></p>
-        </form>
-      </div>`;
-    main.prepend(toolbar);
-    const form = toolbar.querySelector('[data-content-editor]');
-    const select = form.elements.namedItem('item');
-    const input = form.elements.content;
-    const status = toolbar.querySelector('[data-editor-status]');
-    const draft = { ...published };
-    elements.forEach((element, index) => {
-      const option = document.createElement('option');
-      option.value = index;
-      const label = element.tagName === 'IMG' ? `Image: ${element.alt || 'untitled'}` : `${element.tagName}: ${element.textContent.trim().slice(0, 60)}`;
-      option.textContent = label;
-      select.append(option);
-    });
-    const showItem = () => {
-      const element = elements[Number(select.value)];
-      const isImage = element.tagName === 'IMG';
-      input.value = isImage ? element.getAttribute('src') : element.textContent;
-      toolbar.querySelector('[data-content-label]').firstChild.textContent = isImage ? 'Image URL' : 'Text';
-      toolbar.querySelector('[data-image-help]').hidden = !isImage;
-    };
-    toolbar.querySelector('[data-open-editor]').addEventListener('click', () => {
-      form.hidden = !form.hidden;
-      if (!form.hidden) showItem();
-    });
-    select.addEventListener('change', showItem);
-    toolbar.querySelector('[data-preview-content]').addEventListener('click', () => {
-      const value = input.value.trim();
-      if (!value) { status.textContent = 'Enter content to preview.'; return; }
-      if (elements[Number(select.value)].tagName === 'IMG' && !/^\/images\/[^/\\]+$/i.test(value)) {
-        try {
-          if (new URL(value).protocol !== 'https:') throw new Error('Invalid protocol');
-        } catch {
-          status.textContent = 'Use an HTTPS image URL or a path beginning with /images/.';
-          return;
-        }
-      }
-      draft[select.value] = value;
-      applyContent(draft);
-      status.textContent = 'Previewing changes. Publish to save them in this browser.';
-    });
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      try {
-        write(key, draft);
-        status.textContent = 'Preview published in this browser.';
-      } catch {
-        status.textContent = 'Unable to save changes in this browser.';
-      }
-    });
-    toolbar.querySelector('[data-discard-content]').addEventListener('click', () => window.location.reload());
-  }
 }
