@@ -54,7 +54,7 @@ a { color:inherit; text-decoration:none; }
 .card { background:white; border:1px solid #ebe5d8; border-radius:16px; padding:28px; }
 /* Solid shape peeking out from behind a photo; wrap the photo in .photo-accent */
 .photo-accent { position:relative; isolation:isolate; margin-bottom:calc(var(--accent-offset) + 56px); }
-.content-section:has(.photo-accent,.pillar-card) { padding-left:56px; padding-right:56px; }
+.content-section:has(.photo-accent,.pillar-card,.text-cards) { padding-left:56px; padding-right:56px; }
 .photo-accent:before { content:''; position:absolute; z-index:-1; left:calc(-1 * var(--accent-offset)); bottom:calc(-1 * var(--accent-offset)); width:var(--accent-width); height:var(--accent-height); border-radius:var(--photo-radius); background:var(--accent,var(--red)); }
 .carousel-frame { --accent:var(--gold); }
 .banner-frame { margin-top:96px; margin-bottom:0; }
@@ -97,10 +97,19 @@ a { color:inherit; text-decoration:none; }
 .carousel-prev { left:12px; }
 .carousel-next { right:12px; }
 .mission-text { max-width:940px; margin:0 auto 56px; color:var(--navy); text-align:center; font-size:clamp(21px,2.3vw,31px); line-height:1.4; text-wrap:balance; }
+.focus-list.mission-list { --label-width:240px; max-width:940px; margin:0 auto 56px; }
+.content-section .values-heading { margin-top:calc(var(--accent-offset) + 72px); }
+/* Short text cards; a part-filled last row stays centred */
+.text-cards { --columns:3; display:flex; flex-wrap:wrap; justify-content:center; gap:25px; margin:0; padding:0; list-style:none; }
+.text-cards .card { flex:0 0 calc((100% - (var(--columns) - 1) * 25px) / var(--columns)); }
+.text-cards dt { margin-bottom:8px; color:var(--navy); font:700 22px/1.2 var(--font); }
+.text-cards dd { margin:0; }
+.achievements { --columns:4; }
+.achievements .card { border-top:6px solid var(--gold); color:var(--navy); font-size:18px; font-weight:bold; }
 .focus-area { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(0,1fr); gap:64px; align-items:center; margin:72px 0 96px; scroll-margin-top:130px; }
 .content-section .focus-area h2 { margin:8px 0 24px; color:var(--navy); }
 .focus-list { margin:24px 0 0; }
-.focus-list div { display:grid; grid-template-columns:150px 1fr; gap:20px; padding:14px 0; border-top:1px solid #d9cfb8; }
+.focus-list div { display:grid; grid-template-columns:var(--label-width,150px) 1fr; gap:20px; padding:14px 0; border-top:1px solid #d9cfb8; }
 .focus-list dt { color:var(--navy); font-weight:bold; }
 .focus-list dd { margin:0; }
 .focus-photo img { display:block; width:100%; height:440px; object-fit:cover; object-position:center 75%; border-radius:var(--photo-radius); }
@@ -183,6 +192,7 @@ button:focus-visible,a:focus-visible { outline:3px solid var(--navy); outline-of
   .focus-area { scroll-margin-top:180px; }
 }
 @media (max-width:1100px) {
+  .text-cards { --columns:2; }
   .focus-area { grid-template-columns:1fr; gap:36px; }
   .focus-area-reverse .focus-photo { order:0; }
   .about-lead .wide-photo { height:440px; }
@@ -204,6 +214,7 @@ button:focus-visible,a:focus-visible { outline:3px solid var(--navy); outline-of
   footer { padding:48px 20px; }
   .card-grid:has(>.pillar-card) { gap:48px; }
   .card-grid { grid-template-columns:1fr; }
+  .text-cards { --columns:1; }
   .focus-area { margin:48px 0 64px; scroll-margin-top:24px; }
   .focus-list div { grid-template-columns:1fr; gap:2px; }
   .focus-photo img { height:320px; }
@@ -212,7 +223,7 @@ button:focus-visible,a:focus-visible { outline:3px solid var(--navy); outline-of
   .metric-grid { display:grid; padding:12px 20px; }
   .metric-grid>.metric-card { padding:24px 0; border-right:0; border-bottom:1px solid #ffffff33; }
   .content-section { padding:40px 18px 56px; }
-  .content-section:has(.photo-accent,.pillar-card) { padding-left:28px; padding-right:28px; }
+  .content-section:has(.photo-accent,.pillar-card,.text-cards) { padding-left:28px; padding-right:28px; }
   .content-section h2 { font-size:29px; margin-top:48px; }
   .banner-frame { margin-top:56px; }
   .landscape-banner h2,.landscape-banner p { max-width:none; }
