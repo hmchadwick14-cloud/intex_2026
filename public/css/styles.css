@@ -55,7 +55,7 @@ a { color:inherit; text-decoration:none; }
 .carousel-frame { --accent:var(--gold); }
 .banner-frame { margin-top:96px; margin-bottom:0; }
 .landscape-banner h2,.landscape-banner p { max-width:38%; }
-.carousel-frame { max-width:900px; margin:25px auto calc(var(--accent-offset) + 56px); }
+.carousel-frame { max-width:900px; margin:25px auto var(--accent-offset); }
 .pillar-card { --photo:360px; --accent:var(--red); position:relative; isolation:isolate; padding:0; border:0; border-radius:0; background:none; }
 .card-grid:has(>.pillar-card) { gap:calc(var(--accent-offset) + 32px); }
 .pillar-card:before { content:''; position:absolute; z-index:-1; left:calc(-1 * var(--accent-offset)); top:calc(var(--photo) + var(--accent-offset) - var(--accent-height)); width:var(--accent-width); height:var(--accent-height); border-radius:var(--photo-radius); background:var(--accent); }
@@ -74,13 +74,6 @@ a { color:inherit; text-decoration:none; }
 .wide-photo { display:block; width:100%; max-height:480px; object-fit:cover; border-radius:var(--photo-radius); }
 .landscape-banner { padding:96px 56px; color:white; background:linear-gradient(90deg,var(--navy) 0 45.5%,transparent 45.5%),url('/images/coastal-children.jpg') right 43%/55% auto no-repeat; border-radius:var(--photo-radius); }
 .landscape-banner h2 { color:white; text-align:left; margin:0 0 12px; }
-.culture-grid { grid-template-columns:repeat(2,1fr); }
-.culture-card { padding-top:0; overflow:hidden; border:0; border-radius:24px; }
-.culture-card:before { content:''; display:block; height:220px; margin:0 -28px 28px; background:var(--art); }
-.culture-card h3 { margin:0 0 8px; font:700 23px/1.2 var(--font); letter-spacing:-.3px; color:var(--navy); }
-.culture-card p { margin:0; }
-.culture-bird { --art:url('/images/brand/logo-mark-light.svg') center/190px auto no-repeat,var(--ocean); }
-.culture-weave { --art:url('/images/brand/basket-weave.svg') center/64px 64px; }
 .carousel { position:relative; border-radius:var(--photo-radius); overflow:hidden; background:var(--navy); }
 .carousel-track { min-height:430px; }
 .carousel-slide { display:none; margin:0; }
@@ -142,7 +135,7 @@ button:focus-visible,a:focus-visible { outline:3px solid var(--navy); outline-of
   .hero p { max-width:none; }
   footer { padding:48px 20px; }
   .card-grid:has(>.pillar-card) { gap:48px; }
-  .card-grid,.culture-grid { grid-template-columns:1fr; }
+  .card-grid { grid-template-columns:1fr; }
   .metric-grid { padding:12px 20px; }
   .metric-grid>.metric-card { padding:24px 0; border-right:0; border-bottom:1px solid #ffffff33; }
   .content-section { padding:40px 18px 56px; }
