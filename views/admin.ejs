@@ -1,15 +1,9 @@
 <%- include('partials/header', { page: 'admin', title: 'Admin Workspace | SR&CA' }) %>
 
 <section class="content-section staff-section">
-<<<<<<< Updated upstream
   <span class="eyebrow">Staff workspace · development</span>
-  <h1><%= { tasks: 'Field tasks & projects', board: 'Project board', review: 'Review progress', records: 'Records' }[section] %></h1>
-  <p class="notice">Inquiry statuses can be changed in the database; other inquiry details and applications are read-only. Other admin tools remain browser-local prototypes. Do not use them for real work.</p>
-=======
-  <span class="eyebrow">Staff workspace · local prototype</span>
   <h1><%= { tasks: 'Field tasks & projects', board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
-  <p class="notice">Demo access only. Changes and records are saved in this browser, not shared with other devices or the field app.</p>
->>>>>>> Stashed changes
+  <p class="notice">Inquiry statuses can be changed in the database; other inquiry details and applications are read-only. Other admin tools remain browser-local prototypes. Do not use them for real work.</p>
   <nav class="admin-nav" aria-label="Admin navigation">
     <a href="/admin/tasks" <%- section === 'tasks' ? 'aria-current="page"' : '' %>>Field tasks</a>
     <a href="/admin/board" <%- section === 'board' ? 'aria-current="page"' : '' %>>Project board</a>
@@ -70,7 +64,7 @@
     </section>
     <section role="tabpanel" id="project-updates" aria-labelledby="tab-project-updates" tabindex="0" hidden>
     <h2>Project updates</h2>
-    <p class="muted">Requests and milestones are saved on this device for the selected approved applicants. No notification is sent automatically.</p>
+    <p class="muted">Legacy demo applications only: requests and milestones are saved on this device and do not affect database applications. No notification is sent automatically.</p>
     <form id="project-followup-form" class="card form-card">
       <label>Project<select name="project" required></select></label>
       <label>Recipient<select name="recipient" required></select></label>
@@ -86,9 +80,9 @@
     <h2>Submitted field records</h2>
     <p class="muted">Reject a submission with feedback to mark it for reassignment. No data is sent to the field app in this prototype.</p>
     <div data-review-records></div>
-<<<<<<< Updated upstream
-  <% } else { %>
+  <% } else if (section === 'inquiries' || section === 'records') { %>
     <p class="muted">Inquiry statuses are saved to PostgreSQL. Other inquiry fields are read-only, and other tabs contain browser-local prototype collections.</p>
+    <% if (section === 'records') { %>
     <div class="admin-tabs" role="tablist" aria-label="Record collections" data-admin-tabs>
       <button type="button" role="tab" id="tab-inquiry-records" aria-controls="inquiry-records" aria-selected="true">Inquiries</button>
       <% for (const [key, label] of [['users', 'Users'], ['projects', 'Projects'], ['tasks', 'Tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
@@ -96,9 +90,7 @@
       <% } %>
     </div>
     <section role="tabpanel" id="inquiry-records" aria-labelledby="tab-inquiry-records" tabindex="0">
-=======
-  <% } else if (section === 'inquiries') { %>
->>>>>>> Stashed changes
+    <% } %>
     <label>Search in
       <select id="inquiry-search-field">
         <option value="">All fields</option>
@@ -110,13 +102,18 @@
       <p id="inquiry-count" role="status"></p>
       <button type="button" id="inquiry-export">Export matching inquiries as CSV</button>
     </div>
-<<<<<<< Updated upstream
     <p id="inquiry-action-status" role="status"></p>
     <div data-inquiry-list role="status">Loading inquiries…</div>
+    <% if (section === 'records') { %>
     </section>
     <% for (const [key, label] of [['users', 'Users'], ['projects', 'Projects'], ['tasks', 'Tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
-=======
-    <div data-inquiry-list></div>
+      <section role="tabpanel" id="collection-<%= key %>" aria-labelledby="tab-collection-<%= key %>" tabindex="0" hidden>
+        <h2><%= label %></h2>
+        <button type="button" data-collection-export="<%= key %>">Export <%= label %> as CSV</button>
+        <div data-collection="<%= key %>"></div>
+      </section>
+    <% } %>
+    <% } %>
   <% } else if (section === 'businesses') { %>
     <p class="muted">Businesses and attachments are saved on this device only.</p>
     <form id="business-form" class="card form-card">
@@ -128,21 +125,6 @@
     </form>
     <h2>Businesses</h2>
     <div data-collection="businesses"></div>
-  <% } else { %>
-    <p class="muted">These are browser-local prototype collections, not database tables.</p>
-    <div class="admin-tabs" role="tablist" aria-label="Record collections" data-admin-tabs>
-      <% for (const [key, label] of [['inquiries', 'Inquiries'], ['users', 'Users'], ['projects', 'Projects'], ['tasks', 'Tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
-        <button type="button" role="tab" id="tab-collection-<%= key %>" aria-controls="collection-<%= key %>" aria-selected="<%= key === 'inquiries' %>" <%- key === 'inquiries' ? '' : 'tabindex="-1"' %>><%= label %></button>
-      <% } %>
-    </div>
-    <% for (const [key, label] of [['inquiries', 'Inquiries'], ['users', 'Users'], ['projects', 'Projects'], ['tasks', 'Tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
->>>>>>> Stashed changes
-      <section role="tabpanel" id="collection-<%= key %>" aria-labelledby="tab-collection-<%= key %>" tabindex="0" hidden>
-        <h2><%= label %></h2>
-        <button type="button" data-collection-export="<%= key %>">Export <%= label %> as CSV</button>
-        <div data-collection="<%= key %>"></div>
-      </section>
-    <% } %>
   <% } %>
 </section>
 

@@ -6,19 +6,14 @@ const inquiryColumns = [
   ['Country', 'country'], ['State', 'state'], ['Pillars of interest', 'pillars'],
   ['Type of support', 'support'], ['Giving range', 'givingRange'], ['University and program', 'university'],
   ['Project', 'project'], ['Project completion plan', 'projectPlan'], ['Assistance needed', 'projectAssistance'],
-<<<<<<< Updated upstream
   ['Other project details', 'projectDetails'], ['Message', 'message'], ['Status', 'status'], ['Submitted', 'submittedAt'], ['Owner', 'owner'], ['Admin message', 'adminMessage'], ['Newsletter opt-in', 'newsletter'],
-  ['Contact consent', 'contactConsent'], ['Source page', 'sourcePage'], ['Funding plan (legacy)', 'funding']
-=======
-  ['Other project details', 'projectDetails'], ['Message', 'message'], ['Status', 'status'], ['Admin message', 'adminMessage'], ['Newsletter opt-in', 'newsletter'],
   ['Contact consent', 'contactConsent'], ['Source page', 'sourcePage'], ['Funding plan (legacy)', 'funding'],
   ['Inquiry status', 'workflowStatus'], ['Owner', 'ownerName'], ['Staff notes', 'staffNotes'],
   ['Additional contacts', 'additionalContacts'], ['Admin response', 'responded'],
   ['Project updates', 'projectUpdates'], ['Project requests and milestones', 'projectFollowups']
->>>>>>> Stashed changes
 ];
 
-const inquiryWorkflowStatuses = ['New', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed'];
+const inquiryWorkflowStatuses = inquiryStatuses;
 const staffInquiryFields = ['workflowStatus', 'ownerName', 'staffNotes', 'additionalContacts', 'responded', 'projectUpdates', 'projectFollowups'];
 
 function inquiryValues(inquiry, field) {
@@ -52,8 +47,6 @@ function inquiryEmailLink(email, body = '') {
   return `mailto:${encodeURIComponent(email).replace(/%40/i, '@')}?subject=${encodeURIComponent('SRC&A Inquiry Response')}${bodyParam}`;
 }
 
-<<<<<<< Updated upstream
-=======
 function inquiriesForEmail(inquiries, email) {
   const normalized = String(email || '').trim().toLowerCase();
   return normalized ? inquiries.filter(inquiry =>
@@ -70,11 +63,10 @@ function projectRecipients(accepted, project, recipient) {
     (recipient === 'all' || recipient === String(index)));
 }
 
->>>>>>> Stashed changes
-function filterInquiries(inquiries, query, field, filters = {}) {
+function filterInquiries(inquiries, query, field, filters = {}, columns = inquiryColumns) {
   const search = query.trim().toLowerCase();
   return inquiries.filter(inquiry => {
-    const fields = field ? [field] : inquiryColumns.map(([, key]) => key);
+    const fields = field ? [field] : columns.map(([, key]) => key);
     const matchesSearch = !search || fields.some(key =>
       inquiryValues(inquiry, key).some(value => value.toLowerCase().includes(search)));
     return matchesSearch && Object.entries(filters).every(([key, selected]) => {
@@ -90,14 +82,11 @@ function csvCell(value) {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
-<<<<<<< Updated upstream
-if (typeof module !== 'undefined') module.exports = { inquiryStatuses, inquiryColumns, inquiryValues, inquiryEmailLink, filterInquiries, inquiriesToCsv };
-=======
-function inquiriesToCsv(inquiries) {
-  const rows = inquiries.map(inquiry => inquiryColumns.map(([, field]) =>
+function inquiriesToCsv(inquiries, columns = inquiryColumns) {
+  const rows = inquiries.map(inquiry => columns.map(([, field]) =>
     csvCell(inquiryValues(inquiry, field).join('; '))
   ).join(','));
-  return [inquiryColumns.map(([label]) => csvCell(label)).join(','), ...rows].join('\r\n');
+  return [columns.map(([label]) => csvCell(label)).join(','), ...rows].join('\r\n');
 }
 
 function recordsToCsv(records) {
@@ -118,5 +107,4 @@ function downloadCsv(csv, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-if (typeof module !== 'undefined') module.exports = { inquiryColumns, inquiryValues, inquiryEmailLink, inquiriesForEmail, filterInquiries, inquiriesToCsv, inquiryResponseState, recordsToCsv, approvedProjectApplications, projectRecipients };
->>>>>>> Stashed changes
+if (typeof module !== 'undefined') module.exports = { inquiryStatuses, inquiryColumns, inquiryValues, inquiryEmailLink, inquiriesForEmail, filterInquiries, inquiriesToCsv, inquiryResponseState, recordsToCsv, approvedProjectApplications, projectRecipients };

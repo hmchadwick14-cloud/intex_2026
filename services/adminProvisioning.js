@@ -1,7 +1,4 @@
-const { promisify } = require('node:util');
-const { randomBytes, scrypt: scryptCallback } = require('node:crypto');
-
-const scrypt = promisify(scryptCallback);
+const { hashPassword } = require('./auth');
 
 class AdminSetupError extends Error {}
 
@@ -13,13 +10,11 @@ async function provisionAdmin(db, details) {
   if (!firstName || !lastName || !country || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new AdminSetupError('First name, last name, country, and a valid email are required.');
   }
-  if (typeof details.password !== 'string' || details.password.length < 12) {
-    throw new AdminSetupError('The password must contain at least 12 characters.');
+  if (typeof details.password !== 'string' || details.password.length < 12 || details.password.length > 128) {
+    throw new AdminSetupError('The password must contain 12 to 128 characters.');
   }
 
-  const salt = randomBytes(16);
-  const hash = await scrypt(details.password, salt, 64);
-  const passwordHash = `scrypt$${salt.toString('base64')}$${hash.toString('base64')}`;
+  const passwordHash = await hashPassword(details.password);
 
   return db.transaction(async trx => {
     const existing = await trx('user_account').whereRaw('lower(useremail) = ?', [email]).first('accountid');

@@ -80,6 +80,13 @@ test('database-backed accounts, submissions, and authorization', { skip: process
     assert.equal((await b.post('/register', { ...register, email: emails[0].toUpperCase() })).response.status, 409);
     assert.equal((await b.post('/register', { ...register, email: emails[1] })).response.status, 302);
     accountIds.push((await db('user_account').where('useremail', emails[1]).first('accountid')).accountid);
+    const { provisionAdmin } = require('../services/adminProvisioning');
+    const provisionedEmail = `test-${suffix}-admin@example.invalid`;
+    accountIds.push(await provisionAdmin(db, { ...register, email: provisionedEmail }));
+    const provisionedAdmin = client();
+    await provisionedAdmin.get('/login');
+    assert.equal((await provisionedAdmin.post('/login', { email: provisionedEmail, password: register.password })).response.status, 302);
+    assert.equal((await provisionedAdmin.get('/admin/records')).response.status, 200);
 
     await a.get('/inquiry');
     const inquiry = { type: 'Other', country: 'Canada', representingOrganization: 'No', message: `Private inquiry ${suffix}`,
@@ -102,13 +109,15 @@ test('database-backed accounts, submissions, and authorization', { skip: process
     assert.doesNotMatch(other.body, new RegExp(`Private inquiry ${suffix}`));
     assert.doesNotMatch(other.body, new RegExp(`Private plan ${suffix}`));
 
-    for (const path of ['/admin', '/admin/tasks', '/admin/board', '/admin/review', '/admin/records',
+    for (const path of ['/admin', '/admin/tasks', '/admin/board', '/admin/review', '/admin/records', '/admin/inquiries', '/admin/businesses',
       '/api/admin/inquiries', '/api/admin/applications']) {
       assert.equal((await a.get(path)).response.status, 403, `Regular user must be denied ${path}`);
     }
     await db('staff_user').insert({ userid: accountIds[1], staffrole: 'admin' });
     assert.equal((await b.get('/admin/records')).response.status, 200);
     assert.equal((await b.get('/admin/board')).response.status, 200);
+    assert.equal((await b.get('/admin/inquiries')).response.status, 200);
+    assert.equal((await b.get('/admin/businesses')).response.status, 200);
     const inquiryResult = await b.get('/api/admin/inquiries');
     const applicationResult = await b.get('/api/admin/applications');
     assert.equal(inquiryResult.response.status, 200);

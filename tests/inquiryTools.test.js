@@ -1,10 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-<<<<<<< Updated upstream
-const { filterInquiries, inquiriesToCsv, inquiryEmailLink } = require('../public/js/inquiry-tools');
-=======
 const { filterInquiries, inquiriesToCsv, inquiryEmailLink, inquiriesForEmail, inquiryResponseState, recordsToCsv, approvedProjectApplications, projectRecipients } = require('../public/js/inquiry-tools');
->>>>>>> Stashed changes
 
 const inquiries = [
   { name: 'Alice', email: 'alice@example.test', type: 'Donor', project: 'Water', message: 'Help schools', funding: 'Local' },
@@ -88,4 +84,12 @@ test('project followups target only approved applications in the selected projec
   assert.deepEqual(projectRecipients(accepted, 'Water', '1').map(entry => entry.index), [1]);
   assert.deepEqual(projectRecipients(accepted, 'Water', '2'), []);
   assert.deepEqual(projectRecipients(accepted, 'Water', '3'), []);
+});
+
+test('database inquiry search and export omit legacy-only tracking fields', () => {
+  const columns = [['Name', 'name'], ['Status', 'status']];
+  const entries = [{ name: 'Example', status: 'Contacted' }];
+  assert.deepEqual(filterInquiries(entries, 'new', '', {}, columns), []);
+  assert.deepEqual(filterInquiries(entries, 'contacted', '', {}, columns), entries);
+  assert.equal(inquiriesToCsv(entries, columns), '"Name","Status"\r\n"Example","Contacted"');
 });

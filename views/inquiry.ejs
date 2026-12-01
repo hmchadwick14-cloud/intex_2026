@@ -2,15 +2,11 @@
 
 <section class="content-section narrow-section">
   <h1>Let's work together.</h1>
-<<<<<<< Updated upstream
   <p class="notice">Development only: submissions are saved in the test database. Admins can view them, but responses are not yet connected. Do not enter real personal information.</p>
   <% if (!currentUser) { %>
     <p>Sign in or create an account to submit an inquiry or project application.</p>
     <a href="/login?next=<%= encodeURIComponent('/inquiry' + (/^\d+$/.test(String(projectSelection || '')) ? '?project=' + projectSelection : '')) %>">Sign in</a>
   <% } else { %>
-=======
-  <p class="notice">Prototype: inquiries are saved only in this browser and are not sent to SR&amp;CA. Do not enter real personal information.</p>
->>>>>>> Stashed changes
   <form id="inquiry-form" class="card form-card">
     <label>Inquiry type
       <select name="type" required>

@@ -6,10 +6,6 @@ async function main() {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     throw new AdminSetupError('Run this command in an interactive terminal.');
   }
-  if (!process.env.DB_PASSWORD) {
-    throw new AdminSetupError('Set DB_PASSWORD in your terminal before running this command.');
-  }
-
   let muted = false;
   const output = new Writable({
     write(chunk, encoding, callback) {
@@ -32,7 +28,7 @@ async function main() {
       lastName: await question('Last name: '),
       email: await question('Email: '),
       country: await question('Country: '),
-      password: await secret('Password (at least 12 characters): ')
+      password: await secret('Password (12 to 128 characters): ')
     };
     const confirmation = await secret('Confirm password: ');
     if (details.password !== confirmation) throw new AdminSetupError('Passwords do not match.');
@@ -40,19 +36,10 @@ async function main() {
     rl.close();
   }
 
-  const db = require('knex')({
-    client: 'pg',
-    connection: {
-      host: process.env.DB_HOST || 'localhost',
-      user: process.env.DB_USER || 'postgres',
-      password: process.env.DB_PASSWORD,
-      database: process.env.DB_NAME || 'srca',
-      port: process.env.DB_PORT || 5432
-    }
-  });
+  const db = require('../services/database');
   try {
     await provisionAdmin(db, details);
-    console.log('Admin account created. Sign-in is not yet connected to this account.');
+    console.log('Admin account created. You can now sign in.');
   } finally {
     await db.destroy();
   }

@@ -8,7 +8,6 @@ const { createInquiryRateLimiter } = require('./services/inquiryRateLimiter');
 const createInquiryRoutes = require('./routes/submissionRoutes');
 const createAdminSubmissionRoutes = require('./routes/adminSubmissionRoutes');
 
-<<<<<<< Updated upstream
 function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
   if (!sessionSecret || sessionSecret.length < 32) throw new Error('Set SESSION_SECRET to at least 32 characters.');
   if (process.env.NODE_ENV === 'production') throw new Error('Production requires a persistent session store; this development setup uses MemoryStore.');
@@ -27,49 +26,6 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
   app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
-=======
-const app = express();
-const port = process.env.PORT || 3000;
-
-const knex = require("knex")({
-  client: "pg",
-  connection: {
-    host: process.env.DB_HOST || "localhost",
-    user: process.env.DB_USER || "postgres",
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME || "srca",
-    port: process.env.DB_PORT || 5432
-  }
-});
-
-app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
-
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/api/inquiries', inquiryRoutes);
-
-app.get('/', (req, res) => {
-  res.render('home');
-});
-app.get('/home', (req, res) => {
-  res.redirect('/');
-});
-
-const publicPages = {
-  '/about': 'about',
-  '/work': 'work',
-  '/impact': 'impact',
-  '/projects': 'projects',
-  '/inquiry': 'inquiry',
-  '/login': 'login'
-};
-
-for (const [route, view] of Object.entries(publicPages)) {
-  app.get(route, (req, res) => {
-    res.render(view);
->>>>>>> Stashed changes
   });
   app.use(async (req, res, next) => {
     if (!req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(32).toString('hex');
@@ -174,7 +130,7 @@ for (const [route, view] of Object.entries(publicPages)) {
   app.get('/admin', requireAdmin, (req, res) => res.redirect('/admin/tasks'));
   app.get('/admin/:section', requireAdmin, (req, res, next) => {
     const section = req.params.section;
-    if (!['tasks', 'board', 'review', 'records'].includes(section)) return next();
+    if (!['tasks', 'board', 'review', 'records', 'inquiries', 'businesses'].includes(section)) return next();
     res.render('admin', { section });
   });
   app.get('/service', requireUser, async (req, res) => {
@@ -212,17 +168,8 @@ for (const [route, view] of Object.entries(publicPages)) {
   return app;
 }
 
-<<<<<<< Updated upstream
 if (require.main === module) {
   createApp().listen(process.env.PORT || 3000, '127.0.0.1', () => console.log(`Server listening on http://localhost:${process.env.PORT || 3000}`));
 }
-=======
-app.get('/admin', (req, res) => res.redirect('/admin/tasks'));
-app.get('/admin/:section', (req, res, next) => {
-  const section = req.params.section;
-  if (!['tasks', 'board', 'review', 'records', 'inquiries', 'businesses'].includes(section)) return next();
-  res.render('admin', { section });
-});
->>>>>>> Stashed changes
 
 module.exports = { createApp };
