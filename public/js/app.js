@@ -639,7 +639,7 @@ const editablePaths = ['/', '/about', '/work', '/impact', '/projects', '/inquiry
 if (editablePaths.includes(window.location.pathname)) {
   const main = document.querySelector('main');
   const elements = Array.from(main.querySelectorAll('h1, h2, h3, p, figcaption, img'))
-    .filter(element => !element.closest('[data-metrics], [data-project-list], form, .notice'));
+    .filter(element => !element.closest('[data-project-list], form, .notice'));
   const key = `public-content:${window.location.pathname}`;
   const published = read(key, {});
   const applyContent = content => {
