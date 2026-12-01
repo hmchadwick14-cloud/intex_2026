@@ -1,6 +1,15 @@
-// Interactive map on the Impact page. It uses only files from this site: no
-// API key or map service. If it cannot load, the still picture stays in place.
-// Coastlines in /data/map.json are from Natural Earth (public domain).
+// Interactive map on the Impact page. Map images come live from OpenStreetMap's
+// external tile service (no key needed). A simpler built-in map sits underneath
+// and shows wherever those images cannot load. Its coastlines, in /data/map.json,
+// are from Natural Earth (public domain). If the interactive map cannot start,
+// the still picture stays in place.
+// Rules for the service: https://operations.osmfoundation.org/policies/tiles/
+// The credit must stay visible. To change services, replace both values here.
+const mapService = {
+  url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  credit: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+};
+
 (async () => {
   const frame = document.querySelector('[data-work-map]');
   if (!frame || !window.L) return;
@@ -33,24 +42,31 @@
     frame.replaceChildren();
     frame.classList.add('is-interactive');
     map = L.map(frame, {
-      zoomSnap: 0.5, minZoom: frame.clientWidth < 750 ? 1 : 2, maxZoom: 9,
+      minZoom: frame.clientWidth < 750 ? 1 : 2, maxZoom: 18,
       maxBounds: [[-75, -60], [85, 390]], maxBoundsViscosity: 1,
       scrollWheelZoom: false // until the map is clicked, so the page still scrolls
     });
-    map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution('Natural Earth');
+    map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
     map.fitBounds(homeBounds);
+    L.tileLayer(mapService.url, { maxZoom: 18, attribution: mapService.credit }).addTo(map);
 
-    L.geoJSON(data.world, { interactive: false, style: { color: '#d5e6e8', weight: 0.75, fillColor: '#b9c4a6', fillOpacity: 1 } }).addTo(map);
-    const green = { interactive: false, color: '#3b6342', weight: 2, fillColor: '#3b6342', fillOpacity: 1 };
-    L.geoJSON(data.solomonIslands, { interactive: false, style: green }).addTo(map);
+    // Leaflet draws map images at level 200, so these sit underneath them.
+    const backup = 'backupMap';
+    const backupLabels = 'backupLabels';
+    map.createPane(backup).style.zIndex = 100;
+    map.createPane(backupLabels).style.zIndex = 110;
+
+    L.geoJSON(data.world, { pane: backup, interactive: false, style: { color: '#d5e6e8', weight: 0.75, fillColor: '#b9c4a6', fillOpacity: 1 } }).addTo(map);
+    const green = { pane: backup, interactive: false, color: '#3b6342', weight: 2, fillColor: '#3b6342', fillOpacity: 1 };
+    L.geoJSON(data.solomonIslands, { pane: backup, interactive: false, style: green }).addTo(map);
     // Ontong Java is missing from the coastline data, so its position is marked with a ring.
     L.circle([-5.3, 159.4], { ...green, radius: 22000, weight: 3, dashArray: '5 4', fill: false }).addTo(map);
 
-    const labelGroup = (places, className = '') => L.layerGroup(places.map(([name, lat, lng, side]) => {
+    const labelGroup = (places, className = '', pane = backupLabels) => L.layerGroup(places.map(([name, lat, lng, side]) => {
       const text = document.createElement('span');
       text.textContent = name;
       return L.marker([lat, lng], {
-        interactive: false, keyboard: false,
+        pane, interactive: false, keyboard: false,
         icon: L.divIcon({ className: `map-label map-label-${side} ${className}`, html: text, iconSize: [0, 0] })
       });
     }));
@@ -58,9 +74,9 @@
       [labelGroup(islands), zoom => zoom >= islandZoom],
       [labelGroup(countries, 'map-label-country'), zoom => zoom < islandZoom],
       [labelGroup(neighbours, 'map-label-country'), zoom => zoom < islandZoom && zoom >= 4],
-      // A ring so the country is easy to find once it is too small to see
+      // Drawn above the map images, so the country is easy to find once it is too small to see
       [L.circleMarker([-9, 160.5], { interactive: false, radius: 24, color: '#b5402c', weight: 3, fill: false }), zoom => zoom < 4],
-      [labelGroup([['Solomon Islands', -9, 160.5, 'beside-ring']], 'map-label-country'), zoom => zoom < 4]
+      [labelGroup([['Solomon Islands', -9, 160.5, 'beside-ring']], 'map-label-country', 'markerPane'), zoom => zoom < 4]
     ];
     const showLayers = () => layers.forEach(([layer, visible]) => {
       if (visible(map.getZoom())) layer.addTo(map);
