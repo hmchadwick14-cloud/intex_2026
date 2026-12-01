@@ -1,31 +1,45 @@
-function filterInquiries(inquiries, query, field, type) {
+const inquiryColumns = [
+  ['Inquiry type', 'type'], ['Name', 'name'], ['Email', 'email'], ['Phone', 'phone'],
+  ['Representing an organization', 'representingOrganization'], ['Organization and role', 'organization'],
+  ['Country', 'country'], ['State', 'state'], ['Pillars of interest', 'pillars'],
+  ['Type of support', 'support'], ['Giving range', 'givingRange'], ['University and program', 'university'],
+  ['Project', 'project'], ['Message', 'message'], ['Newsletter opt-in', 'newsletter'],
+  ['Contact consent', 'contactConsent'], ['Source page', 'sourcePage'], ['Funding plan (legacy)', 'funding']
+];
+
+function inquiryValues(inquiry, field) {
+  const value = inquiry[field];
+  if (field === 'contactConsent' || field === 'newsletter') return [value && value !== 'false' ? 'Yes' : 'No'];
+  return (Array.isArray(value) ? value : [value]).filter(item => item !== undefined && item !== null && item !== '').map(String);
+}
+
+function inquiryEmailLink(email) {
+  return `mailto:${encodeURIComponent(email).replace(/%40/i, '@')}?subject=${encodeURIComponent('SRC&A Inquiry Response')}`;
+}
+
+function filterInquiries(inquiries, query, field, filters = {}) {
   const search = query.trim().toLowerCase();
   return inquiries.filter(inquiry => {
-    const values = field ? [inquiry[field]] : Object.values(inquiry);
-    return (!type || inquiry.type === type) &&
-      (!search || values.some(value => String(value ?? '').toLowerCase().includes(search)));
+    const fields = field ? [field] : inquiryColumns.map(([, key]) => key);
+    const matchesSearch = !search || fields.some(key =>
+      inquiryValues(inquiry, key).some(value => value.toLowerCase().includes(search)));
+    return matchesSearch && Object.entries(filters).every(([key, selected]) => {
+      const values = inquiryValues(inquiry, key);
+      return !selected.length || (values.length ? values.some(value => selected.includes(value)) : selected.includes(''));
+    });
   });
 }
 
 function inquiriesToCsv(inquiries) {
-  const columns = [
-    ['Name', 'name'],
-    ['Email', 'email'],
-    ['Inquiry type', 'type'],
-    ['Project', 'project'],
-    ['Message', 'message'],
-    ['Funding plan', 'funding'],
-    ['Contact consent', 'contactConsent']
-  ];
   const cell = value => {
     let text = String(value ?? '');
     if (/^[\s]*[=+\-@\t\r\n]/.test(text)) text = "'" + text;
     return `"${text.replace(/"/g, '""')}"`;
   };
-  const rows = inquiries.map(inquiry => columns.map(([, field]) =>
-    cell(field === 'contactConsent' ? (inquiry[field] ? 'Yes' : 'No') : inquiry[field])
+  const rows = inquiries.map(inquiry => inquiryColumns.map(([, field]) =>
+    cell(inquiryValues(inquiry, field).join('; '))
   ).join(','));
-  return [columns.map(([label]) => cell(label)).join(','), ...rows].join('\r\n');
+  return [inquiryColumns.map(([label]) => cell(label)).join(','), ...rows].join('\r\n');
 }
 
-if (typeof module !== 'undefined') module.exports = { filterInquiries, inquiriesToCsv };
+if (typeof module !== 'undefined') module.exports = { inquiryColumns, inquiryValues, inquiryEmailLink, filterInquiries, inquiriesToCsv };
