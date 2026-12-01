@@ -1,11 +1,14 @@
 <%- include('partials/header', { page: 'login', title: 'Staff Portal | SRCA' }) %>
 
 <section class="content-section narrow-section">
-  <h1>Staff portal</h1>
-  <p class="notice">Demo access only — no real authentication or MFA.</p>
+  <h1>Demo sign in</h1>
+  <p class="notice">Demo only: email addresses are not verified and data stays in this browser. Do not enter real personal information.</p>
+  <form id="demo-user-login" class="card form-card">
+    <label>Demo email<input type="email" name="email" required></label>
+    <button type="submit">Continue to service portal</button>
+  </form>
   <div class="actions">
     <button type="button" data-demo-login="admin">Admin demo</button>
-    <button type="button" data-demo-login="field">Field worker demo</button>
   </div>
 </section>
 

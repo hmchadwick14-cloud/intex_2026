@@ -4,7 +4,7 @@ const inquiryColumns = [
   ['Country', 'country'], ['State', 'state'], ['Pillars of interest', 'pillars'],
   ['Type of support', 'support'], ['Giving range', 'givingRange'], ['University and program', 'university'],
   ['Project', 'project'], ['Project completion plan', 'projectPlan'], ['Assistance needed', 'projectAssistance'],
-  ['Other project details', 'projectDetails'], ['Message', 'message'], ['Newsletter opt-in', 'newsletter'],
+  ['Other project details', 'projectDetails'], ['Message', 'message'], ['Status', 'status'], ['Admin message', 'adminMessage'], ['Newsletter opt-in', 'newsletter'],
   ['Contact consent', 'contactConsent'], ['Source page', 'sourcePage'], ['Funding plan (legacy)', 'funding']
 ];
 
@@ -14,8 +14,15 @@ function inquiryValues(inquiry, field) {
   return (Array.isArray(value) ? value : [value]).filter(item => item !== undefined && item !== null && item !== '').map(String);
 }
 
-function inquiryEmailLink(email) {
-  return `mailto:${encodeURIComponent(email).replace(/%40/i, '@')}?subject=${encodeURIComponent('SRC&A Inquiry Response')}`;
+function inquiryEmailLink(email, body = '') {
+  const bodyParam = body ? `&body=${encodeURIComponent(body)}` : '';
+  return `mailto:${encodeURIComponent(email).replace(/%40/i, '@')}?subject=${encodeURIComponent('SRC&A Inquiry Response')}${bodyParam}`;
+}
+
+function inquiriesForEmail(inquiries, email) {
+  const normalized = String(email || '').trim().toLowerCase();
+  return normalized ? inquiries.filter(inquiry =>
+    String(inquiry.email || '').trim().toLowerCase() === normalized) : [];
 }
 
 function filterInquiries(inquiries, query, field, filters = {}) {
@@ -43,4 +50,4 @@ function inquiriesToCsv(inquiries) {
   return [inquiryColumns.map(([label]) => cell(label)).join(','), ...rows].join('\r\n');
 }
 
-if (typeof module !== 'undefined') module.exports = { inquiryColumns, inquiryValues, inquiryEmailLink, filterInquiries, inquiriesToCsv };
+if (typeof module !== 'undefined') module.exports = { inquiryColumns, inquiryValues, inquiryEmailLink, inquiriesForEmail, filterInquiries, inquiriesToCsv };

@@ -69,6 +69,12 @@ test('Rejects an empty message', () => {
     );
 });
 
+test('Accepts a project application without a message but still limits provided messages', () => {
+    assert.equal(validateInquiry({ ...validInquiry, project: 'Education support', message: '' }).valid, true);
+    assert.equal(validateInquiry({ ...validInquiry, project: 'General inquiry', message: '' }).valid, false);
+    assert.equal(validateInquiry({ ...validInquiry, project: 'Education support', message: 'a'.repeat(5001) }).valid, false);
+});
+
 test('Rejects an inquiry without consent', () => {
     assert.equal(
         validateInquiry({

@@ -35,15 +35,14 @@ for (const [route, view] of Object.entries(publicPages)) {
   });
 }
 
-app.get(['/admin', '/admin/:section'], (req, res, next) => {
-  const section = req.params.section || 'home';
-  if (!['home', 'tasks', 'board', 'review', 'records'].includes(section)) return next();
+app.get('/admin', (req, res) => res.redirect('/admin/tasks'));
+app.get('/admin/:section', (req, res, next) => {
+  const section = req.params.section;
+  if (!['tasks', 'board', 'review', 'records'].includes(section)) return next();
   res.render('admin', { section });
 });
 
-app.get('/field', (req, res) => {
-  res.render('field');
-});
+app.get('/service', (req, res) => res.render('service'));
 
 app.use((req, res) => {
   res.status(404).render('404');

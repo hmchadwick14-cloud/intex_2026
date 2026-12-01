@@ -1,0 +1,11 @@
+<%- include('partials/header', { page: 'service', title: 'Service Portal | SRCA' }) %>
+<section class="content-section staff-section">
+  <h1>Service portal</h1>
+  <p class="notice">Demo only: submissions are matched by email on this browser. Email addresses are not verified and no information is shared between devices.</p>
+  <p>Signed in as <strong data-service-email></strong></p>
+  <button type="button" data-sign-out>Sign out</button>
+  <h2>My inquiries and applications</h2>
+  <div data-service-submissions></div>
+</section>
+<script src="/js/inquiry-tools.js"></script>
+<%- include('partials/footer') %>

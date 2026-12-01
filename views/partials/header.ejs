@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body data-role="<%= page === 'admin' || page === 'field' ? page : '' %>">
+<body data-role="<%= page === 'admin' ? 'admin' : page === 'service' ? 'user' : '' %>">
 <header class="site-header">
   <a class="logo" href="/">
     <img src="/images/brand/logo-mark.svg" width="78" height="54" alt="">
@@ -21,8 +21,9 @@
     <a class="<%= page === 'impact' ? 'active' : '' %>" href="/impact">Impact</a>
     <a class="<%= page === 'projects' ? 'active' : '' %>" href="/projects">Project Board</a>
     <a class="nav-cta" href="/inquiry">Get Involved ♡</a>
-    <a class="<%= page === 'login' ? 'active' : '' %>" href="/login">Staff Login</a>
+    <a class="<%= page === 'login' ? 'active' : '' %>" href="/login">Demo Login</a>
     <a href="/admin" data-admin-link hidden>Admin workspace</a>
+    <a href="/service" data-service-link hidden>Service portal</a>
   </nav>
 </header>
 <main>

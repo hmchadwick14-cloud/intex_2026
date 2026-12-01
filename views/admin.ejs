@@ -2,48 +2,18 @@
 
 <section class="content-section staff-section">
   <span class="eyebrow">Staff workspace · local prototype</span>
-  <h1><%= { home: 'Admin home', tasks: 'Field tasks & projects', board: 'Project board', review: 'Review progress', records: 'Inquiry records' }[section] %></h1>
+  <h1><%= { tasks: 'Field tasks & projects', board: 'Project board', review: 'Review progress', records: 'Records' }[section] %></h1>
   <p class="notice">Demo access only. Changes and records are saved in this browser, not shared with other devices or the field app.</p>
   <nav class="admin-nav" aria-label="Admin navigation">
-    <a href="/admin" <%- section === 'home' ? 'aria-current="page"' : '' %>>Overview</a>
     <a href="/admin/tasks" <%- section === 'tasks' ? 'aria-current="page"' : '' %>>Field tasks</a>
     <a href="/admin/board" <%- section === 'board' ? 'aria-current="page"' : '' %>>Project board</a>
     <a href="/admin/review" <%- section === 'review' ? 'aria-current="page"' : '' %>>Review progress</a>
-    <a href="/admin/records" <%- section === 'records' ? 'aria-current="page"' : '' %>>Inquiry records</a>
+    <a href="/admin/records" <%- section === 'records' ? 'aria-current="page"' : '' %>>Records</a>
     <a href="/">Edit public site</a>
     <button class="button-small" type="button" data-sign-out>Sign out</button>
   </nav>
 
-  <% if (section === 'home') { %>
-    <div class="admin-tabs" role="tablist" aria-label="Admin home sections" data-admin-tabs>
-      <button type="button" role="tab" id="tab-mission" aria-controls="mission" aria-selected="true">Mission &amp; pillars</button>
-      <button type="button" role="tab" id="tab-workspace" aria-controls="workspace" aria-selected="false" tabindex="-1">Workspace</button>
-      <button type="button" role="tab" id="tab-impact" aria-controls="approved-impact" aria-selected="false" tabindex="-1">Approved impact</button>
-    </div>
-    <section role="tabpanel" id="mission" aria-labelledby="tab-mission" tabindex="0">
-    <h2>Our mission</h2>
-    <p>Working alongside communities to improve access to education, essential resources and sustainable livelihoods.</p>
-    <div class="card-grid">
-      <article class="card"><h3>Education</h3><p>Access to learning and brighter futures.</p></article>
-      <article class="card"><h3>Basic human needs</h3><p>Clean water, sanitation and safe shelter.</p></article>
-      <article class="card"><h3>Job creation</h3><p>Meaningful work and sustainable livelihoods.</p></article>
-    </div>
-    </section>
-    <section role="tabpanel" id="workspace" aria-labelledby="tab-workspace" tabindex="0" hidden>
-    <h2>Workspace</h2>
-    <div class="card-grid admin-links">
-      <a class="card" href="/admin/tasks"><h3>Field tasks & projects →</h3><p>Prepare tasks and see their status.</p></a>
-      <a class="card" href="/admin/board"><h3>Project board →</h3><p>Manage public projects and applications.</p></a>
-      <a class="card" href="/admin/review"><h3>Review progress →</h3><p>Review submitted field records.</p></a>
-      <a class="card" href="/admin/records"><h3>Inquiry records →</h3><p>Search and filter inquiries.</p></a>
-      <a class="card" href="/"><h3>Edit public site →</h3><p>Visit a public page to preview and publish local edits.</p></a>
-    </div>
-    </section>
-    <section role="tabpanel" id="approved-impact" aria-labelledby="tab-impact" tabindex="0" hidden>
-    <h2>Approved impact</h2>
-    <div class="card-grid metric-grid" data-metrics></div>
-    </section>
-  <% } else if (section === 'tasks') { %>
+  <% if (section === 'tasks') { %>
     <div class="admin-tabs" role="tablist" aria-label="Field task sections" data-admin-tabs>
       <button type="button" role="tab" id="tab-create-task" aria-controls="create-task" aria-selected="true">Create task</button>
       <button type="button" role="tab" id="tab-tasks" aria-controls="tasks" aria-selected="false" tabindex="-1">Tasks</button>
@@ -95,6 +65,14 @@
     <p class="muted">Reject a submission with feedback to mark it for reassignment. No data is sent to the field app in this prototype.</p>
     <div data-review-records></div>
   <% } else { %>
+    <p class="muted">These are browser-local prototype collections, not database tables.</p>
+    <div class="admin-tabs" role="tablist" aria-label="Record collections" data-admin-tabs>
+      <button type="button" role="tab" id="tab-inquiry-records" aria-controls="inquiry-records" aria-selected="true">Inquiries</button>
+      <% for (const [key, label] of [['users', 'Users'], ['projects', 'Projects'], ['tasks', 'Tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
+        <button type="button" role="tab" id="tab-collection-<%= key %>" aria-controls="collection-<%= key %>" aria-selected="false" tabindex="-1"><%= label %></button>
+      <% } %>
+    </div>
+    <section role="tabpanel" id="inquiry-records" aria-labelledby="tab-inquiry-records" tabindex="0">
     <label>Search in
       <select id="inquiry-search-field">
         <option value="">All fields</option>
@@ -107,8 +85,16 @@
       <button type="button" id="inquiry-export">Export matching inquiries as CSV</button>
     </div>
     <div data-inquiry-list></div>
+    </section>
+    <% for (const [key, label] of [['users', 'Users'], ['projects', 'Projects'], ['tasks', 'Tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
+      <section role="tabpanel" id="collection-<%= key %>" aria-labelledby="tab-collection-<%= key %>" tabindex="0" hidden>
+        <h2><%= label %></h2>
+        <div data-collection="<%= key %>"></div>
+      </section>
+    <% } %>
   <% } %>
 </section>
 
 <% if (section === 'records' || section === 'board') { %><script src="/js/inquiry-tools.js"></script><% } %>
+<% if (section === 'records') { %><script src="/js/records.js" defer></script><% } %>
 <%- include('partials/footer') %>

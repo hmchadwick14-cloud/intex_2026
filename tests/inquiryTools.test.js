@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { filterInquiries, inquiriesToCsv, inquiryEmailLink } = require('../public/js/inquiry-tools');
+const { filterInquiries, inquiriesToCsv, inquiryEmailLink, inquiriesForEmail } = require('../public/js/inquiry-tools');
 
 const inquiries = [
   { name: 'Alice', email: 'alice@example.test', type: 'Donor', project: 'Water', message: 'Help schools', funding: 'Local' },
@@ -36,6 +36,12 @@ test('CSV escapes special characters and neutralizes spreadsheet formulas', () =
 test('response links encode the recipient and inquiry response subject', () => {
   assert.equal(inquiryEmailLink('jane+tag@example.test'),
     'mailto:jane%2Btag@example.test?subject=SRC%26A%20Inquiry%20Response');
+});
+
+test('service portal matches only the demo email and drafts include the response', () => {
+  assert.deepEqual(inquiriesForEmail(inquiries, '  ALICE@example.test '), [inquiries[0]]);
+  assert.deepEqual(inquiriesForEmail(inquiries, ''), []);
+  assert.match(inquiryEmailLink('alice@example.test', 'Approved & ready'), /&body=Approved%20%26%20ready$/);
 });
 
 test('project application details are searchable and included in CSV exports', () => {

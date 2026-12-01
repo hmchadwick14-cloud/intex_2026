@@ -21,6 +21,8 @@ function validateInquiry(inquiry) {
     const name = String(inquiry.name ?? '').trim();
     const email = normalizeEmail(inquiry.email);
     const message = String(inquiry.message ?? '').trim();
+    const project = String(inquiry.project ?? '').trim();
+    const isProjectApplication = project && project !== 'General inquiry';
 
     if (!name || name.length > 100) {
         errors.push('Enter a valid name.');
@@ -31,7 +33,7 @@ function validateInquiry(inquiry) {
         errors.push('Enter a valid email address.');
     }
 
-    if (!message || message.length > 5000) {
+    if ((!isProjectApplication && !message) || message.length > 5000) {
         errors.push('Enter a valid message.');
     }
 
