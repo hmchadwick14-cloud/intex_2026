@@ -10,6 +10,7 @@ if (pillarButtons.length) {
     document.getElementById(selectedId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
 }
+
 const read = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; }
   catch { return fallback; }
