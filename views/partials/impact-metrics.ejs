@@ -1,0 +1,13 @@
+<%# Solomon Rise & Care at a glance. Update the published totals here; every page shares them. %>
+<% const impactMetrics = [
+  { value: '105', label: 'WASH stations built: water, toilets, showers and sinks for 450+ people' },
+  { value: '977', label: 'children kept in school through school fees' },
+  { value: '110', label: 'local employees' },
+  { value: '65', label: 'widows and single mothers receiving food support' },
+  { value: '600+', label: 'microloans provided to start small businesses' }
+]; %>
+<div class="card-grid metric-grid">
+  <% impactMetrics.forEach(metric => { %>
+  <article class="card metric-card"><span class="metric"><%= metric.value %></span><%= metric.label %></article>
+  <% }); %>
+</div>
