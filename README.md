@@ -14,11 +14,15 @@ inquiries as applications. Field tasks can be marked ready locally, and
 rejected records can be marked for reassignment with feedback, but neither
 action sends anything to the separate field app.
 
-On a public page, admins can preview changes to static text and image URLs,
-then publish the preview locally. Select and preview each changed item before
-publishing; discard reloads the published version. Project cards are edited
-through the admin project board. The preview and publication are browser-local,
-not a deployment to a shared public website. Real authentication, shared
+Admins can choose "Edit public site" and click any text, picture, link, form
+label or marked dropdown on a public page to change it. Pictures can be uploaded
+(they are shrunk to save space) or set by address. Header and footer edits apply
+to every page, and project cards can be edited in place. Changes preview as you
+type; "Save changes" keeps them and "Discard changes" reloads the saved version.
+Dropdown wording can change, but the submitted values stay the same. Edits are
+matched to the original template content, so changing that content in the code
+drops its saved edit. Edits are browser-local, not a deployment to a shared
+public website, and uploaded pictures are limited by local storage space. Real authentication, shared
 storage and field-app integration remain future work.
 
 On the admin records page, search inquiries by field and select multiple values
