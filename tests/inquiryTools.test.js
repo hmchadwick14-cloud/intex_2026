@@ -37,3 +37,10 @@ test('response links encode the recipient and inquiry response subject', () => {
   assert.equal(inquiryEmailLink('jane+tag@example.test'),
     'mailto:jane%2Btag@example.test?subject=SRC%26A%20Inquiry%20Response');
 });
+
+test('project application details are searchable and included in CSV exports', () => {
+  const application = { project: 'Water', projectPlan: 'Build a pump', projectAssistance: 'Materials', projectDetails: 'Local team' };
+  assert.deepEqual(filterInquiries([application], 'pump', 'projectPlan'), [application]);
+  assert.deepEqual(filterInquiries([application], 'materials', ''), [application]);
+  assert.match(inquiriesToCsv([application]), /"Build a pump","Materials","Local team"/);
+});

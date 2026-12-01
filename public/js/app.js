@@ -39,6 +39,37 @@ if (sessionStorage.getItem('role') === 'admin') {
   document.querySelectorAll('[data-admin-link]').forEach(link => { link.hidden = false; });
 }
 
+const adminTablist = document.querySelector('[data-admin-tabs]');
+const adminTabs = adminTablist ? Array.from(adminTablist.querySelectorAll('[role="tab"]')) : [];
+const activateAdminTab = (tab, updateUrl = true) => {
+  if (!tab) return;
+  adminTabs.forEach(item => {
+    const active = item === tab;
+    item.setAttribute('aria-selected', String(active));
+    item.tabIndex = active ? 0 : -1;
+    document.getElementById(item.getAttribute('aria-controls')).hidden = !active;
+  });
+  if (updateUrl) history.replaceState(null, '', `#${tab.getAttribute('aria-controls')}`);
+};
+if (adminTablist) {
+  const tabForHash = () => adminTabs.find(tab => `#${tab.getAttribute('aria-controls')}` === window.location.hash);
+  activateAdminTab(tabForHash() || adminTabs[0], false);
+  adminTablist.addEventListener('click', event => {
+    const tab = event.target.closest('[role="tab"]');
+    if (tab) activateAdminTab(tab);
+  });
+  adminTablist.addEventListener('keydown', event => {
+    const current = adminTabs.indexOf(event.target);
+    if (current < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? adminTabs.length - 1
+      : (current + (event.key === 'ArrowRight' ? 1 : -1) + adminTabs.length) % adminTabs.length;
+    activateAdminTab(adminTabs[index]);
+    adminTabs[index].focus();
+  });
+  window.addEventListener('hashchange', () => activateAdminTab(tabForHash() || adminTabs[0], false));
+}
+
 document.querySelectorAll('[data-metrics]').forEach(container => {
   container.innerHTML = pillars.map(pillar => {
     const people = records
@@ -128,6 +159,10 @@ if (inquiryForm) {
       input.disabled = !visible;
       if (!visible) input.value = '';
     });
+    const application = inquiryForm.querySelector('[data-project-application]');
+    const isProject = inquiryProject.value && inquiryProject.value !== 'General inquiry';
+    application.hidden = !isProject;
+    application.disabled = !isProject;
   };
   inquiryForm.addEventListener('change', updateInquiryFields);
   updateInquiryFields();
@@ -293,10 +328,17 @@ if (adminProjects) {
     projectForm.elements.pillar.value = projects[index].pillar;
     projectForm.elements.desc.value = projects[index].desc;
     document.querySelector('[data-cancel-project-edit]').hidden = false;
+    activateAdminTab(document.querySelector('#tab-project-editor'));
     projectForm.scrollIntoView();
     projectForm.elements.name.focus();
   });
 }
+
+const inquiryDetailsHtml = (inquiry, excluded) => inquiryColumns.filter(([, field]) => !excluded.includes(field))
+  .map(([label, field]) => {
+    const value = inquiryValues(inquiry, field).join(', ');
+    return value ? `<p class="preserve-lines"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>` : '';
+  }).join('');
 
 const applications = document.querySelector('[data-applications]');
 if (applications) {
@@ -304,8 +346,7 @@ if (applications) {
   applications.innerHTML = projectInquiries.map(inquiry => `
     <article class="card list-card"><h3>${escapeHtml(inquiry.project)}</h3>
       <p>${escapeHtml(inquiry.name)} · ${escapeHtml(inquiry.type)} · ${escapeHtml(inquiry.email)}</p>
-      <p class="preserve-lines">${escapeHtml(inquiry.message)}</p>
-      ${inquiry.funding ? `<p>Funding plan: ${escapeHtml(inquiry.funding)}</p>` : ''}
+      ${inquiryDetailsHtml(inquiry, ['project', 'name', 'type', 'email'])}
     </article>`).join('') || '<p>No project applications on this device.</p>';
 }
 
@@ -427,11 +468,7 @@ if (inquiryFilter && inquiryList) {
       .map(inquiry => `
         <div class="card list-card">
           <b>${escapeHtml(inquiry.type)} · ${escapeHtml(inquiry.name)}</b>
-          ${inquiryColumns.filter(([, field]) => !['type', 'name'].includes(field))
-            .map(([label, field]) => {
-              const value = inquiryValues(inquiry, field).join(', ');
-              return value ? `<p class="preserve-lines"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>` : '';
-            }).join('')}
+          ${inquiryDetailsHtml(inquiry, ['type', 'name'])}
           ${typeof inquiry.email === 'string' && /^[^\s@]+@[^\s@]+$/.test(inquiry.email.trim())
             ? `<a class="button button-small" href="${escapeHtml(inquiryEmailLink(inquiry.email.trim()))}">Email response</a>`
             : '<p class="muted">No valid email address available.</p>'}
