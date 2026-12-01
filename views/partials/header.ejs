@@ -15,15 +15,19 @@
     <span class="logo-text">SRCA<small>Solomon Rise &amp; Care Association</small></span>
   </a>
   <nav aria-label="Main navigation">
-    <a class="<%= page === 'home' ? 'active' : '' %>" href="/">Home</a>
-    <a class="<%= page === 'about' ? 'active' : '' %>" href="/about">About</a>
-    <a class="<%= page === 'work' ? 'active' : '' %>" href="/work">Our Work</a>
-    <a class="<%= page === 'impact' ? 'active' : '' %>" href="/impact">Impact</a>
-    <a class="<%= page === 'projects' ? 'active' : '' %>" href="/projects">Project Board</a>
-    <a class="nav-cta" href="/inquiry">Get Involved ♡</a>
-    <a class="<%= page === 'login' ? 'active' : '' %>" href="/login">Demo Login</a>
-    <a href="/admin" data-admin-link hidden>Admin workspace</a>
-    <a href="/service" data-service-link hidden>Service portal</a>
+    <div class="nav-main">
+      <a class="<%= page === 'home' ? 'active' : '' %>" href="/">Home</a>
+      <a class="<%= page === 'about' ? 'active' : '' %>" href="/about">About</a>
+      <a class="<%= page === 'work' ? 'active' : '' %>" href="/work">Our Work</a>
+      <a class="<%= page === 'impact' ? 'active' : '' %>" href="/impact">Impact</a>
+      <a class="<%= page === 'projects' ? 'active' : '' %>" href="/projects">Project Board</a>
+      <a class="<%= page === 'inquiry' ? 'active' : '' %>" href="/inquiry">Get Involved ♡</a>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-cta <%= page === 'login' ? 'active' : '' %>" href="/login" data-login-link>Demo Login</a>
+      <a href="/admin" data-admin-link hidden>Admin workspace</a>
+      <a href="/service" data-service-link hidden>Service portal</a>
+    </div>
   </nav>
 </header>
 <main>
