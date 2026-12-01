@@ -1,3 +1,4 @@
+// IS 403 REQUIREMENT: COOKIES
 // Cookie notice. The site's only cookie, cookie_notice, remembers for 180 days
 // that a visitor closed the notice.
 // If you add a cookie, list it in views/partials/cookie-banner.ejs. Ask before
@@ -15,6 +16,8 @@ if (typeof document !== 'undefined') (() => {
   const info = document.querySelector('[data-cookie-info]');
   let reopened = false;
 
+  // IS 403 REQUIREMENT: COOKIES - READ the cookie.
+  // If the visitor has already closed the notice, keep it hidden.
   banner.hidden = parseCookie(document.cookie, 'cookie_notice') === 'closed';
   info.hidden = false;
   info.addEventListener('click', () => {
@@ -23,6 +26,8 @@ if (typeof document !== 'undefined') (() => {
     banner.focus();
   });
   banner.querySelector('[data-cookie-close]').addEventListener('click', () => {
+    // IS 403 REQUIREMENT: COOKIES - SAVE the cookie.
+    // When the visitor selects "Got it", remember that for 180 days.
     document.cookie = cookieText('cookie_notice', 'closed', 180, window.location.protocol === 'https:');
     banner.hidden = true;
     if (reopened) info.focus();
