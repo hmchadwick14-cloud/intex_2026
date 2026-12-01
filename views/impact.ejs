@@ -18,6 +18,7 @@
 <%# Deferred so the page editor reads the page before the map adds its labels. %>
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
 <script src="/vendor/leaflet/leaflet.js" defer></script>
+<%# IS 403 REQUIREMENT: EXTERNAL API - this script calls the OpenStreetMap tile service. %>
 <script src="/js/work-map.js" defer></script>
 
 <%- include('partials/footer') %>

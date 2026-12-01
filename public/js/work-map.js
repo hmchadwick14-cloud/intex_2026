@@ -1,3 +1,4 @@
+// IS 403 REQUIREMENT: EXTERNAL API (OpenStreetMap tile service)
 // Interactive map on the Impact page. Map images come live from OpenStreetMap's
 // external tile service (no key needed). A simpler built-in map sits underneath
 // and shows wherever those images cannot load. Its coastlines, in /data/map.json,
@@ -5,6 +6,8 @@
 // the still picture stays in place.
 // Rules for the service: https://operations.osmfoundation.org/policies/tiles/
 // The credit must stay visible. To change services, replace both values here.
+// IS 403 REQUIREMENT: EXTERNAL API - the API address.
+// Leaflet fills in {z} (zoom level), {x} (column) and {y} (row) for each map image.
 const mapService = {
   url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   credit: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -16,6 +19,7 @@ const mapService = {
 
   let data;
   try {
+    // This loads the backup map from our own site. It is not the external API.
     const response = await fetch('/data/map.json');
     if (!response.ok) return;
     data = await response.json();
@@ -48,6 +52,9 @@ const mapService = {
     });
     map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
     map.fitBounds(homeBounds);
+    // IS 403 REQUIREMENT: EXTERNAL API - the API is called here.
+    // Leaflet sends GET requests from the visitor's browser to OpenStreetMap for the
+    // map images in view, and requests more as needed when the map is moved or zoomed.
     L.tileLayer(mapService.url, { maxZoom: 18, attribution: mapService.credit }).addTo(map);
 
     // Leaflet draws map images at level 200, so these sit underneath them.
