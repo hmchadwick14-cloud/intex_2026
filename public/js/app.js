@@ -623,8 +623,7 @@ if (inquiryFilter && inquiryList) {
   renderInquiries();
 }
 
-const carousel = document.querySelector('[data-carousel]');
-if (carousel) {
+document.querySelectorAll('[data-carousel]').forEach(carousel => {
   const slides = Array.from(carousel.querySelectorAll('.carousel-slide'));
   let currentSlide = 0;
 
@@ -637,4 +636,4 @@ if (carousel) {
 
   carousel.querySelector('[data-carousel-prev]').addEventListener('click', () => showSlide(currentSlide - 1));
   carousel.querySelector('[data-carousel-next]').addEventListener('click', () => showSlide(currentSlide + 1));
-}
+});

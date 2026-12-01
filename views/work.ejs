@@ -27,34 +27,43 @@
       id: 'education',
       title: 'Education',
       intro: 'In the Solomon Islands, families pay school fees. Without help, many children simply can’t attend. We help children and youth stay in school.',
-      image: '/images/education-classroom.jpg',
-      alt: 'Students learning in a classroom',
+      photos: [
+        ['/images/education-classroom.jpg', 'Students learning in a classroom'],
+        ['/images/education-community.jpg', 'Education volunteers and community students'],
+        ['/images/coastal-children.jpg', 'Children in a Solomon Islands community']
+      ],
       items: [
-        ['School fees', 'Nursery through Form 7, the local equivalent of K–12'],
-        ['Education funds', 'Providing P-13 education funds'],
-        ['Essentials', 'Uniforms, books and supplies for families with no income'],
-        ['Mentoring', 'Encouraging both academic and spiritual growth']
+        ['Tuition fees', 'For children and youth from nursery to Form 7'],
+        ['School essentials', 'Uniforms, books and other essentials for families in genuine need, particularly those without any source of income'],
+        ['Mentoring', 'Encouraging both academic success and spiritual growth'],
+        ['Further education', 'Supporting access to higher education and vocational training where possible']
       ]
     },
     {
       id: 'clean-water-shelter',
       title: 'Clean water & shelter',
       intro: 'We help families with safe water, sanitation, stronger homes and food.',
-      image: '/images/water-tank.jpg',
-      alt: 'Local crew members standing beside a community water tank',
+      photos: [
+        ['/images/water-tank.jpg', 'Community water tank'],
+        ['/images/wash-station.jpg', 'Community wash station'],
+        ['/images/completed-sink.jpg', 'Completed community sink'],
+        ['/images/home-repair-after.jpg', 'Home after repair work']
+      ],
       items: [
         ['Clean water', 'Wash stations at families’ homes: a water tank, toilet, shower and sink'],
         ['Safe homes', 'Fixing and rebuilding homes for widows, the elderly and single parents, and reinforcing homes against cyclones and other disasters'],
         ['Food support', 'Food for widows and single mothers with no way to earn a living and no family to help'],
-        ['Local crews', 'SR&C crews do the building, so this work also creates jobs']
+        ['Local crews', 'SRCA crews do the building, so this work also creates jobs']
       ]
     },
     {
       id: 'job-creation',
       title: 'Job creation',
       intro: 'Far more young Solomon Islanders enter the job market each year than there are new formal jobs, according to the World Bank’s Solomon Islands Economic Update (June 2026).',
-      image: '/images/small-business-class.jpg',
-      alt: 'Small business training class',
+      photos: [
+        ['/images/small-business-class.jpg', 'Small business training class'],
+        ['/images/field-officers.jpg', 'Field officers meeting with community members']
+      ],
       items: [
         ['Local jobs', 'Employing local people'],
         ['Microloans', 'Loans went to people who had taken a class on starting and growing a business, but most of the businesses didn’t succeed'],
@@ -71,7 +80,7 @@
       <h3>Goals</h3>
       <p><%= area.intro %></p>
       <% if (area.id === 'education') { %>
-      <p>Tuition assistance is provided in part through SRCA’s role as an authorized provider of Church P-13 funds. This support is channelled responsibly and equitably, in alignment with the welfare principles of The Church of Jesus Christ of Latter-day Saints.</p>
+      <p>Tuition assistance is provided in part through SRCA’s role as an authorized provider of Church P-13 funds, ensuring that financial support is channelled responsibly, equitably, and in alignment with the welfare principles of The Church of Jesus Christ of Latter-day Saints.</p>
       <% } %>
       <dl class="focus-list">
         <% area.items.forEach(([label, description]) => { %>
@@ -82,22 +91,30 @@
       <% } %>
       <h3>Projects</h3>
       <h3>Photos</h3>
-      <p>Photo shown for this pillar.</p>
+      <section class="carousel pillar-carousel" aria-label="<%= area.title %> photos" data-carousel>
+        <div class="carousel-track">
+          <% area.photos.forEach(([src, alt], index) => { %>
+          <figure class="carousel-slide <%= index === 0 ? 'active' : '' %>">
+            <img src="<%= src %>" alt="<%= alt %>">
+            <figcaption><%= alt %></figcaption>
+          </figure>
+          <% }); %>
+        </div>
+        <button class="carousel-button carousel-prev" type="button" aria-label="Previous photo" data-carousel-prev>‹</button>
+        <button class="carousel-button carousel-next" type="button" aria-label="Next photo" data-carousel-next>›</button>
+      </section>
       <h3>Success stories</h3>
       <p>No verified success stories have been added yet.</p>
       <h3>Results</h3>
       <% if (area.id === 'clean-water-shelter') { %>
       <div class="card-grid metric-grid essentials-metrics">
-        <article class="card metric-card"><span class="metric">105</span><strong>WASH stations built</strong><p>At members’ homes, each with a water tank, toilet, shower and sink.</p></article>
+        <article class="card metric-card"><span class="metric">105</span><strong>Wash stations built</strong><p>At members’ homes, each with a water tank, toilet, shower and sink.</p></article>
         <article class="card metric-card"><span class="metric">450+</span><strong>People served</strong><p>With safe water and sanitation.</p></article>
         <article class="card metric-card"><span class="metric">65</span><strong>Widows and single mothers receiving food</strong><p>For those with no way to earn a living and no family to help.</p></article>
       </div>
       <% } else { %>
       <p>No verified results have been added yet.</p>
       <% } %>
-    </div>
-    <div class="focus-photo photo-accent accent-right">
-      <img src="<%= area.image %>" alt="<%= area.alt %>">
     </div>
   </section>
   <% }); %>
