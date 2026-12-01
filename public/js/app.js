@@ -127,6 +127,7 @@ const inquiries = read('inquiries', []);
 const tasks = read('tasks', []);
 
 const inquiryForm = document.querySelector('#inquiry-form');
+
 if (inquiryForm) {
   const countryCodes = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
   const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
@@ -165,34 +166,80 @@ if (inquiryForm) {
   };
   inquiryForm.addEventListener('change', updateInquiryFields);
   updateInquiryFields();
-  inquiryForm.addEventListener('submit', event => {
+    inquiryForm.addEventListener('submit', async event => {
     event.preventDefault();
+
     const data = new FormData(inquiryForm);
+
     for (const name of ['name', 'organization', 'university', 'message']) {
       const input = inquiryForm.elements.namedItem(name);
+
       if (input.required && !input.value.trim()) {
         alert(`Enter ${name === 'organization' ? 'an organization and role' : name === 'university' ? 'a university and program' : `a ${name}`}.`);
         input.focus();
         return;
       }
     }
+
     const pillarsSelected = data.getAll('pillars');
     const supportSelected = data.getAll('support');
+
     if (!pillarsSelected.length || !supportSelected.length) {
       alert('Select at least one pillar and one type of support.');
       return;
     }
+
     const inquiry = Object.fromEntries(data);
     inquiry.pillars = pillarsSelected;
     inquiry.support = supportSelected;
-    try { write('inquiries', [...inquiries, inquiry]); }
-    catch { alert('Unable to save the inquiry on this device.'); return; }
-    inquiries.push(inquiry);
-    const sourcePage = inquiryForm.elements.sourcePage.value;
-    inquiryForm.reset();
-    inquiryForm.elements.sourcePage.value = sourcePage;
-    updateInquiryFields();
-    alert('Saved on this device.');
+
+    const button = inquiryForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+
+    try {
+      // Validate the inquiry and apply spam protection on the server.
+      const response = await fetch('/api/inquiries/validate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(inquiry)
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        alert(result.errors?.join('\n') ||
+              result.message ||
+              'Unable to submit inquiry.');
+        return;
+      }
+
+      inquiry.email = result.email;
+
+      // Temporary local storage until PostgreSQL is connected.
+      try {
+        write('inquiries', [...inquiries, inquiry]);
+      } catch {
+        alert('Unable to save the inquiry on this device.');
+        return;
+      }
+
+      inquiries.push(inquiry);
+
+      const sourcePage = inquiryForm.elements.sourcePage.value;
+
+      inquiryForm.reset();
+      inquiryForm.elements.sourcePage.value = sourcePage;
+      updateInquiryFields();
+
+      alert('Inquiry validated and saved on this device.');
+
+    } catch (error) {
+      alert('Unable to connect to the server. Please try again.');
+    } finally {
+      button.disabled = false;
+    }
   });
 }
 
