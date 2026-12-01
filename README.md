@@ -30,8 +30,9 @@ formulas are prefixed with an apostrophe for safety.
 The inquiry form captures its source page and supports multiple pillars and
 support types. Selecting a project shows optional questions about the
 applicant's plan, assistance needed and other details. Project inquiries and
-their answers appear in the project board's applications tab and in inquiry
-records. Admin pages with multiple sections use tabs. Giving ranges are shown without a currency until
+their answers appear in collapsible cards on the project board's applications
+tab and in inquiry records. General inquiries retain the message field. Admin
+pages with multiple sections use tabs. Giving ranges are shown without a currency until
 one is specified. New field records require GPS permission and at least one
 metric, use the local project list or a separately maintained local business
 list, and are attributed to the shared demo field worker. Photos and stories

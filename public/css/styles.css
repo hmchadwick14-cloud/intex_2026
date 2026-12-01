@@ -103,6 +103,8 @@ input,select,textarea { display:block; width:100%; padding:12px; margin:5px 0 18
 .admin-links a:hover { border-color:var(--ocean); }
 .list-card { margin-bottom:16px; }
 .list-card h3 { margin-top:0; }
+.application-card summary { cursor:pointer; }
+.application-contact { display:block; margin-top:6px; overflow-wrap:anywhere; }
 .inquiry-results { align-items:center; justify-content:space-between; margin-bottom:16px; }
 .inquiry-filters { display:flex; flex-wrap:wrap; gap:8px; }
 .inquiry-filters details { position:relative; }

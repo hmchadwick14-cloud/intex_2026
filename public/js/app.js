@@ -163,6 +163,9 @@ if (inquiryForm) {
     const isProject = inquiryProject.value && inquiryProject.value !== 'General inquiry';
     application.hidden = !isProject;
     application.disabled = !isProject;
+    inquiryForm.querySelector('[data-general-message]').hidden = Boolean(isProject);
+    inquiryForm.elements.message.required = !isProject;
+    inquiryForm.elements.message.disabled = Boolean(isProject);
   };
   inquiryForm.addEventListener('change', updateInquiryFields);
   updateInquiryFields();
@@ -344,10 +347,13 @@ const applications = document.querySelector('[data-applications]');
 if (applications) {
   const projectInquiries = inquiries.filter(inquiry => inquiry.project && inquiry.project !== 'General inquiry');
   applications.innerHTML = projectInquiries.map(inquiry => `
-    <article class="card list-card"><h3>${escapeHtml(inquiry.project)}</h3>
-      <p>${escapeHtml(inquiry.name)} · ${escapeHtml(inquiry.type)} · ${escapeHtml(inquiry.email)}</p>
-      ${inquiryDetailsHtml(inquiry, ['project', 'name', 'type', 'email'])}
-    </article>`).join('') || '<p>No project applications on this device.</p>';
+    <details class="card list-card application-card">
+      <summary>
+        <strong>${escapeHtml(inquiry.name)} · ${escapeHtml(inquiry.project)}</strong>
+        <span class="application-contact">Email: ${escapeHtml(inquiry.email || 'Not provided')} · Phone: ${escapeHtml(inquiry.phone || 'Not provided')}</span>
+      </summary>
+      ${inquiryDetailsHtml(inquiry, ['project', 'name', 'email', 'phone'])}
+    </details>`).join('') || '<p>No project applications on this device.</p>';
 }
 
 const reviewRecords = document.querySelector('[data-review-records]');
