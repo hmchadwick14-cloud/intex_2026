@@ -3,7 +3,8 @@ const inquiryColumns = [
   ['Representing an organization', 'representingOrganization'], ['Organization and role', 'organization'],
   ['Country', 'country'], ['State', 'state'], ['Pillars of interest', 'pillars'],
   ['Type of support', 'support'], ['Giving range', 'givingRange'], ['University and program', 'university'],
-  ['Project', 'project'], ['Message', 'message'], ['Newsletter opt-in', 'newsletter'],
+  ['Project', 'project'], ['Project completion plan', 'projectPlan'], ['Assistance needed', 'projectAssistance'],
+  ['Other project details', 'projectDetails'], ['Message', 'message'], ['Newsletter opt-in', 'newsletter'],
   ['Contact consent', 'contactConsent'], ['Source page', 'sourcePage'], ['Funding plan (legacy)', 'funding']
 ];
 

@@ -61,6 +61,9 @@ input,select,textarea { display:block; width:100%; padding:12px; margin:5px 0 18
 .scroll-container { overflow:auto; }
 .admin-nav { display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; margin:24px 0; padding:16px 0; border-top:1px solid #d7cfbf; border-bottom:1px solid #d7cfbf; }
 .admin-nav a[aria-current="page"],.text-link { font-weight:bold; text-decoration:underline; }
+.admin-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:24px 0; border-bottom:1px solid #d7cfbf; }
+.admin-tabs button { background:transparent; color:var(--green); border-radius:10px 10px 0 0; border-bottom:3px solid transparent; padding:10px 16px; }
+.admin-tabs button[aria-selected="true"] { border-color:var(--green); background:#e7eadb; font-weight:bold; }
 .admin-links a:hover { border-color:#245333; }
 .list-card { margin-bottom:16px; }
 .list-card h3 { margin-top:0; }
