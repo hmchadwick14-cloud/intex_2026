@@ -141,7 +141,7 @@ if (typeof document !== 'undefined') (() => {
     let input;
     const currentValue = dirtyValues.has(field.id) ? dirtyValues.get(field.id) : field.type === 'image'
       ? { value: field.element.hasAttribute('data-edit-background') ? field.element.dataset.editBackground : field.element.getAttribute('src'), alt: field.element.alt }
-      : field.type === 'url' ? field.element.getAttribute('href') : field.element.textContent.replace(/\s+/g, ' ').trim();
+      : field.type === 'url' ? field.element.getAttribute('href') : valueOf(field.element, 'text');
     const label = field.type === 'image' ? 'Picture address' : field.type === 'url' ? 'Link goes to' : 'Text';
     if (field.type === 'image') {
       input = document.createElement('input'); input.type = 'url'; input.value = currentValue.value;
