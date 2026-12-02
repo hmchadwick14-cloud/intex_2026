@@ -101,7 +101,7 @@ app.use(session(sessionOptions));
     const password = typeof req.body.password === 'string' && req.body.password.length <= 128 ? req.body.password : '';
     const next = safeNext(req.body.next);
     const account = await db('user_account as u').leftJoin('staff_user as s', 'u.accountid', 's.userid')
-      .select('u.accountid', 'u.passwordhash', 'u.accountisactive', 's.staffrole', 's.mfa_enabled')
+      .select('u.accountid', 'u.passwordhash', 'u.accountisactive', 's.staffrole')
       .whereRaw('lower(u.useremail) = ?', [email]).first();
     const valid = await verifyPassword(password, account && account.passwordhash);
     if (!account || !valid || !account.accountisactive) {
@@ -180,7 +180,8 @@ for (const page of ['work', 'impact']) {
   });
   app.use((req, res) => res.status(404).render('404'));
   app.use((err, req, res, next) => {
-    console.error('Request failed:', err.code || err.name);
+    console.error('Request failed:', err.message || err.code || err.name);
+    console.error('Full error:', err);
     if (res.headersSent) return next(err);
     if (req.originalUrl.startsWith('/api/')) return res.status(500).json({ success: false, message: 'Server error. Please try again later.' });
     res.status(500).send('Server error. Please try again later.');
