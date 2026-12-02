@@ -19,7 +19,7 @@ const projectError = universityProjects => {
 
 if (typeof document !== 'undefined') (() => {
   const pages = [['/', 'Home'], ['/about', 'About'], ['/work', 'Our Work'], ['/impact', 'Impact'],
-    ['/projects', 'Project Board'], ['/inquiry', 'Get Involved'], ['/login', 'Demo Login']];
+    ['/projects', 'University Projects'], ['/inquiry', 'Get Involved'], ['/login', 'Demo Login']];
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   const isPublicPage = pages.some(([route]) => route === path);
   const main = document.querySelector('main');

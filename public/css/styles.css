@@ -359,6 +359,10 @@ button:focus-visible,a:focus-visible { outline:3px solid var(--navy); outline-of
 .status-tag.status-published { background:#e4f1e4; color:#2d5f2d; }
 .status-tag.status-draft { background:#f8ecd0; color:#6b4e12; }
 .status-tag.status-archived { background:#e6e6e6; color:#444; }
+.status-tag.status-pending { background:#f8ecd0; color:#6b4e12; }
+.status-tag.status-approved { background:#e4f1e4; color:#2d5f2d; }
+.status-tag.status-declined { background:#f6e0e0; color:#8a2a2a; }
+.application-decisions { display:flex; flex-wrap:wrap; gap:8px; }
 @media (max-width:700px) { .project-form-row { grid-template-columns:1fr; } }
 .project-status-hint { margin:-12px 0 16px; }
 .project-delete { margin-top:16px; padding-top:12px; border-top:1px solid #ebe5d8; }
@@ -408,4 +412,5 @@ button:focus-visible,a:focus-visible { outline:3px solid var(--navy); outline-of
 .inquiry-project-questions legend { padding:0 6px; font-weight:bold; color:var(--navy); }
 @media (max-width:600px) { .inquiry-project-section { margin-left:0; margin-right:0; padding:18px 16px 4px; } }
 .form-card > .inquiry-project-section:first-child { margin-top:0; }
+.inquiry-intro { margin:0 0 20px; }
 .inquiry-team-toggle { margin:0 0 16px; font-weight:bold; color:var(--navy); }

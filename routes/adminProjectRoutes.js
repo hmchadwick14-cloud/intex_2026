@@ -28,7 +28,7 @@ module.exports = db => {
       details: { name: project.name, status: project.status, pillarId: project.pillarId } });
     req.session.projectNotice = {
       tab: 'edit', error: false,
-      text: `Added "${project.name}". ${project.status === 'published' ? 'It now appears on the public Project Board.' : 'It is not shown publicly until you publish it.'}`
+      text: `Added "${project.name}". ${project.status === 'published' ? 'It now appears on the public University Projects page.' : 'It is not shown publicly until you publish it.'}`
     };
     res.redirect('/admin/board#edit-projects');
   });
