@@ -42,8 +42,8 @@
       <a class="<%= adminSection === 'inquiries' ? 'active' : '' %>" href="/admin/inquiries">Inquiry search</a>
       <a class="<%= adminSection === 'messages' ? 'active' : '' %>" href="/admin/messages">Messages<% if (awaiting) { %> <span class="message-new" title="Partners waiting for a reply"><%= awaiting %></span><% } %></a>
       <a class="<%= adminSection === 'records' ? 'active' : '' %>" href="/admin/records">Records</a>
-      <a class="<%= adminSection === 'site-content' ? 'active' : '' %>" href="/admin/site-content">Site Content</a>
       <a class="<%= adminSection === 'audit' ? 'active' : '' %>" href="/admin/audit">Audit log</a>
+      <a class="<%= adminSection === 'site-content' ? 'active' : '' %>" href="/admin/site-content">Site Content</a>
       <a href="/?edit=1">Edit public site</a>
     </nav>
   <% } %>

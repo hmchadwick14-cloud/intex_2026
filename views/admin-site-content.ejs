@@ -21,8 +21,25 @@
               <span class="status-tag"><%= draft.content_type %></span>
             </div>
             <p class="preserve-lines"><%= (draft.content_type === 'image' ? draft.draft_value + (draft.draft_alt_text ? ` — ${draft.draft_alt_text}` : '') : draft.draft_value).slice(0, 400) %><%= draft.draft_value.length > 400 ? '…' : '' %></p>
+            <details class="admin-card-details">
+              <summary>Original value</summary>
+              <% if (draft.published_value) { %>
+                <p class="preserve-lines"><%= draft.published_value %></p>
+                <% if (draft.content_type === 'image') { %><p>Image alt text: <%= draft.image_alt_text || '(no alt text)' %></p><% } %>
+              <% } else { %>
+                <p class="muted">No previously published database value; the page’s original template content remains in place.</p>
+              <% } %>
+            </details>
             <p class="muted">Last changed by <%= draft.admin_name || 'Unknown admin' %> · <time datetime="<%= draft.updated_at.toISOString() %>"><%= draft.updated_at.toISOString().slice(0, 16).replace('T', ' ') %> UTC</time></p>
-            <a class="button-small" href="<%= draft.editorPath %>?edit=1">Open in editor</a>
+            <div class="admin-card-actions">
+              <a class="button button-small" href="<%= draft.editorPath %>?edit=1">Open in editor</a>
+              <form method="post" action="/admin/site-content/discard-draft" data-confirm="Discard this draft? Its published content will stay unchanged.">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="page" value="<%= draft.page_slug %>">
+                <input type="hidden" name="key" value="<%= draft.content_key %>">
+                <button type="submit" class="button-small button-danger">Discard draft</button>
+              </form>
+            </div>
           </article>
         <% }) %>
       </section>

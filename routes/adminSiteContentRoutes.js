@@ -32,7 +32,7 @@ module.exports = db => {
       .leftJoin('staff_user as s', 's.userid', 'c.updated_by_user_id')
       .leftJoin('user_account as u', 'u.accountid', 's.userid')
       .whereNotNull('c.draft_value')
-      .select('c.page_slug', 'c.content_key', 'c.content_type', 'c.draft_value', 'c.draft_alt_text', 'c.updated_at',
+      .select('c.page_slug', 'c.content_key', 'c.content_type', 'c.draft_value', 'c.draft_alt_text', 'c.published_value', 'c.image_alt_text', 'c.updated_at',
         db.raw("NULLIF(trim(concat_ws(' ', u.userfirstname, u.userlastname)), '') as admin_name"))
       .orderBy('c.page_slug').orderBy('c.content_key') : [];
     const groups = [];
@@ -66,6 +66,14 @@ module.exports = db => {
       req.session.siteContentNotice = { error: false, text: 'The selected published content was restored. Any pending drafts remain unpublished.' };
     }
     res.redirect(`/admin/site-content?view=history&version=${encodeURIComponent(req.params.versionId)}`);
+  });
+
+  router.post('/discard-draft', async (req, res) => {
+    const discarded = await content.discardDraftItem(db, req.user.id, req.body?.page, req.body?.key);
+    req.session.siteContentNotice = discarded
+      ? { error: false, text: 'The selected draft was discarded. Its published content was not changed.' }
+      : { error: true, text: 'That saved draft could not be found.' };
+    res.redirect('/admin/site-content');
   });
 
   return router;

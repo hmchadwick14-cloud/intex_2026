@@ -319,6 +319,26 @@ async function discardDrafts(db, userId, page) {
   });
 }
 
+async function discardDraftItem(db, userId, page, key) {
+  if (!validPage(page) || typeof key !== 'string' || !keyPattern.test(key) || key.length > 150) return false;
+  return db.transaction(async trx => {
+    await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [`site-content:${page}:${key}`]);
+    const draft = await trx('site_page_content').where({ page_slug: page, content_key: key }).whereNotNull('draft_value').forUpdate().first('content_id');
+    if (!draft) return false;
+    await trx('site_page_content').where({ content_id: draft.content_id }).update({
+      draft_value: null, draft_alt_text: null, updated_by_user_id: userId, updated_at: trx.fn.now()
+    });
+    await trx('audit_log').insert({
+      actor_user_id: userId,
+      action_name: 'site_content_draft_discarded',
+      table_name: 'site_page_content',
+      record_key: page,
+      details: { items: [{ page, key }] }
+    });
+    return true;
+  });
+}
+
 function hmac(key, value, encoding) { return crypto.createHmac('sha256', key).update(value).digest(encoding); }
 
 async function storeImage(dataUrl) {
@@ -368,4 +388,4 @@ async function storeImage(dataUrl) {
   return publicUrl;
 }
 
-module.exports = { pageSlugs, validPage, readPublished, renderPublishedHtml, listDrafts, readPublishedRows, ensureBaselineSnapshot, listVersions, getVersion, restoreVersion, saveDrafts, publishDrafts, discardDrafts, storeImage };
+module.exports = { pageSlugs, validPage, readPublished, renderPublishedHtml, listDrafts, readPublishedRows, ensureBaselineSnapshot, listVersions, getVersion, restoreVersion, saveDrafts, publishDrafts, discardDrafts, discardDraftItem, storeImage };
