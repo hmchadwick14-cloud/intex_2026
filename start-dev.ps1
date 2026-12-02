@@ -3,20 +3,12 @@
 # asks for the database password if it isn't set, and starts the dev server.
 # Run it from the project folder:  .\start-dev.ps1
 
-# Set PostgreSQL connection variables (keeps any values already set in this terminal)
-if (-not $env:PGHOST) { $env:PGHOST = "localhost" }
-if (-not $env:PGPORT) { $env:PGPORT = "5432" }
-if (-not $env:PGUSER) { $env:PGUSER = "postgres" }
-if (-not $env:PGDATABASE) { $env:PGDATABASE = "srca_test" }
-$appPort = if ($env:PORT) { [int]$env:PORT } else { 8080 }
-
-# Ask for the database password once per terminal (it is not saved anywhere)
-$passFile = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
-if (-not $env:PGPASSWORD -and -not (Test-Path $passFile)) {
-  $secure = Read-Host "Postgres password for $env:PGUSER" -AsSecureString
-  $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
-    [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
-}
+# Set PostgreSQL connection variables
+if ([string]::IsNullOrWhiteSpace($env:PGHOST) -or $env:PGHOST -in @('True', 'False')) { $env:PGHOST = 'localhost' }
+if ([string]::IsNullOrWhiteSpace($env:PGPORT) -or $env:PGPORT -notmatch '^\d+$' -or [int]$env:PGPORT -lt 1 -or [int]$env:PGPORT -gt 65535) { $env:PGPORT = '5432' }
+if ([string]::IsNullOrWhiteSpace($env:PGUSER) -or $env:PGUSER -in @('True', 'False')) { $env:PGUSER = 'postgres' }
+if ([string]::IsNullOrWhiteSpace($env:PGDATABASE) -or $env:PGDATABASE -in @('True', 'False')) { $env:PGDATABASE = 'srca_test' }
+$env:PGPASSFILE = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
 
 # Generate SESSION_SECRET if not already set
 if (-not $env:SESSION_SECRET -or $env:SESSION_SECRET.Length -lt 32) {

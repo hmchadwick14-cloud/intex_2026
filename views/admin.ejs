@@ -1,8 +1,8 @@
-<%- include('partials/header', { page: 'admin', adminSection: section, title: 'Admin Workspace | SR&CA' }) %>
+<%- include('partials/header', { page: 'admin', adminSection: section, title: 'Admin Workspace | SR&C' }) %>
 
 <section class="content-section staff-section">
   <span class="eyebrow">Staff workspace</span>
-  <h1><%= { board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
+  <h1><%= { board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management', audit: 'Audit log' }[section] %></h1>
 
   <% if (section === 'board') { %>
     <% const notice = board.notice; const noticeHtml = tab => notice && notice.tab === tab && !(notice.projectId && notice.error); %>
@@ -63,6 +63,16 @@
   <% } else if (section === 'review') { %>
     <h2>Submitted field records</h2>
     <div data-review-records></div>
+  <% } else if (section === 'audit') { %>
+    <p class="muted">Recent admin changes, with the account that made each change and the time it occurred.</p>
+    <label>Search audit entries<input type="search" data-audit-filter placeholder="Filter by admin, action, table, or record"></label>
+    <p data-audit-count role="status"></p>
+    <div data-audit-list aria-live="polite">Loading audit entries…</div>
+    <div class="actions audit-pagination">
+      <button type="button" data-audit-prev disabled>Previous</button>
+      <span data-audit-page></span>
+      <button type="button" data-audit-next disabled>Next</button>
+    </div>
   <% } else if (section === 'inquiries' || section === 'records') { %>
     <% if (section === 'records') { %>
     <div class="admin-tabs" role="tablist" aria-label="Record collections" data-admin-tabs>
@@ -111,4 +121,5 @@
 
 <% if (['records', 'inquiries', 'board', 'businesses'].includes(section)) { %><script src="/js/inquiry-tools.js"></script><% } %>
 <% if (['records', 'inquiries', 'businesses'].includes(section)) { %><script src="/js/records.js" defer></script><% } %>
+<% if (section === 'audit') { %><script src="/js/audit-log.js" defer></script><% } %>
 <%- include('partials/footer') %>

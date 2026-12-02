@@ -187,7 +187,7 @@ for (const page of ['work', 'impact']) {
   app.use('/admin/projects', requireAdmin, createAdminProjectRoutes(db));
   app.get('/admin/:section', requireAdmin, async (req, res, next) => {
     const section = req.params.section;
-    if (!['board', 'review', 'records', 'inquiries', 'businesses'].includes(section)) return next();
+    if (!['board', 'review', 'records', 'inquiries', 'businesses', 'audit'].includes(section)) return next();
     let board = null;
     if (section === 'board') {
       const [universityProjects, pillars] = await Promise.all([

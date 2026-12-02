@@ -1,6 +1,4 @@
-<% // A link that names a project (Submit Ideas) opens the university team application.
-   const isTeam = locals.mode ? locals.mode === 'team' : Boolean(locals.projectSelection); %>
-<%- include('partials/header', { page: isTeam ? 'projects' : 'inquiry', title: isTeam ? 'Apply as a University Team | SR&CA' : 'Get Involved | SR&CA' }) %>
+<%- include('partials/header', { page: 'inquiry', title: 'Get Involved | SR&C' }) %>
 
 <section class="content-section narrow-section">
   <h1><%= isTeam ? 'Apply as a university team.' : "Let's work together." %></h1>
