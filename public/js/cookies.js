@@ -1,6 +1,6 @@
 // IS 403 REQUIREMENT: COOKIES
-// Cookie notice. The site's only cookie, cookie_notice, remembers for 180 days
-// that a visitor closed the notice.
+// The cookie_notice cookie remembers for 180 days that a visitor closed the
+// notice. The server also uses connect.sid for sessions.
 // If you add a cookie, list it in views/partials/cookie-banner.ejs. Ask before
 // saving any cookie the site does not need. This cookie can be changed in the
 // browser, so never use one like it for logins or anything private.
