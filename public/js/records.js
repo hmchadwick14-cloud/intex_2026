@@ -1,11 +1,5 @@
 const collections = {
-  inquiries,
   users: read('users', []),
-  fieldProjects,
-  universityProjects,
-  applications: applicationsData,
-  tasks,
-  records,
   businesses: read('businesses', [])
 };
 
@@ -21,7 +15,6 @@ const adminAction = async (url, method) => {
 const recordTitle = (key, item) => {
   if (typeof item === 'string') return item;
   if (key === 'users') return `${item.email} — ${item.role}`;
-  if (key === 'records') return `${fieldProjects.find(project => project.id === item.fieldProjectId)?.name || item.business || 'Field record'} Â· ${item.status || 'Pending'}`;
   return item.name || 'Record';
 };
 
@@ -41,28 +34,32 @@ async function renderCollections() {
   document.querySelectorAll('[data-collection-export]').forEach(button => {
     const key = button.dataset.collectionExport;
     button.disabled = collections[key].length === 0;
-    button.addEventListener('click', () => downloadCsv(recordsToCsv(collections[key]), `${key === 'tasks' ? 'field-reports' : key}.csv`));
+    button.addEventListener('click', () => downloadCsv(recordsToCsv(collections[key]), `${key}.csv`));
   });
   document.querySelectorAll('[data-collection]').forEach(container => {
     const key = container.dataset.collection;
     if (key === 'users' && usersLoadFailed) return;
     if (key === 'users' && !collections.users.length) { container.innerHTML = '<p>No user accounts found in the database.</p>'; return; }
-    container.innerHTML = collections[key].map((item, index) => `
-    <article class="card list-card">
-      <h3>${escapeHtml(recordTitle(key, item))}</h3>
-      ${typeof item === 'string' ? '' : Object.entries(item).map(([field, value]) => {
+    container.innerHTML = collections[key].map((item, index) => {
+      const fieldsHtml = typeof item === 'string' ? '' : Object.entries(item).map(([field, value]) => {
         const user = key === 'businesses' && field === 'attachedUserEmail' && collections.users.find(entry => entry.email === value);
         const text = user ? demoUserLabel(user) : typeof value === 'object' ? JSON.stringify(value) : String(value);
         const label = field === 'attachedUserEmail' ? 'Attached user' : recordLabel(field);
         return `<p class="preserve-lines"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(text)}</p>`;
-      }).join('')}
+      }).join('');
+      return `
+    <article class="card list-card">
+      <h3>${escapeHtml(recordTitle(key, item))}</h3>
+      ${key === 'users' ? `<details class="admin-card-details"><summary>Show details</summary>${fieldsHtml}</details>` : fieldsHtml}
       <div class="actions">
         ${key === 'users' ? `${item.role !== 'admin' ? `<button type="button" class="button-small" data-record-promote="users" data-record-index="${index}">Promote to admin</button>` : '<span class="status-tag">Admin</span>'}
-        ${Number(item.id) !== Number(currentUserId) ? `<button type="button" class="button-small button-danger" data-record-delete="users" data-record-index="${index}">Delete account</button>` : '<span class="muted">Current account</span>'}` : `<button type="button" class="button-small" data-record-edit="${key}" data-record-index="${index}">Edit</button>
+        ${Number(item.id) !== Number(currentUserId) ? `<button type="button" class="button-small button-danger" data-record-delete="users" data-record-index="${index}">Delete account</button>` : '<span class="muted">Current account</span>'}` :
+        `<button type="button" class="button-small" data-record-edit="${key}" data-record-index="${index}">Edit</button>
         <button type="button" class="button-small button-light" data-record-delete="${key}" data-record-index="${index}">Delete</button>`}
       </div>
       <div data-record-editor></div>
-    </article>`).join('') || '<p>No records on this device.</p>';
+    </article>`;
+    }).join('') || '<p>No records on this device.</p>';
   });
 }
 renderCollections();
@@ -202,7 +199,7 @@ document.addEventListener('click', async event => {
     if (key === 'inquiries' && !/^[^\s@]+@[^\s@]+$/.test(String(updated.email || '').trim())) {
       alert('Enter a valid inquiry email address.'); return;
     }
-    if (['inquiries', 'applications', 'records'].includes(key) && updated.status && !['Pending', 'Approved', 'Rejected'].includes(updated.status)) {
+    if (['inquiries', 'records'].includes(key) && updated.status && !['Pending', 'Approved', 'Rejected'].includes(updated.status)) {
       alert('Status must be Pending, Approved, or Rejected.'); return;
     }
     if (key === 'inquiries' && ['pillars', 'support'].some(field => updated[field] && (!Array.isArray(updated[field]) || updated[field].some(value => typeof value !== 'string')))) {

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { filterInquiries, inquiriesToCsv, inquiryEmailLink, inquiriesForEmail, inquiryResponseState, recordsToCsv, approvedProjectApplications, projectRecipients } = require('../public/js/inquiry-tools');
+const { filterInquiries, inquiriesToCsv, applicationsToCsv, inquiriesForEmail, inquiryResponseState, recordsToCsv, approvedProjectApplications, projectRecipients } = require('../public/js/inquiry-tools');
 
 const inquiries = [
   { name: 'Alice', email: 'alice@example.test', type: 'Donor', project: 'Water', message: 'Help schools', funding: 'Local' },
@@ -31,15 +31,6 @@ test('CSV escapes special characters and neutralizes spreadsheet formulas', () =
   assert.match(inquiriesToCsv([{ name: '\t@formula' }]), /"'\t@formula"/);
   assert.match(inquiriesToCsv([{ pillars: ['Education', 'Job Creation'], support: ['Funding', 'Mentoring'] }]), /"Education; Job Creation","Funding; Mentoring"/);
   assert.match(inquiriesToCsv([{}]), /"No","No"/);
-});
-
-test('response links encode the recipient and inquiry response subject', () => {
-  assert.equal(inquiryEmailLink('jane+tag@example.test'),
-    'mailto:jane%2Btag@example.test?subject=SRC%26A%20Inquiry%20Response');
-});
-
-test('email drafts include the response', () => {
-  assert.match(inquiryEmailLink('alice@example.test', 'Approved & ready'), /&body=Approved%20%26%20ready$/);
 });
 
 test('project application details are searchable and included in CSV exports', () => {
@@ -92,4 +83,15 @@ test('database inquiry search and export omit legacy-only tracking fields', () =
   assert.deepEqual(filterInquiries(entries, 'new', '', {}, columns), []);
   assert.deepEqual(filterInquiries(entries, 'contacted', '', {}, columns), entries);
   assert.equal(inquiriesToCsv(entries, columns), '"Name","Status"\r\n"Example","Contacted"');
+});
+
+test('university application CSV export lists the project, applicant and plan', () => {
+  const csv = applicationsToCsv([{ project: 'Water study', name: 'Ana Lee', email: 'ana@example.test', status: 'Approved',
+    support: ['funding', 'mentoring'], projectPlan: '=HYPERLINK("x")', contactConsent: true }]);
+  const [header, row] = csv.split('\r\n');
+  assert.match(header, /^"University project","Name","Email"/);
+  assert.match(row, /^"Water study","Ana Lee","ana@example.test"/);
+  assert.match(row, /"funding; mentoring"/);
+  assert.match(row, /"'=HYPERLINK\(""x""\)"/);
+  assert.match(row, /"Yes"/);
 });

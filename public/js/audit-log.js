@@ -5,6 +5,7 @@
   const pageLabel = document.querySelector('[data-audit-page]');
   const previous = document.querySelector('[data-audit-prev]');
   const next = document.querySelector('[data-audit-next]');
+  const exportLink = document.querySelector('[data-audit-export]');
   if (!list || !search || !count || !pageLabel || !previous || !next) return;
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -27,6 +28,8 @@
     list.textContent = 'Loading audit entries…';
     const params = new URLSearchParams({ page: String(page) });
     if (search.value.trim()) params.set('q', search.value.trim());
+    // The export includes every entry matching the current search, not just this page.
+    if (exportLink) exportLink.href = `/api/admin/audit-log.csv${search.value.trim() ? `?${new URLSearchParams({ q: search.value.trim() })}` : ''}`;
     try {
       const response = await fetch(`/api/admin/audit-log?${params}`);
       const data = await response.json();

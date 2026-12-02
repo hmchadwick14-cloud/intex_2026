@@ -193,7 +193,7 @@ test('database-backed accounts, submissions, and authorization', { skip: process
     assert.doesNotMatch(other.body, new RegExp(`Private plan ${suffix}`));
 
     for (const path of ['/admin', '/admin/tasks', '/admin/board', '/admin/review', '/admin/records', '/admin/inquiries', '/admin/businesses',
-      '/api/admin/inquiries', '/api/admin/applications']) {
+      '/api/admin/inquiries', '/api/admin/applications', '/api/admin/audit-log.csv']) {
       assert.equal((await a.get(path)).response.status, 403, `Regular user must be denied ${path}`);
     }
     await db('staff_user').insert({ userid: accountIds[1], staffrole: 'admin' });
@@ -203,6 +203,10 @@ test('database-backed accounts, submissions, and authorization', { skip: process
     assert.equal((await b.get('/admin/board')).response.status, 200);
     assert.equal((await b.get('/admin/inquiries')).response.status, 200);
     assert.equal((await b.get('/admin/businesses')).response.status, 200);
+    const auditCsv = await b.get('/api/admin/audit-log.csv');
+    assert.equal(auditCsv.response.status, 200);
+    assert.match(auditCsv.response.headers.get('content-type'), /^text\/csv/);
+    assert.match(auditCsv.body, /^﻿?"Time \(UTC\)","Admin","Action","Table","Record ID","Details"/);
     const inquiryResult = await b.get('/api/admin/inquiries');
     const applicationResult = await b.get('/api/admin/applications');
     assert.equal(inquiryResult.response.status, 200);
@@ -219,11 +223,6 @@ test('database-backed accounts, submissions, and authorization', { skip: process
     assert.equal(adminApplication.givingRange, '10,000+');
     assert.deepEqual(adminApplication.support, ['funding']);
     assert.equal(adminApplication.project, `Test published ${suffix}`);
-    const progress = await b.get('/api/admin/university-project-progress');
-    assert.equal(progress.response.status, 200);
-    const progressProject = JSON.parse(progress.body).projects.find(item => item.universityProjectId === projectIds[0]);
-    assert.equal(progressProject.applicationCount, 1);
-    assert.equal(JSON.parse(progress.body).projects.some(item => item.universityProjectId === projectIds[2]), false);
     await assert.rejects(db('project_application').where('applicationid', adminApplication.id)
       .update({ university_project_id: projectIds[2] }), { code: '23503' });
     await assert.rejects(db('task').insert({

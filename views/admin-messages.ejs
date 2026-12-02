@@ -6,7 +6,7 @@
   <% if (requestedMissing) { %><p class="notice" role="status">That submission could not be found.</p><% } %>
   <% if (notice && (!selected || notice.thread !== selected.key)) { %><p class="notice" role="status"><%= notice.text %></p><% } %>
   <% if (!selected) { %>
-    <p>No conversations yet. Open an inquiry in <a href="/admin/inquiries">Inquiry search</a> or an application on the <a href="/admin/board#applications">Project board</a> and choose <strong>Message</strong> to start one.</p>
+    <p>No conversations yet. Open an inquiry in <a href="/admin/inquiries">Inquiries</a> or an application on the <a href="/admin/board#applications">University projects</a> page and choose <strong>Message</strong> to start one.</p>
   <% } else { %>
   <div class="messages-layout">
     <nav class="thread-list" aria-label="Conversations">
@@ -18,7 +18,7 @@
           <li>
             <a href="/admin/messages?thread=<%= thread.key %>" <%- selected && selected.key === thread.key ? 'aria-current="page"' : '' %>>
               <strong><%= thread.partnerName %></strong>
-              <span class="muted"><%= thread.title %> · <%= thread.messageCount %> <%= thread.messageCount === 1 ? 'message' : 'messages' %></span>
+              <span class="muted"><%= thread.title %></span>
               <span class="thread-preview"><%= thread.preview %></span>
               <% if (thread.awaitingReply) { %><span class="message-new">Waiting for reply</span><% } %>
             </a>
