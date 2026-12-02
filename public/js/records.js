@@ -10,6 +10,14 @@ const collections = {
 };
 
 const recordLabel = key => key.replace(/([A-Z])/g, ' $1').replace(/^./, char => char.toUpperCase());
+const currentUserId = document.body.dataset.currentUserId;
+const adminAction = async (url, method) => {
+  const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const response = await fetch(url, { method, headers: { 'X-CSRF-Token': token } });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || result.message || `Request failed (${response.status}).`);
+  return result;
+};
 const recordTitle = (key, item) => {
   if (typeof item === 'string') return item;
   if (key === 'users') return `${item.email} Â· ${item.role}`;
@@ -17,15 +25,29 @@ const recordTitle = (key, item) => {
   return item.name || 'Record';
 };
 
-document.querySelectorAll('[data-collection-export]').forEach(button => {
-  const key = button.dataset.collectionExport;
-  button.disabled = collections[key].length === 0;
-  button.addEventListener('click', () => downloadCsv(recordsToCsv(collections[key]), `${key === 'tasks' ? 'field-reports' : key}.csv`));
-});
-
-document.querySelectorAll('[data-collection]').forEach(container => {
-  const key = container.dataset.collection;
-  container.innerHTML = collections[key].map((item, index) => `
+async function renderCollections() {
+  let usersLoadFailed = false;
+  const usersPanel = document.querySelector('[data-collection="users"]');
+  if (usersPanel) {
+    try {
+      const response = await fetch('/api/admin/users');
+      if (!response.ok) throw new Error('Unable to load users');
+      collections.users = (await response.json()).users;
+    } catch {
+      usersLoadFailed = true;
+      usersPanel.innerHTML = '<p role="alert">Could not load users from the database. Check the server connection and refresh.</p>';
+    }
+  }
+  document.querySelectorAll('[data-collection-export]').forEach(button => {
+    const key = button.dataset.collectionExport;
+    button.disabled = collections[key].length === 0;
+    button.addEventListener('click', () => downloadCsv(recordsToCsv(collections[key]), `${key === 'tasks' ? 'field-reports' : key}.csv`));
+  });
+  document.querySelectorAll('[data-collection]').forEach(container => {
+    const key = container.dataset.collection;
+    if (key === 'users' && usersLoadFailed) return;
+    if (key === 'users' && !collections.users.length) { container.innerHTML = '<p>No user accounts found in the database.</p>'; return; }
+    container.innerHTML = collections[key].map((item, index) => `
     <article class="card list-card">
       <h3>${escapeHtml(recordTitle(key, item))}</h3>
       ${typeof item === 'string' ? '' : Object.entries(item).map(([field, value]) => {
@@ -35,15 +57,17 @@ document.querySelectorAll('[data-collection]').forEach(container => {
         return `<p class="preserve-lines"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(text)}</p>`;
       }).join('')}
       <div class="actions">
-        <button type="button" class="button-small" data-record-edit="${key}" data-record-index="${index}">Edit</button>
-        <button type="button" class="button-small button-light" data-record-delete="${key}" data-record-index="${index}">Delete</button>
-        ${key === 'users' && item.role !== 'admin' ? `<button type="button" class="button-small" data-record-promote="${key}" data-record-index="${index}">Promote to admin</button>` : ''}
+        ${key === 'users' ? `${item.role !== 'admin' ? `<button type="button" class="button-small" data-record-promote="users" data-record-index="${index}">Promote to admin</button>` : '<span class="status-tag">Admin</span>'}
+        ${Number(item.id) !== Number(currentUserId) ? `<button type="button" class="button-small button-danger" data-record-delete="users" data-record-index="${index}">Delete account</button>` : '<span class="muted">Current account</span>'}` : `<button type="button" class="button-small" data-record-edit="${key}" data-record-index="${index}">Edit</button>
+        <button type="button" class="button-small button-light" data-record-delete="${key}" data-record-index="${index}">Delete</button>`}
       </div>
       <div data-record-editor></div>
     </article>`).join('') || '<p>No records on this device.</p>';
-});
+  });
+}
+renderCollections();
 
-document.addEventListener('click', event => {
+document.addEventListener('click', async event => {
   const button = event.target.closest('[data-record-edit], [data-record-delete], [data-record-promote]');
   if (!button) return;
   const key = button.dataset.recordEdit || button.dataset.recordDelete || button.dataset.recordPromote;
@@ -51,6 +75,24 @@ document.addEventListener('click', event => {
   const collection = collections[key];
   const item = collection[index];
   if (item === undefined) { alert('This record no longer exists. Reload the page.'); return; }
+  if (key === 'users' && button.dataset.recordPromote) {
+    if (!confirm(`Promote ${item.email} to administrator? They will receive admin access the next time the page loads.`)) return;
+    button.disabled = true;
+    try {
+      await adminAction(`/api/admin/users/${item.id}/promote`, 'POST');
+      window.location.reload();
+    } catch (error) { button.disabled = false; alert(error.message); }
+    return;
+  }
+  if (key === 'users' && button.dataset.recordDelete) {
+    if (!confirm(`Permanently delete the account for ${item.email}? This cannot be undone.`)) return;
+    button.disabled = true;
+    try {
+      await adminAction(`/api/admin/users/${item.id}`, 'DELETE');
+      window.location.reload();
+    } catch (error) { button.disabled = false; alert(error.message); }
+    return;
+  }
   if (button.dataset.recordDelete) {
     if (!confirm('Delete this local record? Related records will not be deleted.')) return;
     const current = key === 'inquiries' ? read('inquiries', []) : collection;

@@ -9,11 +9,11 @@
   <link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body data-role="<%= currentUser && currentUser.isAdmin ? 'admin' : currentUser ? 'user' : '' %>">
+<body data-role="<%= currentUser && currentUser.isAdmin ? 'admin' : currentUser ? 'user' : '' %>" data-current-user-id="<%= currentUser ? currentUser.id : '' %>">
 <header class="site-header">
   <a class="logo" href="/">
     <img src="/images/brand/logo-mark.svg" width="78" height="54" alt="">
-    <span class="logo-text">SR&amp;CA<small>Solomon Rise &amp; Care Association</small></span>
+    <span class="logo-text">SR&amp;C<small>Solomon Rise &amp; Care Association</small></span>
   </a>
   <nav aria-label="Main navigation">
     <div class="nav-main">
@@ -43,6 +43,7 @@
       <a class="<%= adminSection === 'messages' ? 'active' : '' %>" href="/admin/messages">Messages<% if (awaiting) { %> <span class="message-new" title="Partners waiting for a reply"><%= awaiting %></span><% } %></a>
       <a class="<%= adminSection === 'businesses' ? 'active' : '' %>" href="/admin/businesses">Businesses</a>
       <a class="<%= adminSection === 'records' ? 'active' : '' %>" href="/admin/records">Records</a>
+      <a class="<%= adminSection === 'audit' ? 'active' : '' %>" href="/admin/audit">Audit log</a>
       <a href="/?edit=1">Edit public site</a>
     </nav>
   <% } %>

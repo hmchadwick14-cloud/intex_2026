@@ -1,11 +1,11 @@
-<%- include('partials/header', { page: 'login', title: (mode === 'register' ? 'Create an account' : 'Sign in') + ' | SR&CA' }) %>
+<%- include('partials/header', { page: 'login', title: (mode === 'register' ? 'Create an account' : 'Sign in') + ' | SR&C' }) %>
 <% const switchLink = target => '/login?' + (target === 'register' ? 'mode=register&' : '') + 'next=' + encodeURIComponent(next); %>
 <section class="content-section auth-section">
   <div class="card auth-card">
     <% if (mode === 'register') { %>
       <span class="eyebrow">New partner</span>
       <h1>Create an account</h1>
-      <p class="muted">Create an account to send inquiries, apply to projects and message the SR&amp;CA team.</p>
+      <p class="muted">Create an account to send inquiries, apply to projects and message the SR&amp;C team.</p>
     <% } else { %>
       <span class="eyebrow">Welcome back</span>
       <h1>Sign in</h1>

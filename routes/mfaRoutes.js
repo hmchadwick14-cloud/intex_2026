@@ -35,7 +35,7 @@ module.exports = function createMfaRoutes(db, key) {
       pending.encryptedSecret = encryptSecret(generateSecret(), key, account.accountid);
     }
     const secret = account.mfa_enabled ? null : decryptSecret(pending.encryptedSecret, key, account.accountid);
-    const uri = secret && generateURI({ issuer: 'SR&CA', label: account.useremail, secret });
+    const uri = secret && generateURI({ issuer: 'SR&C', label: account.useremail, secret });
     const qrCode = uri && await QRCode.toDataURL(uri);
     return res.status(status).render('mfa', { error, secret, qrCode });
   }

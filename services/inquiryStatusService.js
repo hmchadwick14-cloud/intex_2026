@@ -1,3 +1,5 @@
+const { logAdminChange } = require('./auditService');
+
 async function changeInquiryStatus(db, inquiryId, status, actorId) {
   return db.transaction(async trx => {
     const inquiry = await trx('inquiry').where('inquiryid', inquiryId)
@@ -12,6 +14,8 @@ async function changeInquiryStatus(db, inquiryId, status, actorId) {
       new_status: status,
       changed_by_user_id: actorId
     });
+    await logAdminChange(trx, { actorId, action: 'change_status', table: 'inquiry', recordId: inquiryId,
+      details: { from: inquiry.inquirystatus, to: status } });
     return { status, changed: true };
   });
 }
