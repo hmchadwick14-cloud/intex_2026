@@ -11,3 +11,17 @@
   <article class="card metric-card"><span class="metric"><%= metric.value %></span><%= metric.label %></article>
   <% }); %>
 </div>
+<h2>Impact from approved field reports</h2>
+
+<div class="card-grid metric-grid">
+    <% liveImpactMetrics.forEach(metric => { %>
+        <article class="card metric-card">
+            <span class="metric">
+                <%= metric.peopleServed.toLocaleString() %>
+            </span>
+            <%= metric.pillar %> — People served
+        </article>
+    <% }); %>
+</div>
+
+<p>Based on approved public field reports.</p>

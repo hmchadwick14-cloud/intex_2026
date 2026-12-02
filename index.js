@@ -3,6 +3,7 @@ const session = require('express-session');
 const crypto = require('crypto');
 const path = require('path');
 const db = require('./services/database');
+const { getPublicImpactMetrics } = require('./services/impactService');
 const { emailPattern, hashPassword, verifyPassword, safeNext, requireUser, requireAdmin } = require('./services/auth');
 const { createInquiryRateLimiter } = require('./services/inquiryRateLimiter');
 const createInquiryRoutes = require('./routes/submissionRoutes');
@@ -134,7 +135,14 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET, mfaEncryptionKe
   app.use('/api/admin', requireAdmin, createAdminSubmissionRoutes(db));
   app.get('/', (req, res) => res.render('home'));
   app.get('/home', (req, res) => res.redirect('/'));
-  for (const page of ['about', 'work', 'impact']) app.get(`/${page}`, (req, res) => res.render(page));
+ app.get('/about', (req, res) => res.render('about'));
+
+for (const page of ['work', 'impact']) {
+    app.get(`/${page}`, async (req, res) => {
+        const liveImpactMetrics = await getPublicImpactMetrics(db);
+        res.render(page, { liveImpactMetrics });
+    });
+}
   app.get('/projects', async (req, res) => {
     const projects = await db('project_business as p').join('pillar as pi', 'pi.pillarid', 'p.pillarid')
       .select('p.projectbusinessid', 'p.entityname', 'p.entitydescription', 'pi.pillarname')
