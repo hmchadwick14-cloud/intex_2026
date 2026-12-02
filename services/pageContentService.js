@@ -306,6 +306,35 @@ async function publishDrafts(db, userId, page) {
   });
 }
 
+async function publishDraftItem(db, userId, page, key) {
+  if (!validPage(page) || typeof key !== 'string' || !keyPattern.test(key) || key.length > 150) return false;
+  return db.transaction(async trx => {
+    await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [`site-content:${page}:${key}`]);
+    const draft = await trx('site_page_content').where({ page_slug: page, content_key: key }).whereNotNull('draft_value').forUpdate().first();
+    if (!draft) return false;
+    await ensureBaseline(trx, userId);
+    const now = trx.fn.now();
+    await trx('site_page_content').where({ content_id: draft.content_id }).update({
+      published_value: draft.draft_value,
+      image_alt_text: draft.draft_alt_text,
+      draft_value: null,
+      draft_alt_text: null,
+      updated_by_user_id: userId,
+      updated_at: now,
+      published_at: now
+    });
+    await trx('audit_log').insert({
+      actor_user_id: userId,
+      action_name: 'site_content_published',
+      table_name: 'site_page_content',
+      record_key: page,
+      details: { items: [{ page, key }] }
+    });
+    await insertSnapshot(trx, userId, 'publish', await readPublishedRows(trx));
+    return true;
+  });
+}
+
 async function discardDrafts(db, userId, page) {
   if (!validPage(page) || page === 'shared') return false;
   return db.transaction(async trx => {
@@ -388,4 +417,4 @@ async function storeImage(dataUrl) {
   return publicUrl;
 }
 
-module.exports = { pageSlugs, validPage, readPublished, renderPublishedHtml, listDrafts, readPublishedRows, ensureBaselineSnapshot, listVersions, getVersion, restoreVersion, saveDrafts, publishDrafts, discardDrafts, discardDraftItem, storeImage };
+module.exports = { pageSlugs, validPage, readPublished, renderPublishedHtml, listDrafts, readPublishedRows, ensureBaselineSnapshot, listVersions, getVersion, restoreVersion, saveDrafts, publishDrafts, publishDraftItem, discardDrafts, discardDraftItem, storeImage };

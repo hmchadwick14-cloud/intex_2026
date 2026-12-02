@@ -76,5 +76,13 @@ module.exports = db => {
     res.redirect('/admin/site-content');
   });
 
+  router.post('/publish-draft', async (req, res) => {
+    const published = await content.publishDraftItem(db, req.user.id, req.body?.page, req.body?.key);
+    req.session.siteContentNotice = published
+      ? { error: false, text: 'The selected draft is now published on the public site.' }
+      : { error: true, text: 'That saved draft could not be found.' };
+    res.redirect('/admin/site-content');
+  });
+
   return router;
 };
