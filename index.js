@@ -1,5 +1,7 @@
 const express = require('express');
 const session = require('express-session');
+const PgSessionStore = require('connect-pg-simple')(session);
+const { connectionOptions: sessionDbConnection } = require('./services/database');
 const crypto = require('crypto');
 const path = require('path');
 const db = require('./services/database');
@@ -13,7 +15,7 @@ const { parseEncryptionKey, factorFingerprint, MfaSecretError } = require('./ser
 
 function createApp({ sessionSecret = process.env.SESSION_SECRET, mfaEncryptionKey = process.env.MFA_ENCRYPTION_KEY } = {}) {
   if (!sessionSecret || sessionSecret.length < 32) throw new Error('Set SESSION_SECRET to at least 32 characters.');
-  if (process.env.NODE_ENV === 'production') throw new Error('Production requires a persistent session store; this development setup uses MemoryStore.');
+  
   const mfaKey = parseEncryptionKey(mfaEncryptionKey);
   const app = express();
   app.set('view engine', 'ejs');
@@ -21,12 +23,21 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET, mfaEncryptionKe
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
   app.use(express.json({ limit: '32kb' }));
   app.use(express.static(path.join(__dirname, 'public')));
-  app.use(session({
-    secret: sessionSecret,
-    resave: false,
-    saveUninitialized: false,
-    cookie: { httpOnly: true, sameSite: 'lax', maxAge: 8 * 60 * 60 * 1000 }
-  }));
+ const sessionOptions = {
+  secret: sessionSecret,
+  resave: false,
+  saveUninitialized: false,
+  cookie: { httpOnly: true, sameSite: 'lax', maxAge: 8 * 60 * 60 * 1000 }
+};
+
+if (process.env.NODE_ENV === 'production') {
+  sessionOptions.store = new PgSessionStore({
+    conObject: sessionDbConnection,
+    createTableIfMissing: true
+  });
+}
+
+app.use(session(sessionOptions));
   app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
@@ -206,7 +217,7 @@ for (const page of ['work', 'impact']) {
 }
 
 if (require.main === module) {
-  createApp().listen(process.env.PORT || 3000, '127.0.0.1', () => console.log(`Server listening on http://localhost:${process.env.PORT || 3000}`));
+  createApp().listen(process.env.PORT || 8080, '127.0.0.1', () => console.log(`Server listening on http://localhost:${process.env.PORT || 8080}`));
 }
 
 module.exports = { createApp };

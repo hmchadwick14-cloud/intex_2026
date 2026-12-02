@@ -15,7 +15,7 @@ $env:SESSION_SECRET = [Convert]::ToBase64String($bytes)
 npm start
 ```
 
-Visit `http://localhost:3000`. Set `PGHOST`, `PGPORT`, `PGUSER`, and
+Visit `http://localhost:8080`. Set `PGHOST`, `PGPORT`, `PGUSER`, and
 `PGDATABASE` if your development connection differs. The password file must
 match those values; do not put credentials in the repository. The development
 database must have the existing schema, the
