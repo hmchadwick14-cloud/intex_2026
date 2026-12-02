@@ -128,7 +128,7 @@ document.querySelectorAll('[data-pillar-metrics-output]').forEach(container => {
     const people = records
       .filter(record => record.status === 'Approved' && record.pillar === pillar)
       .reduce((total, record) => total + Number(record.people || 0), 0);
-    return `<article class="card metric-card"><span class="metric">${people}</span>${pillar} Â· people served</article>`;
+    return `<article class="card metric-card"><span class="metric">${people}</span>${pillar} · people served</article>`;
   }).join('');
 */
 });
@@ -360,16 +360,24 @@ if (projectForm) {
     event.preventDefault();
     const form = new FormData(projectForm);
     const project = { id: form.get('id') || crypto.randomUUID(), name: form.get('name').trim(), pillar: form.get('pillar'), desc: form.get('desc').trim() };
-    if (!project.name || !project.desc) { alert('Enter a project name and description.'); return; }
-    const index = universityProjects.findIndex(item => item.id === project.id);
-    if (universityProjects.some((item, i) => item.name.toLowerCase() === project.name.toLowerCase() && i !== index)) {
-      alert('A project with that name already exists.');
-      return;
-    }
-    if (index >= 0) universityProjects[index] = project;
-    else universityProjects.push(project);
-    write('universityProjects', universityProjects);
-    window.location.reload();
+    if (!project.name || !project.desc || !project.pillar) { alert('Enter a project name, description, and pillar.'); return; }
+    
+    fetch('/api/admin/projects', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: project.name,
+        description: project.desc,
+        pillarName: project.pillar
+      })
+    }).then(response => {
+      if (!response.ok) return response.json().then(err => { throw new Error(err.message || 'Failed to publish project'); });
+      return response.json();
+    }).then(() => {
+      window.location.reload();
+    }).catch(err => {
+      alert(err.message || 'Unable to publish project. Please try again.');
+    });
   });
   document.querySelector('[data-cancel-project-edit]').addEventListener('click', () => {
     projectForm.reset();
@@ -402,7 +410,7 @@ if (adminFieldProjects) {
   adminFieldProjects.innerHTML = fieldProjects.map(project => {
     const projectTasks = tasks.filter(task => task.fieldProjectId === project.id);
     const projectRecords = records.filter(record => record.fieldProjectId === project.id);
-    return `<article class="card list-card"><h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.pillar)} Â· ${escapeHtml(project.desc)}</p><p>${projectTasks.length} field report(s) · ${projectRecords.length} field record(s) · ${projectRecords.filter(record => record.status === 'Approved').length} approved</p><button type="button" data-edit-field-project="${escapeHtml(project.id)}">Edit field project</button></article>`;
+    return `<article class="card list-card"><h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.pillar)} · ${escapeHtml(project.desc)}</p><p>${projectTasks.length} field report(s) · ${projectRecords.length} field record(s) · ${projectRecords.filter(record => record.status === 'Approved').length} approved</p><button type="button" data-edit-field-project="${escapeHtml(project.id)}">Edit field project</button></article>`;
   }).join('') || '<p>No field projects yet.</p>';
   adminFieldProjects.addEventListener('click', event => {
     const project = fieldProjects.find(item => item.id === event.target.closest('[data-edit-field-project]')?.dataset.editFieldProject);
@@ -433,7 +441,7 @@ if (adminTasks) {
   adminTasks.innerHTML = tasks.length ? tasks.map((task, index) => `
     <article class="card list-card">
       <h3>${escapeHtml(task.name)}</h3>
-      <p>${escapeHtml(fieldProjects.find(project => project.id === task.fieldProjectId)?.name || 'Unassigned field project')} Â· Due ${escapeHtml(task.due)} Â· ${escapeHtml(task.status || 'Assigned (legacy demo)')}</p>
+      <p>${escapeHtml(fieldProjects.find(project => project.id === task.fieldProjectId)?.name || 'Unassigned field project')} · Due ${escapeHtml(task.due)} · ${escapeHtml(task.status || 'Assigned (legacy demo)')}</p>
       <p class="preserve-lines">${escapeHtml(task.items || 'No items specified.')}</p>
       ${task.status === 'Draft' ? `<button type="button" data-deploy-task="${index}">Mark ready for field app</button>` : ''}
     </article>`).join('') : '<p>No reports yet.</p>';
@@ -448,41 +456,18 @@ if (adminTasks) {
 
 const adminProjects = document.querySelector('[data-admin-projects]');
 if (adminProjects) {
-  adminProjects.innerHTML = universityProjects.map(project => {
-    const projectApplications = applicationsData.filter(application => application.universityProjectId === project.id);
-    return `<article class="card list-card">
-      <h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.pillar)} Â· ${escapeHtml(project.desc)}</p>
-      <p>${projectApplications.length} application(s) · ${projectApplications.filter(application => application.status === 'Approved').length} approved</p>
-      <button type="button" data-edit-project="${escapeHtml(project.id)}">Edit project</button>
-    </article>`;
-  }).join('') || '<p>No university projects yet.</p>';
-  adminProjects.addEventListener('click', event => {
-    const button = event.target.closest('[data-edit-project]');
-    if (!button) return;
-    const project = universityProjects.find(item => item.id === button.dataset.editProject);
-    if (!project) return;
-    projectForm.elements.id.value = project.id;
-    projectForm.elements.name.value = project.name;
-    projectForm.elements.pillar.value = project.pillar;
-    projectForm.elements.desc.value = project.desc;
-    document.querySelector('[data-cancel-project-edit]').hidden = false;
-    activateAdminTab(document.querySelector('#tab-project-editor'));
-    projectForm.scrollIntoView();
-    projectForm.elements.name.focus();
-  });
   fetch('/api/admin/university-project-progress').then(response => {
     if (!response.ok) throw new Error('Unable to load project progress');
     return response.json();
   }).then(({ projects: databaseProjects }) => {
-    const heading = document.createElement('h3');
-    heading.textContent = 'Published database university projects';
-    const cards = databaseProjects.map(project => `<article class="card list-card">
+    adminProjects.innerHTML = databaseProjects.length ? databaseProjects.map(project => `<article class="card list-card">
       <h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.pillar)} · ${escapeHtml(project.description)}</p>
       <p>${project.applicationCount} application(s) · ${project.approvedCount} approved</p>
-    </article>`).join('') || '<p>No published database university projects.</p>';
-    adminProjects.insertAdjacentElement('afterend', heading);
-    heading.insertAdjacentHTML('afterend', cards);
-  }).catch(() => {});
+    </article>`).join('') : '<p>No published university projects yet. Create one using the form above.</p>';
+  }).catch(err => {
+    adminProjects.innerHTML = '<p>Unable to load published projects.</p>';
+    console.error('Failed to load projects:', err);
+  });
 }
 
 const inquiryDetailsHtml = (inquiry, excluded) => inquiryColumns.filter(([, field]) => !excluded.includes(field) && !staffInquiryFields.includes(field))
@@ -505,8 +490,8 @@ if (applications) {
     const databaseCards = projectApplications.map(inquiry => `
     <details class="card list-card application-card">
       <summary>
-        <strong>${escapeHtml(inquiry.name)} Â· ${escapeHtml(inquiry.project)}</strong>
-        <span class="application-contact">Email: ${escapeHtml(inquiry.email || 'Not provided')} Â· Phone: ${escapeHtml(inquiry.phone || 'Not provided')}</span>
+        <strong>${escapeHtml(inquiry.name)} · ${escapeHtml(inquiry.project)}</strong>
+        <span class="application-contact">Email: ${escapeHtml(inquiry.email || 'Not provided')} · Phone: ${escapeHtml(inquiry.phone || 'Not provided')}</span>
       </summary>
       ${inquiryDetailsHtml(inquiry, ['project', 'name', 'email', 'phone'])}
     </details>`).join('');
@@ -567,7 +552,7 @@ if (followupForm) {
     .filter(inquiry => inquiry.universityProjectId && (inquiry.projectUpdates?.length || inquiry.projectFollowups?.length))
     .map(inquiry => `<article class="card list-card"><h3>${escapeHtml(universityProjects.find(project => project.id === inquiry.universityProjectId)?.name || 'University project')} · ${escapeHtml(inquiry.name)}</h3>
       <p>${escapeHtml(inquiry.email || 'No email')}</p>
-      ${(inquiry.projectFollowups || []).map(entry => `<p class="preserve-lines"><strong>${entry.kind === 'milestone' ? 'Milestone' : 'Update request'}:</strong> ${escapeHtml(entry.description)}${entry.due ? ` Â· Due ${escapeHtml(entry.due)}` : ''}</p>`).join('')}
+      ${(inquiry.projectFollowups || []).map(entry => `<p class="preserve-lines"><strong>${entry.kind === 'milestone' ? 'Milestone' : 'Update request'}:</strong> ${escapeHtml(entry.description)}${entry.due ? ` · Due ${escapeHtml(entry.due)}` : ''}</p>`).join('')}
       ${(inquiry.projectUpdates || []).map(update => `<p class="preserve-lines"><strong>Update (${escapeHtml(new Date(update.createdAt).toLocaleString())}):</strong> ${escapeHtml(update.text)}</p>`).join('')}
     </article>`).join('') || '<p>No project activity on this device.</p>';
 }
@@ -576,10 +561,10 @@ const reviewRecords = document.querySelector('[data-review-records]');
 if (reviewRecords) {
   reviewRecords.innerHTML = records.map((record, index) => `
     <article class="card list-card">
-      <h3>${escapeHtml(fieldProjects.find(project => project.id === record.fieldProjectId)?.name || record.business)} Â· ${escapeHtml(record.status)}</h3>
-      <p>${escapeHtml(record.pillar)} Â· ${escapeHtml(record.location)}${record.people !== undefined ? ` Â· ${escapeHtml(record.people)} people served` : ''}</p>
-      ${record.entryType ? `<p>${escapeHtml(record.entryType)} Â· ${escapeHtml(record.date)} Â· Recorded by ${escapeHtml(record.recordedBy)}</p>` : ''}
-      ${record.metrics ? `<p>Metrics: ${record.metrics.map(metric => `${escapeHtml(metric.name)}: ${escapeHtml(metric.value)}`).join(' Â· ')}</p>` : ''}
+      <h3>${escapeHtml(fieldProjects.find(project => project.id === record.fieldProjectId)?.name || record.business)} · ${escapeHtml(record.status)}</h3>
+      <p>${escapeHtml(record.pillar)} · ${escapeHtml(record.location)}${record.people !== undefined ? ` · ${escapeHtml(record.people)} people served` : ''}</p>
+      ${record.entryType ? `<p>${escapeHtml(record.entryType)} · ${escapeHtml(record.date)} · Recorded by ${escapeHtml(record.recordedBy)}</p>` : ''}
+      ${record.metrics ? `<p>Metrics: ${record.metrics.map(metric => `${escapeHtml(metric.name)}: ${escapeHtml(metric.value)}`).join(' · ')}</p>` : ''}
       <p class="preserve-lines">${escapeHtml(record.notes)}</p>
       ${(record.photos || (record.photo ? [record.photo] : [])).map(photo => `<img class="review-photo" src="${escapeHtml(photo)}" alt="Submitted photo">`).join('')}
       ${record.consentNames ? `<p class="preserve-lines">Consent recorded for: ${escapeHtml(record.consentNames)}</p>` : ''}
@@ -694,7 +679,7 @@ if (inquiryFilter && inquiryList) {
     inquiryList.innerHTML = matches
       .map(inquiry => `
         <div class="card list-card">
-          <b>${escapeHtml(inquiry.type)} Â· ${escapeHtml(inquiry.name)}</b>
+          <b>${escapeHtml(inquiry.type)} · ${escapeHtml(inquiry.name)}</b>
           ${inquiryDetailsHtml(inquiry, ['type', 'name', 'status'])}
           <form data-inquiry-status="${escapeHtml(inquiry.id)}" class="form-card">
             <label>Inquiry status

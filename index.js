@@ -22,7 +22,7 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
  const sessionOptions = {
   secret: sessionSecret,
   resave: false,
-  saveUninitialized: false,
+ saveUninitialized: true,
   cookie: { httpOnly: true, sameSite: 'lax', maxAge: 8 * 60 * 60 * 1000 }
 };
 
@@ -68,50 +68,79 @@ app.use(session(sessionOptions));
 
   const authLimiter = createInquiryRateLimiter({ maxRequests: 20 });
   app.get('/login', (req, res) => res.render('login', { error: null, next: safeNext(req.query.next) }));
-  app.post('/register', authLimiter, async (req, res) => {
-    const firstName = String(req.body.firstName || '').trim();
-    const lastName = String(req.body.lastName || '').trim();
-    const email = String(req.body.email || '').trim().toLowerCase();
-    const country = String(req.body.country || '').trim();
-    const password = typeof req.body.password === 'string' ? req.body.password : '';
-    const next = safeNext(req.body.next);
-    if (!firstName || !lastName || `${firstName} ${lastName}`.length > 100 ||
-        !emailPattern.test(email) || email.length > 254 || !country || country.length > 255 ||
-        password.length < 12 || password.length > 128) {
-      return res.status(400).render('login', { error: 'Enter valid account details and a password of 12 to 128 characters.', next });
+  app.post('/register', authLimiter, async (req, res, next) => {
+    try {
+      const firstName = String(req.body.firstName || '').trim();
+      const lastName = String(req.body.lastName || '').trim();
+      const email = String(req.body.email || '').trim().toLowerCase();
+      const country = String(req.body.country || '').trim();
+      const password = typeof req.body.password === 'string' ? req.body.password : '';
+      const next_param = safeNext(req.body.next);
+      if (!firstName || !lastName || `${firstName} ${lastName}`.length > 100 ||
+          !emailPattern.test(email) || email.length > 254 || !country || country.length > 255 ||
+          password.length < 12 || password.length > 128) {
+        return res.status(400).render('login', { error: 'Enter valid account details and a password of 12 to 128 characters.', next: next_param });
+      }
+      const passwordhash = await hashPassword(password);
+      const account = await db.transaction(async trx => {
+        await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [email]);
+        if (await trx('user_account').whereRaw('lower(useremail) = ?', [email]).first()) return null;
+        const [created] = await trx('user_account').insert({
+          userfirstname: firstName, userlastname: lastName, useremail: email, country, passwordhash
+        }).returning('accountid');
+        await trx('contact_profile').insert({
+          account_id: created.accountid,
+          first_name: firstName,
+          last_name: lastName,
+          email
+        });
+        return created;
+      });
+      if (!account) return res.status(409).render('login', { error: 'An account with that email already exists.', next: next_param });
+      req.session.regenerate(err => {
+        if (err) return res.status(500).send('Unable to start a session.');
+        req.session.accountId = account.accountid;
+        res.redirect(next_param);
+      });
+    } catch (err) {
+      console.error('REGISTER ERROR:', err.message, err.code, err.detail || '');
+      next(err);
     }
-    const passwordhash = await hashPassword(password);
-    const account = await db.transaction(async trx => {
-      await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [email]);
-      if (await trx('user_account').whereRaw('lower(useremail) = ?', [email]).first()) return null;
-      const [created] = await trx('user_account').insert({
-        userfirstname: firstName, userlastname: lastName, useremail: email, country, passwordhash
-      }).returning('accountid');
-      return created;
-    });
-    if (!account) return res.status(409).render('login', { error: 'An account with that email already exists.', next });
-    req.session.regenerate(err => {
-      if (err) return res.status(500).send('Unable to start a session.');
-      req.session.accountId = account.accountid;
-      res.redirect(next);
-    });
   });
-  app.post('/login', authLimiter, async (req, res) => {
-    const email = String(req.body.email || '').trim().toLowerCase();
-    const password = typeof req.body.password === 'string' && req.body.password.length <= 128 ? req.body.password : '';
-    const next = safeNext(req.body.next);
-    const account = await db('user_account as u').leftJoin('staff_user as s', 'u.accountid', 's.userid')
-      .select('u.accountid', 'u.passwordhash', 'u.accountisactive', 's.staffrole')
-      .whereRaw('lower(u.useremail) = ?', [email]).first();
-    const valid = await verifyPassword(password, account && account.passwordhash);
-    if (!account || !valid || !account.accountisactive) {
-      return res.status(401).render('login', { error: 'Sign-in failed. Check your credentials.', next });
+  app.post('/login', authLimiter, async (req, res, next) => {
+    try {
+      console.log('[LOGIN] Route hit');
+      const email = String(req.body.email || '').trim().toLowerCase();
+      const password = typeof req.body.password === 'string' && req.body.password.length <= 128 ? req.body.password : '';
+      let redirectNext = safeNext(req.body.next);
+      console.log('[LOGIN] Email:', email, 'Password length:', password.length);
+      
+      const account = await db('user_account as u').leftJoin('staff_user as s', 'u.accountid', 's.userid')
+        .select('u.accountid', 'u.passwordhash', 'u.accountisactive', 's.staffrole')
+        .whereRaw('lower(u.useremail) = ?', [email]).first();
+      console.log('[LOGIN] Account found:', !!account);
+      
+      const valid = await verifyPassword(password, account && account.passwordhash);
+      console.log('[LOGIN] Password valid:', valid);
+      
+      if (!account || !valid || !account.accountisactive) {
+        return res.status(401).render('login', { error: 'Sign-in failed. Check your credentials.', next: redirectNext });
+      }
+      const isAdmin = String(account.staffrole || '').toLowerCase() === 'admin';
+      if (isAdmin && redirectNext === '/partner') redirectNext = '/admin/tasks';
+      req.session.regenerate(err => {
+        if (err) {
+          console.error('[LOGIN] Session regenerate error:', err);
+          return res.status(500).send('Unable to start a session.');
+        }
+        req.session.accountId = account.accountid;
+        console.log('[LOGIN] Session set, redirecting to:', redirectNext);
+        res.redirect(redirectNext);
+      });
+    } catch (err) {
+      console.error('[LOGIN] CATCH ERROR:', err.message, err.code, err.detail || '', err.stack);
+      next(err);
     }
-    req.session.regenerate(err => {
-      if (err) return res.status(500).send('Unable to start a session.');
-      req.session.accountId = account.accountid;
-      res.redirect(next);
-    });
   });
   app.post('/logout', (req, res, next) => req.session.destroy(err => {
     if (err) return next(err);
@@ -180,8 +209,12 @@ for (const page of ['work', 'impact']) {
   });
   app.use((req, res) => res.status(404).render('404'));
   app.use((err, req, res, next) => {
-    console.error('Request failed:', err.message || err.code || err.name);
-    console.error('Full error:', err);
+    console.error('\n❌ REQUEST FAILED');
+    console.error('Message:', err.message);
+    console.error('Code:', err.code);
+    console.error('Name:', err.name);
+    if (err.detail) console.error('Detail:', err.detail);
+    console.error('Stack:', err.stack);
     if (res.headersSent) return next(err);
     if (req.originalUrl.startsWith('/api/')) return res.status(500).json({ success: false, message: 'Server error. Please try again later.' });
     res.status(500).send('Server error. Please try again later.');

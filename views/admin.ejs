@@ -1,8 +1,6 @@
 <%- include('partials/header', { page: 'admin', title: 'Admin Workspace | SR&CA' }) %>
 
 <section class="content-section staff-section">
-  <span class="eyebrow">Staff workspace</span>
-  <h1><%= { tasks: 'Field reports & projects', board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
   <nav class="admin-nav" aria-label="Admin navigation">
     <a href="/admin/tasks" <%- section === 'tasks' ? 'aria-current="page"' : '' %>>Field reports</a>
     <a href="/admin/board" <%- section === 'board' ? 'aria-current="page"' : '' %>>Project board</a>
@@ -12,6 +10,8 @@
     <a href="/admin/records" <%- section === 'records' ? 'aria-current="page"' : '' %>>Records</a>
     <a href="/?edit=1">Edit public site</a>
   </nav>
+
+  <h1><%= { tasks: 'Field reports & projects', board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
 
   <% if (section === 'tasks') { %>
     <div class="admin-tabs" role="tablist" aria-label="Field report sections" data-admin-tabs>
@@ -31,7 +31,10 @@
     </section>
     <section role="tabpanel" id="tasks" aria-labelledby="tab-tasks" tabindex="0" hidden>
     <h2>Reports</h2>
-    <div data-admin-tasks></div>
+    <details open class="card-section">
+      <summary>Field Reports</summary>
+      <div data-admin-tasks></div>
+    </details>
     </section>
     <section role="tabpanel" id="field-projects" aria-labelledby="tab-field-projects" tabindex="0" hidden>
       <h2>Field projects</h2>
@@ -43,7 +46,10 @@
         <button type="submit">Save field project</button>
         <button type="button" class="button-light" data-cancel-field-project hidden>Cancel edit</button>
       </form>
-      <div data-admin-field-projects></div>
+      <details open class="card-section">
+        <summary>Field Projects List</summary>
+        <div data-admin-field-projects></div>
+      </details>
     </section>
   <% } else if (section === 'board') { %>
     <div class="admin-tabs" role="tablist" aria-label="Project board sections" data-admin-tabs>
@@ -65,11 +71,17 @@
     </section>
     <section role="tabpanel" id="project-progress" aria-labelledby="tab-project-progress" tabindex="0" hidden>
     <h2>Projects & progress</h2>
-    <div data-admin-projects></div>
+    <details open class="card-section">
+      <summary>University Projects</summary>
+      <div data-admin-projects></div>
+    </details>
     </section>
     <section role="tabpanel" id="applications" aria-labelledby="tab-applications" tabindex="0" hidden>
     <h2>Project applications</h2>
-    <div data-applications role="status">Loading applications…</div>
+    <details open class="card-section">
+      <summary>Applications</summary>
+      <div data-applications role="status">Loading applications…</div>
+    </details>
     </section>
     <section role="tabpanel" id="project-updates" aria-labelledby="tab-project-updates" tabindex="0" hidden>
     <h2>Project updates</h2>
@@ -81,12 +93,16 @@
       <label>Due date (optional)<input type="date" name="due"></label>
       <button type="submit">Save request or milestone</button>
     </form>
-    <h3>Project activity</h3>
-    <div data-project-updates></div>
+    <details open class="card-section">
+      <summary>Project Activity</summary>
+      <div data-project-updates></div>
+    </details>
     </section>
   <% } else if (section === 'review') { %>
-    <h2>Submitted field records</h2>
-    <div data-review-records></div>
+    <details open class="card-section">
+      <summary>Field Records</summary>
+      <div data-review-records></div>
+    </details>
   <% } else if (section === 'inquiries' || section === 'records') { %>
     <% if (section === 'records') { %>
     <div class="admin-tabs" role="tablist" aria-label="Record collections" data-admin-tabs>
@@ -114,9 +130,10 @@
     </section>
     <% for (const [key, label] of [['users', 'Users'], ['fieldProjects', 'Field projects'], ['universityProjects', 'University projects'], ['applications', 'Applications'], ['tasks', 'Field reports'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
       <section role="tabpanel" id="collection-<%= key %>" aria-labelledby="tab-collection-<%= key %>" tabindex="0" hidden>
-        <h2><%= label %></h2>
-        <button type="button" data-collection-export="<%= key %>">Export <%= label %> as CSV</button>
-        <div data-collection="<%= key %>"></div>
+        <details open class="card-section">
+          <summary><%= label %> <button type="button" data-collection-export="<%= key %>" style="float: right; margin-top: -2px;">Export as CSV</button></summary>
+          <div data-collection="<%= key %>"></div>
+        </details>
       </section>
     <% } %>
     <% } %>
@@ -128,8 +145,10 @@
       <label>Attached user<select name="attachedUserEmail"><option value="">Select a user</option></select></label>
       <button type="submit">Add business</button>
     </form>
-    <h2>Businesses</h2>
-    <div data-collection="businesses"></div>
+    <details open class="card-section">
+      <summary>Businesses</summary>
+      <div data-collection="businesses"></div>
+    </details>
   <% } %>
 </section>
 

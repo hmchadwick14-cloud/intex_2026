@@ -278,3 +278,44 @@ button:focus-visible,a:focus-visible { outline:3px solid var(--navy); outline-of
   .carousel-slide figcaption { right:0; }
   .inquiry-filter-options { position:static; width:min(240px, 85vw); }
 }
+
+/* Collapsible card sections */
+details.card-section {
+  margin-bottom: 1.5rem;
+  border: 1px solid #ebe5d8;
+  border-radius: 16px;
+  padding: 0;
+  background: white;
+}
+
+details.card-section > summary {
+  cursor: pointer;
+  font-weight: bold;
+  padding: 1.25rem;
+  user-select: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+details.card-section > summary:hover {
+  background-color: #fbf7ec;
+}
+
+details.card-section > summary::marker,
+details.card-section > summary::-webkit-details-marker {
+  color: var(--navy);
+}
+
+details.card-section[open] > summary {
+  border-bottom: 1px solid #ebe5d8;
+}
+
+details.card-section > div {
+  padding: 1.5rem;
+}
+
+details.card-section > div:empty {
+  padding: 0.5rem;
+}
+
