@@ -1,9 +1,8 @@
 <%- include('partials/header', { page: 'admin', title: 'Admin Workspace | SR&CA' }) %>
 
 <section class="content-section staff-section">
-  <span class="eyebrow">Staff workspace · development</span>
-  <h1><%= { tasks: 'Field tasks & projects', board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
-  <p class="notice">Inquiry statuses can be changed in the database; other inquiry details and applications are read-only. Other admin tools remain browser-local prototypes. Do not use them for real work.</p>
+  <span class="eyebrow">Staff workspace</span>
+  <h1><%= { tasks: 'Field reports & projects', board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
   <nav class="admin-nav" aria-label="Admin navigation">
     <a href="/admin/tasks" <%- section === 'tasks' ? 'aria-current="page"' : '' %>>Field reports</a>
     <a href="/admin/board" <%- section === 'board' ? 'aria-current="page"' : '' %>>Project board</a>
@@ -16,12 +15,12 @@
 
   <% if (section === 'tasks') { %>
     <div class="admin-tabs" role="tablist" aria-label="Field report sections" data-admin-tabs>
-      <button type="button" role="tab" id="tab-create-task" aria-controls="create-task" aria-selected="true">Create task</button>
-      <button type="button" role="tab" id="tab-tasks" aria-controls="tasks" aria-selected="false" tabindex="-1">Tasks</button>
+      <button type="button" role="tab" id="tab-create-task" aria-controls="create-task" aria-selected="true">Create report</button>
+      <button type="button" role="tab" id="tab-tasks" aria-controls="tasks" aria-selected="false" tabindex="-1">Reports</button>
       <button type="button" role="tab" id="tab-field-projects" aria-controls="field-projects" aria-selected="false" tabindex="-1">Field projects</button>
     </div>
     <section role="tabpanel" id="create-task" aria-labelledby="tab-create-task" tabindex="0">
-    <h2>Create a field task</h2>
+    <h2>Create a field report</h2>
     <form id="task-form" class="card form-card">
       <label>Task name<input name="name" required></label>
       <label>Field Project<select name="fieldProjectId" data-field-project-options required></select></label>
@@ -31,8 +30,7 @@
     </form>
     </section>
     <section role="tabpanel" id="tasks" aria-labelledby="tab-tasks" tabindex="0" hidden>
-    <h2>Tasks</h2>
-    <p class="muted">Marking a task ready is a local demonstration; it does not deploy to the separate field app.</p>
+    <h2>Reports</h2>
     <div data-admin-tasks></div>
     </section>
     <section role="tabpanel" id="field-projects" aria-labelledby="tab-field-projects" tabindex="0" hidden>
@@ -61,7 +59,7 @@
       <label>Project name<input name="name" required></label>
       <label>Pillar<select name="pillar" data-university-pillar-options></select></label>
       <label>Description<textarea name="desc" required></textarea></label>
-      <button type="submit">Publish project locally</button>
+      <button type="submit">Publish project</button>
       <button type="button" class="button-light" data-cancel-project-edit hidden>Cancel edit</button>
     </form>
     </section>
@@ -71,12 +69,10 @@
     </section>
     <section role="tabpanel" id="applications" aria-labelledby="tab-applications" tabindex="0" hidden>
     <h2>Project applications</h2>
-    <p class="muted">Applications are read-only; approvals and responses are not yet connected.</p>
     <div data-applications role="status">Loading applications…</div>
     </section>
     <section role="tabpanel" id="project-updates" aria-labelledby="tab-project-updates" tabindex="0" hidden>
     <h2>Project updates</h2>
-    <p class="muted">Legacy demo applications only: requests and milestones are saved on this device and do not affect database applications. No notification is sent automatically.</p>
     <form id="project-followup-form" class="card form-card">
       <label>University project<select name="universityProjectId" required></select></label>
       <label>Recipient<select name="recipient" required></select></label>
@@ -90,14 +86,12 @@
     </section>
   <% } else if (section === 'review') { %>
     <h2>Submitted field records</h2>
-    <p class="muted">Reject a submission with feedback to mark it for reassignment. No data is sent to the field app in this prototype.</p>
     <div data-review-records></div>
   <% } else if (section === 'inquiries' || section === 'records') { %>
-    <p class="muted">Inquiry statuses are saved to PostgreSQL. Other inquiry fields are read-only, and other tabs contain browser-local prototype collections.</p>
     <% if (section === 'records') { %>
     <div class="admin-tabs" role="tablist" aria-label="Record collections" data-admin-tabs>
       <button type="button" role="tab" id="tab-inquiry-records" aria-controls="inquiry-records" aria-selected="true">Inquiries</button>
-      <% for (const [key, label] of [['users', 'Users'], ['fieldProjects', 'Field projects'], ['universityProjects', 'University projects'], ['applications', 'Applications'], ['tasks', 'Field tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
+      <% for (const [key, label] of [['users', 'Users'], ['fieldProjects', 'Field projects'], ['universityProjects', 'University projects'], ['applications', 'Applications'], ['tasks', 'Field reports'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
         <button type="button" role="tab" id="tab-collection-<%= key %>" aria-controls="collection-<%= key %>" aria-selected="false" tabindex="-1"><%= label %></button>
       <% } %>
     </div>
@@ -118,7 +112,7 @@
     <div data-inquiry-list role="status">Loading inquiries…</div>
     <% if (section === 'records') { %>
     </section>
-    <% for (const [key, label] of [['users', 'Users'], ['fieldProjects', 'Field projects'], ['universityProjects', 'University projects'], ['applications', 'Applications'], ['tasks', 'Field tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
+    <% for (const [key, label] of [['users', 'Users'], ['fieldProjects', 'Field projects'], ['universityProjects', 'University projects'], ['applications', 'Applications'], ['tasks', 'Field reports'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
       <section role="tabpanel" id="collection-<%= key %>" aria-labelledby="tab-collection-<%= key %>" tabindex="0" hidden>
         <h2><%= label %></h2>
         <button type="button" data-collection-export="<%= key %>">Export <%= label %> as CSV</button>
@@ -127,12 +121,11 @@
     <% } %>
     <% } %>
   <% } else if (section === 'businesses') { %>
-    <p class="muted">Businesses and attachments are saved on this device only.</p>
     <form id="business-form" class="card form-card">
       <label>Business name<input name="name" required></label>
       <label>Description<textarea name="description"></textarea></label>
       <label>Attachment type<select name="relationship"><option value="">None</option><option value="Partner">Partner</option><option value="Field worker">Field worker</option></select></label>
-      <label>Attached demo user<select name="attachedUserEmail"><option value="">Select a demo user</option></select></label>
+      <label>Attached user<select name="attachedUserEmail"><option value="">Select a user</option></select></label>
       <button type="submit">Add business</button>
     </form>
     <h2>Businesses</h2>

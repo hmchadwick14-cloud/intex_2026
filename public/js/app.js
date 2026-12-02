@@ -344,7 +344,7 @@ if (inquiryForm) {
       inquiryForm.elements.sourcePage.value = sourcePage;
       updateInquiryFields();
 
-      alert('Submission saved. You can view its status in the service portal.');
+      alert('Submission saved. You can view its status in the partner portal.');
 
     } catch (error) {
       alert('Unable to connect to the server. Please try again.');
@@ -402,7 +402,7 @@ if (adminFieldProjects) {
   adminFieldProjects.innerHTML = fieldProjects.map(project => {
     const projectTasks = tasks.filter(task => task.fieldProjectId === project.id);
     const projectRecords = records.filter(record => record.fieldProjectId === project.id);
-    return `<article class="card list-card"><h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.pillar)} Â· ${escapeHtml(project.desc)}</p><p>${projectTasks.length} field task(s) · ${projectRecords.length} field record(s) · ${projectRecords.filter(record => record.status === 'Approved').length} approved</p><button type="button" data-edit-field-project="${escapeHtml(project.id)}">Edit field project</button></article>`;
+    return `<article class="card list-card"><h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.pillar)} Â· ${escapeHtml(project.desc)}</p><p>${projectTasks.length} field report(s) · ${projectRecords.length} field record(s) · ${projectRecords.filter(record => record.status === 'Approved').length} approved</p><button type="button" data-edit-field-project="${escapeHtml(project.id)}">Edit field project</button></article>`;
   }).join('') || '<p>No field projects yet.</p>';
   adminFieldProjects.addEventListener('click', event => {
     const project = fieldProjects.find(item => item.id === event.target.closest('[data-edit-field-project]')?.dataset.editFieldProject);

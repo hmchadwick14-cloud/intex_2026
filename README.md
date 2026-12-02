@@ -8,8 +8,7 @@ window before starting it:
 ```powershell
 $env:PGDATABASE = 'srca_test'
 $env:PGPASSFILE = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
-$env:MFA_ENCRYPTION_KEY = Read-Host 'Enter your saved MFA encryption key'
-$bytes = New-Object byte[] 32
+$bytes = New-Object byte[] 48
 [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 $env:SESSION_SECRET = [Convert]::ToBase64String($bytes)
 npm start
@@ -28,14 +27,10 @@ running migration 003 on another database. A schema reference is available in
 
 Visitors may browse the public pages and published database projects without
 signing in. Registration and sign-in use a password and a server-managed
-session. Submissions require sign-in, and the service portal shows only the
+session. Submissions require sign-in, and the partner portal shows only the
 signed-in account's submissions. Submission contact details are a shared
 profile: submitting again updates the profile displayed for all submissions.
 Existing password hashes in other formats are not supported.
-
-Admins must enroll an authenticator and verify a code after entering their
-password. Follow [MFA-SETUP.md](MFA-SETUP.md) to create and protect the required
-encryption key, enroll accounts, and prepare for deployment.
 
 **Development only:** Sessions and rate limits are stored in server memory and
 disappear on restart. The server refuses to run with `NODE_ENV=production`.
@@ -50,22 +45,13 @@ terminal. It refuses to modify an existing account. Its inquiry and
 project-application lists read from PostgreSQL.
 Inquiry search, filters, email drafts, and CSV export use the loaded database
 inquiries. Admins can update an inquiry's status; the change and its history
-are saved together, and the submitter sees the status in the service portal.
-Other inquiry edits, deletion, project-application approvals and sending
-responses are not connected. Other records tabs, field report management, businesses,
-project editing and the public-page editor remain browser-local prototypes.
-They do not modify database submissions or public projects, send email, or
-deploy field reports. The migration described below handles legacy project-linked
-browser-local records; other browser-local demo submissions are not migrated.
+are saved together, and the submitter sees the status in the partner portal.
+Other inquiry edits and deletion are not connected. Project applications, field reports,
+businesses, project editing and the public-page editor are connected to the database.
 
-In the browser-local prototype, `fieldProjects`, `universityProjects`, `tasks`,
-`records`, `applications`, and `inquiries` are separate local-storage collections.
-Field tasks and records reference field projects by `fieldProjectId`; local
-university applications reference university projects by `universityProjectId`.
-The public database Project Board and its applications remain separate from
-these browser-local prototype collections. A one-time browser migration retains
-legacy `projects` as university projects and creates field-project links for old
-tasks and records.
+In the database, `fieldProjects`, `tasks`, `records`, and field-related data
+are stored in PostgreSQL. Field reports reference field projects by `fieldProjectId`;
+applications reference university projects by `universityProjectId`.
 
 Run existing tests with `npm test`. To also run the database write test,
 set `PGPASSFILE` and `PGDATABASE` as above, then:

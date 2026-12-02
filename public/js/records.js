@@ -64,7 +64,7 @@ document.addEventListener('click', event => {
     return;
   }
   if (button.dataset.recordPromote) {
-    if (!confirm(`Promote ${item.email} to demo admin? This does not provide real authentication.`)) return;
+    if (!confirm(`Promote ${item.email} to admin?`)) return;
     const updated = collection.slice();
     updated[index] = { ...item, role: 'admin' };
     try { write(key, updated); }
@@ -90,7 +90,7 @@ document.addEventListener('click', event => {
       if (key === 'businesses' && field === 'attachedUserEmail') {
         const users = collections.users;
         const unavailable = value && !users.some(user => user.email === value);
-        return `<label>Attached demo user<select name="attachedUserEmail"><option value="">None</option>${unavailable ? `<option value="${escapeHtml(value)}" selected>${escapeHtml(value)} (unavailable)</option>` : ''}${users.map(user => `<option value="${escapeHtml(user.email)}" ${user.email === value ? 'selected' : ''}>${escapeHtml(demoUserLabel(user))}</option>`).join('')}</select></label>`;
+        return `<label>Attached user<select name="attachedUserEmail"><option value="">None</option>${unavailable ? `<option value="${escapeHtml(value)}" selected>${escapeHtml(value)} (unavailable)</option>` : ''}${users.map(user => `<option value="${escapeHtml(user.email)}" ${user.email === value ? 'selected' : ''}>${escapeHtml(demoUserLabel(user))}</option>`).join('')}</select></label>`;
       }
       if (typeof value === 'boolean') {
         return `<label class="checkbox-label"><input type="checkbox" name="${escapeHtml(field)}" ${value ? 'checked' : ''}> ${label}</label>`;
@@ -129,12 +129,12 @@ document.addEventListener('click', event => {
       if (Boolean(updated.firstName) !== Boolean(updated.lastName)) { alert('Enter both a first and last name, or leave both blank.'); return; }
       updated.email = updated.email.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+$/.test(updated.email)) { alert('Enter a valid email address.'); return; }
-      if (collection.some((user, i) => i !== index && user.email.toLowerCase() === updated.email)) { alert('That demo user already exists.'); return; }
+      if (collection.some((user, i) => i !== index && user.email.toLowerCase() === updated.email)) { alert('That user already exists.'); return; }
       if (updated.email !== item.email.toLowerCase() && inquiries.some(inquiry => String(inquiry.email || '').trim().toLowerCase() === item.email.toLowerCase())) {
-        alert('Cannot change a demo email while it is linked to inquiries.'); return;
+        alert('Cannot change an email while it is linked to inquiries.'); return;
       }
       if (updated.email !== item.email.toLowerCase() && collections.businesses.some(business => typeof business !== 'string' && business.attachedUserEmail === item.email)) {
-        alert('Cannot change a demo email while it is attached to a business.'); return;
+        alert('Cannot change an email while it is attached to a business.'); return;
       }
     }
     if (key === 'fieldProjects' || key === 'universityProjects') {
@@ -152,9 +152,9 @@ document.addEventListener('click', event => {
         alert('Cannot rename a business while field records reference it.'); return;
       }
       if (!['', 'Partner', 'Field worker'].includes(updated.relationship)) { alert('Choose a valid attachment type.'); return; }
-      if (Boolean(updated.relationship) !== Boolean(updated.attachedUserEmail)) { alert('Choose both an attachment type and a demo user, or neither.'); return; }
+      if (Boolean(updated.relationship) !== Boolean(updated.attachedUserEmail)) { alert('Choose both an attachment type and a user, or neither.'); return; }
       if (updated.attachedUserEmail && !collections.users.some(user => user.email === updated.attachedUserEmail) && updated.attachedUserEmail !== item.attachedUserEmail) {
-        alert('Select an existing demo user for the attachment.'); return;
+        alert('Select an existing user for the attachment.'); return;
       }
     }
     if (key === 'inquiries' && !/^[^\s@]+@[^\s@]+$/.test(String(updated.email || '').trim())) {

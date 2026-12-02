@@ -10,13 +10,9 @@ const { emailPattern, hashPassword, verifyPassword, safeNext, requireUser, requi
 const { createInquiryRateLimiter } = require('./services/inquiryRateLimiter');
 const createInquiryRoutes = require('./routes/submissionRoutes');
 const createAdminSubmissionRoutes = require('./routes/adminSubmissionRoutes');
-const createMfaRoutes = require('./routes/mfaRoutes');
-const { parseEncryptionKey, factorFingerprint, MfaSecretError } = require('./services/mfa');
 
-function createApp({ sessionSecret = process.env.SESSION_SECRET, mfaEncryptionKey = process.env.MFA_ENCRYPTION_KEY } = {}) {
+function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
   if (!sessionSecret || sessionSecret.length < 32) throw new Error('Set SESSION_SECRET to at least 32 characters.');
-  
-  const mfaKey = parseEncryptionKey(mfaEncryptionKey);
   const app = express();
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
@@ -49,12 +45,9 @@ app.use(session(sessionOptions));
     if (req.session.accountId) {
       const account = await db('user_account as u')
         .leftJoin('staff_user as s', 's.userid', 'u.accountid')
-        .leftJoin('staff_mfa_factor as f', 'f.staff_user_id', 's.userid')
-        .select('u.accountid', 'u.userfirstname', 'u.userlastname', 'u.useremail', 's.staffrole', 's.mfa_enabled', 'f.encrypted_totp_secret', 'f.verified_at')
+        .select('u.accountid', 'u.userfirstname', 'u.userlastname', 'u.useremail', 's.staffrole')
         .where({ 'u.accountid': req.session.accountId, 'u.accountisactive': true }).first();
-      const needsMfa = account && (String(account.staffrole || '').toLowerCase() === 'admin' || account.mfa_enabled);
-      if (account && (!needsMfa || (account.mfa_enabled && account.verified_at &&
-          account.encrypted_totp_secret && req.session.mfaFingerprint === factorFingerprint(account.encrypted_totp_secret)))) {
+      if (account) {
         req.user = { id: account.accountid, firstName: account.userfirstname, lastName: account.userlastname,
           email: account.useremail, isAdmin: String(account.staffrole || '').toLowerCase() === 'admin' };
         res.locals.currentUser = req.user;
@@ -116,25 +109,9 @@ app.use(session(sessionOptions));
     }
     req.session.regenerate(err => {
       if (err) return res.status(500).send('Unable to start a session.');
-      if (String(account.staffrole || '').toLowerCase() === 'admin' || account.mfa_enabled) {
-        req.session.mfaPending = { accountId: account.accountid, next, expiresAt: Date.now() + 10 * 60 * 1000 };
-        return res.redirect('/mfa');
-      }
       req.session.accountId = account.accountid;
       res.redirect(next);
     });
-  });
-  app.use('/mfa', createMfaRoutes(db, mfaKey));
-  app.get('/mfa-recovery', (req, res) => {
-    if (!req.user || !req.session.recoveryCodes) return res.redirect('/login');
-    res.render('mfa-recovery', { codes: req.session.recoveryCodes });
-  });
-  app.post('/mfa-recovery', (req, res) => {
-    if (!req.user || !req.session.recoveryCodes) return res.redirect('/login');
-    const destination = req.session.mfaNext;
-    delete req.session.recoveryCodes;
-    delete req.session.mfaNext;
-    res.redirect(destination);
   });
   app.post('/logout', (req, res, next) => req.session.destroy(err => {
     if (err) return next(err);
@@ -176,7 +153,7 @@ for (const page of ['work', 'impact']) {
     if (!['tasks', 'board', 'review', 'records', 'inquiries', 'businesses'].includes(section)) return next();
     res.render('admin', { section });
   });
-  app.get('/service', requireUser, async (req, res) => {
+  app.get('/partner', requireUser, async (req, res) => {
     const [inquiries, applications, inquirySupport, inquiryPillars, applicationSupport, profile] = await Promise.all([
       db('inquiry as i').join('contact_profile as c', 'c.contact_id', 'i.contact_id')
         .where('c.account_id', req.user.id)
@@ -203,11 +180,6 @@ for (const page of ['work', 'impact']) {
   });
   app.use((req, res) => res.status(404).render('404'));
   app.use((err, req, res, next) => {
-    if (err instanceof MfaSecretError) {
-      console.error('MFA verification failed: stored factor could not be decrypted; check the configured MFA encryption key and factor data.');
-      if (res.headersSent) return next(err);
-      return res.status(503).render('mfa-unavailable');
-    }
     console.error('Request failed:', err.code || err.name);
     if (res.headersSent) return next(err);
     if (req.originalUrl.startsWith('/api/')) return res.status(500).json({ success: false, message: 'Server error. Please try again later.' });
