@@ -28,7 +28,6 @@ module.exports = db => {
     delete req.session.messageNotice;
     res.render('admin-messages', {
       threads, selected, messages, notice, requestedMissing,
-      awaitingCount: threads.filter(thread => thread.awaitingReply).length,
       maxMessageLength: conversations.MAX_MESSAGE_LENGTH
     });
   });

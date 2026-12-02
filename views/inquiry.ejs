@@ -11,6 +11,29 @@
     </div>
   <% } else { %>
   <form id="inquiry-form" class="card form-card">
+    <section class="inquiry-project-section" aria-labelledby="inquiry-project-heading">
+      <h2 id="inquiry-project-heading">Apply as a university team <span>(optional)</span></h2>
+      <% const selectedProject = projects.some(project => String(project.project_id) === String(projectSelection || '')); %>
+      <p class="muted">Is your university team interested in a project from our <a href="/projects">Project Board</a>? Check the box and choose it. Otherwise, leave it unchecked to send a general inquiry.</p>
+      <label class="checkbox-label inquiry-team-toggle"><input type="checkbox" data-team-toggle <%= selectedProject ? 'checked' : '' %>> I'm applying as a university team</label>
+      <div data-team-project <%= selectedProject ? '' : 'hidden' %>>
+        <% if (projects.length) { %>
+          <label>Project<select name="universityProjectId" data-university-project-options <%= selectedProject ? 'required' : 'disabled' %>>
+            <option value="" disabled <%= selectedProject ? '' : 'selected' %>>Choose a project</option>
+            <% projects.forEach(project => { %><option value="<%= project.project_id %>" <%= String(projectSelection || '') === String(project.project_id) ? 'selected' : '' %>><%= project.name %></option><% }) %>
+          </select></label>
+        <% } else { %>
+          <p class="notice">There are no projects on the Project Board right now. Send a general inquiry instead.</p>
+          <select name="universityProjectId" data-university-project-options hidden disabled><option value="" selected>No projects</option></select>
+        <% } %>
+      </div>
+      <fieldset class="inquiry-project-questions" data-project-application hidden disabled>
+        <legend>Your project application</legend>
+        <label>How would you complete this project?<textarea name="projectPlan"></textarea></label>
+        <label>What assistance would you need (funding, workers, materials, etc.)?<textarea name="projectAssistance"></textarea></label>
+        <label>Any other details you'd like to share?<textarea name="projectDetails"></textarea></label>
+      </fieldset>
+    </section>
     <label>Inquiry type
       <select name="type" required data-edit-options>
         <option value="">Select an inquiry type</option>
@@ -43,16 +66,6 @@
       <select name="givingRange" data-edit-options><option value="">Select a range</option><option>0–100</option><option>100–1,000</option><option>1,000–10,000</option><option>10,000+</option></select>
     </label>
     <label data-university hidden>University and program<input name="university"></label>
-    <label>University project (optional)<select name="universityProjectId" data-university-project-options>
-      <option value="">General inquiry</option>
-      <% projects.forEach(project => { %><option value="<%= project.project_id %>" <%= String(projectSelection || '') === String(project.project_id) ? 'selected' : '' %>><%= project.name %></option><% }) %>
-    </select></label>
-    <fieldset data-project-application hidden disabled>
-      <legend>Project application</legend>
-      <label>How would you complete this project?<textarea name="projectPlan"></textarea></label>
-      <label>What assistance would you need (funding, workers, materials, etc.)?<textarea name="projectAssistance"></textarea></label>
-      <label>Any other details you'd like to share?<textarea name="projectDetails"></textarea></label>
-    </fieldset>
     <label data-general-message>Message<textarea name="message" required></textarea></label>
     <label class="checkbox-label"><input name="newsletter" type="checkbox"> Subscribe to the newsletter.</label>
     <label class="checkbox-label">

@@ -1,0 +1,26 @@
+<%# Add or edit form for one university project. Expects action, values ({ name, description, pillarId, status }), pillars, statuses, submitLabel, idPrefix. %>
+<% const statusLabels = { published: 'Published', draft: 'Draft', archived: 'Archived' }; %>
+<form method="post" action="<%= action %>" class="form-card project-form">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label for="<%= idPrefix %>-name">Project name</label>
+  <input id="<%= idPrefix %>-name" name="name" maxlength="255" value="<%= values.name || '' %>" required>
+  <div class="project-form-row">
+    <div>
+      <label for="<%= idPrefix %>-pillar">Pillar</label>
+      <select id="<%= idPrefix %>-pillar" name="pillarId" required>
+        <% if (!values.pillarId) { %><option value="" selected disabled>Choose a pillar</option><% } %>
+        <% pillars.forEach(pillar => { %><option value="<%= pillar.id %>" <%= Number(values.pillarId) === pillar.id ? 'selected' : '' %>><%= pillar.name %></option><% }) %>
+      </select>
+    </div>
+    <div>
+      <label for="<%= idPrefix %>-status">Visibility</label>
+      <select id="<%= idPrefix %>-status" name="status">
+        <% statuses.forEach(status => { %><option value="<%= status %>" <%= (values.status || 'published') === status ? 'selected' : '' %>><%= statusLabels[status] %></option><% }) %>
+      </select>
+      <p class="field-hint project-status-hint">Only published projects appear on the public Project Board.</p>
+    </div>
+  </div>
+  <label for="<%= idPrefix %>-description">Description</label>
+  <textarea id="<%= idPrefix %>-description" name="description" rows="5" maxlength="5000" required><%= values.description || '' %></textarea>
+  <button type="submit"><%= submitLabel %></button>
+</form>

@@ -1,17 +1,18 @@
 <%- include('partials/header', { page: 'projects', title: 'Project Board | SR&CA' }) %>
 <section class="content-section">
   <h1>Partner with purpose.</h1>
-  <div class="card-grid">
-    <% if (!projects.length) { %><p>No database-published university projects are available yet.</p><% } %>
+  <% if (!projects.length) { %><p>No database-published university projects are available yet.</p><% } %>
+  <div class="project-grid">
     <% projects.forEach(project => { %>
-      <article class="card">
-        <small><%= project.pillarname %></small>
-        <h3><%= project.name %></h3>
-        <p><%= project.description %></p>
-        <a href="/inquiry?universityProjectId=<%= project.project_id %>">Apply to partner</a>
+      <article class="card project-card">
+        <span class="project-pillar"><%= project.pillarname %></span>
+        <h3><a class="project-card-link" href="/projects/<%= project.project_id %>"><%= project.name %></a></h3>
+        <p class="project-card-preview"><%= project.description %></p>
+        <span class="project-card-more" aria-hidden="true">View details →</span>
+        <a class="button" href="/inquiry?universityProjectId=<%= project.project_id %>">Apply to partner</a>
       </article>
     <% }) %>
   </div>
-  <div class="card-grid" data-local-university-projects></div>
+  <div class="project-grid" data-local-university-projects></div>
 </section>
 <%- include('partials/footer') %>

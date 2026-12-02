@@ -326,3 +326,82 @@ button:focus-visible,a:focus-visible { outline:3px solid var(--navy); outline-of
 .admin-card-actions form { display:flex; align-items:center; gap:8px; margin:0; }
 .admin-card-actions select { width:auto; margin:0; padding:6px 10px; }
 .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+/* Public project board: as many ~300px columns as fit (3 on a full screen, 2 on a half screen, 1 on a phone) */
+.project-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap:24px; }
+.project-grid:empty { display:none; }
+.project-grid + .project-grid { margin-top:24px; }
+.project-card { display:flex; flex-direction:column; padding:24px; }
+.project-card h3 { margin:12px 0 8px; color:var(--navy); line-height:1.25; }
+.project-card p { margin:0 0 20px; }
+.project-card .button { margin-top:auto; align-self:flex-start; }
+.project-pillar { align-self:flex-start; padding:2px 10px; border-radius:12px; background:#f1e6cf; color:var(--navy); font-size:13px; font-weight:bold; }
+/* Admin section tabs (Project board, Records): text tabs that wrap onto a second row when they run out of room */
+.admin-tabs { display:flex; flex-wrap:wrap; gap:4px; margin:8px 0 28px; border-bottom:2px solid #d7cfbf; }
+.admin-tabs [role="tab"] { flex:none; margin-bottom:-2px; padding:10px 16px; border:0; border-bottom:3px solid transparent; border-radius:8px 8px 0 0; background:transparent; color:var(--navy); font-size:15px; white-space:nowrap; }
+.admin-tabs [role="tab"]:hover { background:#f1e6cf; color:var(--navy); }
+.admin-tabs [role="tab"][aria-selected="true"] { border-bottom-color:var(--red); font-weight:bold; }
+.admin-nav { gap:8px 20px; }
+@media (max-width:1000px) { .staff-section h2 { font-size:28px; margin-top:24px; } }
+/* Admin Project board: add and edit university projects */
+.success-notice { background:#e4f1e4; border-left:6px solid #3f7d3f; padding:12px; border-radius:5px; }
+.project-form label { display:block; margin-bottom:0; }
+.project-form-row { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+.project-edit-card > summary { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; cursor:pointer; list-style:none; }
+.project-edit-card > summary::-webkit-details-marker { display:none; }
+.project-edit-title { flex:1 1 240px; }
+.project-edit-action { padding:6px 14px; border-radius:8px; background:#f1e6cf; color:var(--navy); font-size:14px; font-weight:bold; }
+.project-edit-card[open] .project-edit-action { visibility:hidden; }
+.project-edit-card[open] > summary { margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid #ebe5d8; }
+.status-tag.status-published { background:#e4f1e4; color:#2d5f2d; }
+.status-tag.status-draft { background:#f8ecd0; color:#6b4e12; }
+.status-tag.status-archived { background:#e6e6e6; color:#444; }
+@media (max-width:700px) { .project-form-row { grid-template-columns:1fr; } }
+.project-status-hint { margin:-12px 0 16px; }
+.project-delete { margin-top:16px; padding-top:12px; border-top:1px solid #ebe5d8; }
+.project-delete p { margin:0; font-size:14px; }
+.button-danger { background:transparent; color:var(--red); border:1px solid var(--red); }
+.button-danger:hover { background:var(--red); color:white; }
+.logo-text small { white-space:nowrap; }
+/* Admin-only row of workspace links under the public menu */
+.admin-bar { flex-basis:100%; grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px 22px; margin-top:4px; padding:8px 14px; border-radius:10px; background:#eef3f5; font-size:14px; }
+.admin-bar a { color:var(--navy); }
+.admin-bar a:hover { text-decoration:underline; }
+.admin-bar .active { font-weight:bold; box-shadow:0 3px 0 var(--gold); }
+.admin-bar-label { padding:2px 8px; border-radius:6px; background:var(--navy); color:white; font-size:11px; font-weight:bold; letter-spacing:1px; text-transform:uppercase; }
+.site-header .admin-bar { display:flex; }
+/* Project Board cards open the project's details page; the Apply button stays separately clickable */
+.project-card { position:relative; transition:box-shadow .15s, transform .15s; }
+.project-card:hover { box-shadow:0 8px 24px #0b334522; transform:translateY(-2px); }
+.project-card-link { color:inherit; text-decoration:none; }
+.project-card-link::after { content:''; position:absolute; inset:0; border-radius:inherit; }
+.project-card-link:focus-visible { outline:none; }
+.project-card:has(.project-card-link:focus-visible) { outline:3px solid var(--navy); outline-offset:3px; }
+.project-card .button { position:relative; z-index:1; }
+.project-card-preview { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.project-card-more { margin:-8px 0 16px; color:var(--ocean); font-weight:bold; font-size:15px; }
+/* Project details page */
+.project-detail { max-width:1100px; }
+.project-back { display:inline-block; margin-bottom:24px; color:var(--ocean); font-weight:bold; }
+.project-detail-layout { display:grid; grid-template-columns:minmax(0, 2fr) minmax(260px, 1fr); gap:32px; align-items:start; }
+.project-detail-main h1 { margin:12px 0 4px; }
+.project-detail-main h2 { margin:32px 0 12px; font-size:24px; color:var(--navy); }
+.project-detail-description { font-size:18px; }
+.project-detail-image { display:block; width:100%; max-height:420px; object-fit:cover; margin-top:20px; border-radius:16px; }
+.project-apply { position:sticky; top:140px; }
+.project-apply h2 { margin:0 0 8px; font-size:22px; color:var(--navy); }
+.project-apply .button { display:block; text-align:center; }
+.project-apply-note { margin:10px 0 0; font-size:14px; }
+.project-related { margin-top:48px; }
+.project-related h2 { font-size:24px; text-align:left; margin:0 0 12px; }
+.project-related ul { padding-left:20px; }
+@media (max-width:900px) { .project-detail-layout { grid-template-columns:1fr; } .project-apply { position:static; } }
+/* Get Involved: the optional university project part sits in its own box */
+.inquiry-project-section { margin:28px -12px 32px; padding:22px 24px 6px; border:2px solid #d9e6ec; border-left:6px solid var(--ocean); border-radius:14px; background:#f3f8fa; }
+.content-section .inquiry-project-section h2 { margin:0 0 6px; font-size:22px; text-align:left; color:var(--navy); }
+.inquiry-project-section h2 span { font-weight:normal; font-size:16px; color:#56657a; }
+.inquiry-project-section > .muted { margin:0 0 16px; }
+.inquiry-project-questions { margin:4px 0 16px; padding:16px 18px 4px; border:1px solid #c9d9e0; background:white; }
+.inquiry-project-questions legend { padding:0 6px; font-weight:bold; color:var(--navy); }
+@media (max-width:600px) { .inquiry-project-section { margin-left:0; margin-right:0; padding:18px 16px 4px; } }
+.form-card > .inquiry-project-section:first-child { margin-top:0; }
+.inquiry-team-toggle { margin:0 0 16px; font-weight:bold; color:var(--navy); }

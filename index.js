@@ -11,6 +11,8 @@ const { createInquiryRateLimiter } = require('./services/inquiryRateLimiter');
 const createInquiryRoutes = require('./routes/submissionRoutes');
 const createAdminSubmissionRoutes = require('./routes/adminSubmissionRoutes');
 const createAdminMessageRoutes = require('./routes/adminMessageRoutes');
+const createAdminProjectRoutes = require('./routes/adminProjectRoutes');
+const projectService = require('./services/projectService');
 const createPartnerMessageRoutes = require('./routes/partnerMessageRoutes');
 const conversations = require('./services/conversationService');
 
@@ -54,6 +56,8 @@ app.use(session(sessionOptions));
         req.user = { id: account.accountid, firstName: account.userfirstname, lastName: account.userlastname,
           email: account.useremail, isAdmin: String(account.staffrole || '').toLowerCase() === 'admin' };
         res.locals.currentUser = req.user;
+        // Admins see the admin menu in the site header, with a count of partners waiting for a reply.
+        if (req.user.isAdmin) res.locals.adminAwaitingCount = await conversations.countAwaitingThreads(db);
       } else {
         delete req.session.accountId;
       }
@@ -143,6 +147,21 @@ for (const page of ['work', 'impact']) {
       .where({ 'p.publication_status': 'published' }).orderBy('p.project_id');
     res.render('projects', { projects });
   });
+  // Details page for one published university project; drafts, archived and unknown projects are a 404.
+  app.get('/projects/:id', async (req, res, next) => {
+    const id = req.params.id;
+    if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) return next();
+    const published = () => db('project as p').join('university_project as u', 'u.project_id', 'p.project_id')
+      .join('pillar as pi', 'pi.pillarid', 'p.pillar_id').where('p.publication_status', 'published');
+    const project = await published().where('p.project_id', Number(id))
+      .first('p.project_id', 'p.name', 'p.description', 'p.created_at', 'p.image_url', 'p.image_alt_text', 'p.pillar_id', 'pi.pillarname');
+    if (!project) return next();
+    const related = await published().where('p.pillar_id', project.pillar_id).whereNot('p.project_id', project.project_id)
+      .select('p.project_id', 'p.name').orderBy('p.project_id').limit(3);
+    // Only show images from this site or a secure web address.
+    const imageUrl = typeof project.image_url === 'string' && /^(\/(?!\/)|https:\/\/)/.test(project.image_url) ? project.image_url : null;
+    res.render('project-detail', { project, related, imageUrl });
+  });
   app.get('/inquiry', async (req, res) => {
     const [projects, pillars] = await Promise.all([
       db('project as p').join('university_project as u', 'u.project_id', 'p.project_id')
@@ -152,13 +171,21 @@ for (const page of ['work', 'impact']) {
     ]);
     res.render('inquiry', { projects, pillars, projectSelection: req.query.universityProjectId });
   });
-  app.get('/admin', requireAdmin, (req, res) => res.redirect('/admin/tasks'));
+  app.get('/admin', requireAdmin, (req, res) => res.redirect('/admin/inquiries'));
   app.use('/admin/messages', requireAdmin, createAdminMessageRoutes(db));
+  app.use('/admin/projects', requireAdmin, createAdminProjectRoutes(db));
   app.get('/admin/:section', requireAdmin, async (req, res, next) => {
     const section = req.params.section;
-    if (!['tasks', 'board', 'review', 'records', 'inquiries', 'businesses'].includes(section)) return next();
-    const awaitingCount = (await conversations.listStaffThreads(db)).filter(thread => thread.awaitingReply).length;
-    res.render('admin', { section, awaitingCount });
+    if (!['board', 'review', 'records', 'inquiries', 'businesses'].includes(section)) return next();
+    let board = null;
+    if (section === 'board') {
+      const [universityProjects, pillars] = await Promise.all([
+        projectService.listUniversityProjects(db), projectService.listPillars(db)
+      ]);
+      board = { universityProjects, pillars, statuses: projectService.publicationStatuses, notice: req.session.projectNotice || null };
+      delete req.session.projectNotice;
+    }
+    res.render('admin', { section, board });
   });
   app.get('/partner', requireUser, async (req, res) => {
     const [inquiries, applications, inquirySupport, inquiryPillars, applicationSupport, profile] = await Promise.all([
