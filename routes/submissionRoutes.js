@@ -1,5 +1,5 @@
 const express = require('express');
-const { validateInquiry } = require('../services/inquiryService');
+const { validateInquiry, normalizeEmail } = require('../services/inquiryService');
 const { createInquiryRateLimiter } = require('../services/inquiryRateLimiter');
 
 const inquiryTypes = ['donor', 'funder', 'university', 'business', 'volunteer/mentor', 'other'];
@@ -52,9 +52,29 @@ module.exports = db => {
         const found = await trx('pillar').whereIn('pillarid', pillars.map(Number)).select('pillarid');
         if (found.length !== pillars.length) return { error: 'Select valid pillars.' };
       }
+      const normalizedEmail = normalizeEmail(req.user.email);
+
+await trx.raw(
+  'SELECT pg_advisory_xact_lock(hashtext(?))',
+  [normalizedEmail]
+);
+
+const duplicateContact = await trx('contact_profile')
+  .whereRaw('LOWER(TRIM(email)) = ?', [normalizedEmail])
+  .where(function () {
+    this.whereNot('account_id', req.user.id)
+      .orWhereNull('account_id');
+  })
+  .first('contact_id');
+
+if (duplicateContact) {
+  return {
+    error: 'Unable to submit this inquiry. Please contact SRCA for assistance.'
+  };
+}
       const profile = {
         account_id: req.user.id, first_name: req.user.firstName, last_name: req.user.lastName,
-        email: req.user.email, phone: text(data.phone) || null,
+        email: normalizedEmail, phone: text(data.phone) || null,
         organization_name: data.representingOrganization === 'Yes' ? organization : null,
         organization_role: null,
         country, state_province: text(data.state) || null,
