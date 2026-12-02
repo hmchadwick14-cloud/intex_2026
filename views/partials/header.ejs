@@ -9,20 +9,20 @@
   <link rel="icon" type="image/svg+xml" href="/images/brand/favicon.svg">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body data-role="<%= currentUser && currentUser.isAdmin ? 'admin' : currentUser ? 'user' : '' %>">
+<body data-role="<%= currentUser && currentUser.isAdmin ? 'admin' : currentUser ? 'user' : '' %>" data-current-user-id="<%= currentUser ? currentUser.id : '' %>">
 <header class="site-header">
   <a class="logo" href="/">
     <img src="/images/brand/logo-mark.svg" width="78" height="54" alt="">
-    <span class="logo-text"><span data-content-key="header.brand.short">SR&amp;CA</span><small data-content-key="header.brand.full">Solomon Rise &amp; Care Association</small></span>
-  </a>
-  <nav aria-label="Main navigation">
-    <div class="nav-main">
-    <a data-content-key="header.nav.home" data-url-key="header.link.home" class="<%= page === 'home' ? 'active' : '' %>" href="/">Home</a>
-    <a data-content-key="header.nav.about" data-url-key="header.link.about" class="<%= page === 'about' ? 'active' : '' %>" href="/about">About</a>
-    <a data-content-key="header.nav.work" data-url-key="header.link.work" class="<%= page === 'work' ? 'active' : '' %>" href="/work">Our Work</a>
-    <a data-content-key="header.nav.impact" data-url-key="header.link.impact" class="<%= page === 'impact' ? 'active' : '' %>" href="/impact">Impact</a>
-    <a data-content-key="header.nav.projects" data-url-key="header.link.projects" class="<%= page === 'projects' ? 'active' : '' %>" href="/projects">Project Board</a>
-    <a data-content-key="header.nav.inquiry" data-url-key="header.link.inquiry" class="<%= page === 'inquiry' ? 'active' : '' %>" href="/inquiry">Get Involved ♡</a>
+<span class="logo-text"><span data-content-key="header.brand.short">SR&amp;C</span><small data-content-key="header.brand.full">Solomon Rise &amp; Care Association</small></span>
+</a>
+<nav aria-label="Main navigation">
+  <div class="nav-main">
+  <a data-content-key="header.nav.home" data-url-key="header.link.home" class="<%= page === 'home' ? 'active' : '' %>" href="/">Home</a>
+  <a data-content-key="header.nav.about" data-url-key="header.link.about" class="<%= page === 'about' ? 'active' : '' %>" href="/about">About</a>
+  <a data-content-key="header.nav.work" data-url-key="header.link.work" class="<%= page === 'work' ? 'active' : '' %>" href="/work">Our Work</a>
+  <a data-content-key="header.nav.impact" data-url-key="header.link.impact" class="<%= page === 'impact' ? 'active' : '' %>" href="/impact">Impact</a>
+  <a data-content-key="header.nav.projects" data-url-key="header.link.projects" class="<%= page === 'projects' ? 'active' : '' %>" href="/projects">University Projects</a>
+  <a data-content-key="header.nav.inquiry" data-url-key="header.link.inquiry" class="<%= page === 'inquiry' ? 'active' : '' %>" href="/inquiry">Get Involved ♡</a>
     </div>
     <div class="nav-actions">
     <% if (currentUser) { %>
@@ -41,8 +41,8 @@
       <a class="<%= adminSection === 'review' ? 'active' : '' %>" href="/admin/review">Review progress</a>
       <a class="<%= adminSection === 'inquiries' ? 'active' : '' %>" href="/admin/inquiries">Inquiry search</a>
       <a class="<%= adminSection === 'messages' ? 'active' : '' %>" href="/admin/messages">Messages<% if (awaiting) { %> <span class="message-new" title="Partners waiting for a reply"><%= awaiting %></span><% } %></a>
-      <a class="<%= adminSection === 'businesses' ? 'active' : '' %>" href="/admin/businesses">Businesses</a>
       <a class="<%= adminSection === 'records' ? 'active' : '' %>" href="/admin/records">Records</a>
+      <a class="<%= adminSection === 'audit' ? 'active' : '' %>" href="/admin/audit">Audit log</a>
       <a href="/?edit=1">Edit public site</a>
     </nav>
   <% } %>

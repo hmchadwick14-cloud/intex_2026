@@ -1,6 +1,7 @@
 const express = require('express');
 const { createInquiryRateLimiter } = require('../services/inquiryRateLimiter');
 const conversations = require('../services/conversationService');
+const { logAdminChange } = require('../services/auditService');
 
 // Staff side of messaging: the /admin/messages page and its reply form. Mounted behind requireAdmin.
 module.exports = db => {
@@ -43,6 +44,8 @@ module.exports = db => {
       req.session.messageNotice = { thread: `${target.kind}-${target.id}`, error: true, text: error };
     } else {
       await conversations.postMessage(db, { ...target, sender: req.user, body });
+      await logAdminChange(db, { actorId: req.user.id, action: 'send_message', table: 'conversation_message',
+        details: { kind: target.kind, submissionId: target.id } });
       req.session.messageNotice = { thread: `${target.kind}-${target.id}`, error: false, text: 'Reply sent. The partner will see it in their portal.' };
     }
     res.redirect(`/admin/messages?thread=${target.kind}-${target.id}`);

@@ -1,4 +1,4 @@
-<%- include('partials/header', { page: 'projects', title: project.name + ' | Project Board | SR&CA' }) %>
+<%- include('partials/header', { page: 'projects', title: project.name + ' | University Projects | SR&CA' }) %>
 <section class="content-section project-detail">
   <a class="project-back" href="/projects">← All projects</a>
   <div class="project-detail-layout">
@@ -12,8 +12,8 @@
     </article>
     <aside class="card project-apply">
       <h2>Interested in this project?</h2>
-      <p>Apply to partner with SR&amp;CA on <strong><%= project.name %></strong>. Tell us how you'd like to help, and our team will follow up through your portal.</p>
-      <a class="button" href="/inquiry?universityProjectId=<%= project.project_id %>">Apply to partner</a>
+      <p>Submit your ideas for <strong><%= project.name %></strong>. Tell us how you'd like to help, and our team will follow up through your portal.</p>
+      <a class="button" href="/inquiry?universityProjectId=<%= project.project_id %>">Submit Ideas</a>
       <% if (!currentUser) { %><p class="muted project-apply-note">You'll be asked to sign in or create an account first.</p><% } %>
     </aside>
   </div>

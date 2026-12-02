@@ -1,4 +1,4 @@
-# SR&CA development site
+# SR&C development site
 
 The development server connects to PostgreSQL and defaults to `srca_test` on
 `localhost:5432` as `postgres`. It listens only on `127.0.0.1`. Install

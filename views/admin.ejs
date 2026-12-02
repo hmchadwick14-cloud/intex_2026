@@ -1,8 +1,8 @@
-<%- include('partials/header', { page: 'admin', adminSection: section, title: 'Admin Workspace | SR&CA' }) %>
+<%- include('partials/header', { page: 'admin', adminSection: section, title: 'Admin Workspace | SR&C' }) %>
 
 <section class="content-section staff-section">
   <span class="eyebrow">Staff workspace</span>
-  <h1><%= { board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
+  <h1><%= { board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management', audit: 'Audit log' }[section] %></h1>
 
   <% if (section === 'board') { %>
     <% const notice = board.notice; const noticeHtml = tab => notice && notice.tab === tab && !(notice.projectId && notice.error); %>
@@ -11,11 +11,10 @@
       <button type="button" role="tab" id="tab-edit-projects" aria-controls="edit-projects" aria-selected="false" tabindex="-1">Edit projects</button>
       <button type="button" role="tab" id="tab-project-progress" aria-controls="project-progress" aria-selected="false" tabindex="-1">Projects &amp; progress</button>
       <button type="button" role="tab" id="tab-applications" aria-controls="applications" aria-selected="false" tabindex="-1">Project applications</button>
-      <button type="button" role="tab" id="tab-project-updates" aria-controls="project-updates" aria-selected="false" tabindex="-1">Project updates</button>
     </div>
     <section role="tabpanel" id="project-editor" aria-labelledby="tab-project-editor" tabindex="0">
       <h2>Add a university project</h2>
-      <p class="muted">Published projects appear on the public Project Board, where partners can apply to them.</p>
+      <p class="muted">Published projects appear on the public University Projects page, where partners can apply to them.</p>
       <% if (noticeHtml('add')) { %><p class="<%= notice.error ? 'notice' : 'success-notice' %>" role="status"><%= notice.text %></p><% } %>
       <% if (!board.pillars.length) { %>
         <p class="notice">Add pillars to the database before creating projects.</p>
@@ -61,22 +60,19 @@
     <h2>Project applications</h2>
     <div data-applications role="status">Loading applications…</div>
     </section>
-    <section role="tabpanel" id="project-updates" aria-labelledby="tab-project-updates" tabindex="0" hidden>
-    <h2>Project updates</h2>
-    <form id="project-followup-form" class="card form-card">
-      <label>University project<select name="universityProjectId" required></select></label>
-      <label>Recipient<select name="recipient" required></select></label>
-      <label>Type<select name="kind"><option value="request">Update request</option><option value="milestone">Milestone</option></select></label>
-      <label>Description<textarea name="description" required></textarea></label>
-      <label>Due date (optional)<input type="date" name="due"></label>
-      <button type="submit">Save request or milestone</button>
-    </form>
-    <h3>Project activity</h3>
-    <div data-project-updates></div>
-    </section>
   <% } else if (section === 'review') { %>
     <h2>Submitted field records</h2>
     <div data-review-records></div>
+  <% } else if (section === 'audit') { %>
+    <p class="muted">Recent admin changes, with the account that made each change and the time it occurred.</p>
+    <label>Search audit entries<input type="search" data-audit-filter placeholder="Filter by admin, action, table, or record"></label>
+    <p data-audit-count role="status"></p>
+    <div data-audit-list aria-live="polite">Loading audit entries…</div>
+    <div class="actions audit-pagination">
+      <button type="button" data-audit-prev disabled>Previous</button>
+      <span data-audit-page></span>
+      <button type="button" data-audit-next disabled>Next</button>
+    </div>
   <% } else if (section === 'inquiries' || section === 'records') { %>
     <% if (section === 'records') { %>
     <div class="admin-tabs" role="tablist" aria-label="Record collections" data-admin-tabs>
@@ -125,4 +121,5 @@
 
 <% if (['records', 'inquiries', 'board', 'businesses'].includes(section)) { %><script src="/js/inquiry-tools.js"></script><% } %>
 <% if (['records', 'inquiries', 'businesses'].includes(section)) { %><script src="/js/records.js" defer></script><% } %>
+<% if (section === 'audit') { %><script src="/js/audit-log.js" defer></script><% } %>
 <%- include('partials/footer') %>

@@ -1,4 +1,4 @@
-<%- include('partials/header', { page: 'partner', title: 'Messages | Your Portal | SR&CA' }) %>
+<%- include('partials/header', { page: 'partner', title: 'Messages | Your Portal | SR&C' }) %>
 <section class="content-section staff-section">
   <h1>Your portal</h1>
   <%- include('partials/partner-tabs', { active: 'messages', unreadTotal: threads.reduce((sum, thread) => sum + thread.unreadCount, 0) }) %>
@@ -6,7 +6,7 @@
   <h2>Messages</h2>
   <% if (notice && !selected) { %><p class="notice" role="status"><%= notice.text %></p><% } %>
   <% if (!threads.length) { %>
-    <p>Messages are linked to your submissions. Once you <a href="/inquiry">send an inquiry or apply to a project</a>, you can message the SR&amp;CA team about it here.</p>
+    <p>Messages are linked to your submissions. Once you <a href="/inquiry">send an inquiry or apply to a project</a>, you can message the SR&amp;C team about it here.</p>
   <% } else { %>
   <div class="messages-layout">
     <nav class="thread-list" aria-label="Conversations">
@@ -27,13 +27,13 @@
       <h3 id="thread-title"><%= selected.title %></h3>
       <p class="muted">Status: <%= selected.status %> · Submitted <%= selected.submittedAt.toISOString().slice(0, 10) %> · <a href="/partner#<%= selected.key %>">View submission</a></p>
       <% if (!messages.length) { %>
-        <p class="muted">No messages yet. Ask the SR&amp;CA team a question about this submission below.</p>
+        <p class="muted">No messages yet. Ask the SR&amp;C team a question about this submission below.</p>
       <% } %>
       <ol class="message-list">
         <% messages.forEach(message => { const mine = message.senderId === currentUser.id; %>
           <li class="message <%= mine ? 'message-mine' : 'message-theirs' %>">
             <p class="message-meta">
-              <strong><%= mine ? 'You' : (message.fromStaff ? 'SR&CA team · ' + message.senderName.split(' ')[0] : message.senderName) %></strong>
+              <strong><%= mine ? 'You' : (message.fromStaff ? 'SR&C team · ' + message.senderName.split(' ')[0] : message.senderName) %></strong>
               · <time datetime="<%= message.sentAt.toISOString() %>"><%= message.sentAt.toISOString().slice(0, 16).replace('T', ' ') %> UTC</time>
               <% if (message.unread) { %><span class="message-new">New</span><% } %>
             </p>
