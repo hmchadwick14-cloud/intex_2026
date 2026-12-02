@@ -1,8 +1,7 @@
-<%- include('partials/header', { page: 'admin', title: 'Messages | Admin Workspace | SR&CA' }) %>
+<%- include('partials/header', { page: 'admin', adminSection: 'messages', title: 'Messages | Admin Workspace | SR&CA' }) %>
 <section class="content-section staff-section">
   <span class="eyebrow">Staff workspace</span>
   <h1>Messages</h1>
-  <%- include('partials/admin-nav', { section: 'messages', awaitingCount }) %>
 
   <% if (requestedMissing) { %><p class="notice" role="status">That submission could not be found.</p><% } %>
   <% if (notice && (!selected || notice.thread !== selected.key)) { %><p class="notice" role="status"><%= notice.text %></p><% } %>

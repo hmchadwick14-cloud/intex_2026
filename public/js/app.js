@@ -154,8 +154,8 @@ if (inquiryProject) {
 const localUniversityProjectList = document.querySelector('[data-local-university-projects]');
 if (localUniversityProjectList) {
   localUniversityProjectList.innerHTML = universityProjects.map(project => `
-    <article class="card">
-      <small>${escapeHtml(project.pillar)}</small><h3>${escapeHtml(project.name)}</h3>
+    <article class="card project-card">
+      <span class="project-pillar">${escapeHtml(project.pillar)}</span><h3>${escapeHtml(project.name)}</h3>
       <p>${escapeHtml(project.desc)}</p>
       <a class="button" href="/inquiry?universityProjectId=local:${encodeURIComponent(project.id)}">Apply to partner</a>
     </article>`).join('');
@@ -252,8 +252,16 @@ if (inquiryForm) {
       input.disabled = !visible;
       if (!visible) input.value = '';
     });
+    // "I'm applying as a university team" shows the project list; unchecked means a general inquiry.
+    const teamToggle = inquiryForm.querySelector('[data-team-toggle]');
+    const teamProject = inquiryForm.querySelector('[data-team-project]');
+    const hasProjects = Array.from(inquiryProject.options).some(option => option.value);
+    const isProject = teamToggle.checked && hasProjects;
+    teamProject.hidden = !teamToggle.checked;
+    inquiryProject.disabled = !isProject;
+    inquiryProject.required = isProject;
+    if (!isProject && inquiryProject.selectedIndex > 0) inquiryProject.selectedIndex = 0;
     const application = inquiryForm.querySelector('[data-project-application]');
-    const isProject = Boolean(inquiryProject.value);
     inquiryPillars.hidden = Boolean(isProject);
     inquiryPillars.disabled = Boolean(isProject);
     application.hidden = !isProject;
@@ -277,6 +285,13 @@ if (inquiryForm) {
         input.focus();
         return;
       }
+    }
+
+    const teamToggle = inquiryForm.querySelector('[data-team-toggle]');
+    if (teamToggle.checked && !inquiryProject.value) {
+      alert(inquiryProject.disabled ? `There are no projects to apply to right now. Uncheck "I'm applying as a university team" to send a general inquiry.` : 'Choose the project your team is applying to.');
+      inquiryProject.focus();
+      return;
     }
 
     const pillarsSelected = data.getAll('pillars');
@@ -354,30 +369,6 @@ if (inquiryForm) {
   });
 }
 
-const projectForm = document.querySelector('#project-form');
-if (projectForm) {
-  projectForm.addEventListener('submit', event => {
-    event.preventDefault();
-    const form = new FormData(projectForm);
-    const project = { id: form.get('id') || crypto.randomUUID(), name: form.get('name').trim(), pillar: form.get('pillar'), desc: form.get('desc').trim() };
-    if (!project.name || !project.desc) { alert('Enter a project name and description.'); return; }
-    const index = universityProjects.findIndex(item => item.id === project.id);
-    if (universityProjects.some((item, i) => item.name.toLowerCase() === project.name.toLowerCase() && i !== index)) {
-      alert('A project with that name already exists.');
-      return;
-    }
-    if (index >= 0) universityProjects[index] = project;
-    else universityProjects.push(project);
-    write('universityProjects', universityProjects);
-    window.location.reload();
-  });
-  document.querySelector('[data-cancel-project-edit]').addEventListener('click', () => {
-    projectForm.reset();
-    projectForm.elements.id.value = '';
-    document.querySelector('[data-cancel-project-edit]').hidden = true;
-  });
-}
-
 const taskForm = document.querySelector('#task-form');
 const fieldProjectForm = document.querySelector('#field-project-form');
 if (fieldProjectForm) {
@@ -446,43 +437,29 @@ if (adminTasks) {
   });
 }
 
+// Ask before submitting forms that can't be undone, such as deleting a project.
+document.addEventListener('submit', event => {
+  const form = event.target.closest('form[data-confirm]');
+  if (form && !confirm(form.dataset.confirm)) event.preventDefault();
+});
+
+// Projects & progress tab: application counts for each published university project in the database.
 const adminProjects = document.querySelector('[data-admin-projects]');
 if (adminProjects) {
-  adminProjects.innerHTML = universityProjects.map(project => {
-    const projectApplications = applicationsData.filter(application => application.universityProjectId === project.id);
-    return `<article class="card list-card">
-      <h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.pillar)} Â· ${escapeHtml(project.desc)}</p>
-      <p>${projectApplications.length} application(s) · ${projectApplications.filter(application => application.status === 'Approved').length} approved</p>
-      <button type="button" data-edit-project="${escapeHtml(project.id)}">Edit project</button>
-    </article>`;
-  }).join('') || '<p>No university projects yet.</p>';
-  adminProjects.addEventListener('click', event => {
-    const button = event.target.closest('[data-edit-project]');
-    if (!button) return;
-    const project = universityProjects.find(item => item.id === button.dataset.editProject);
-    if (!project) return;
-    projectForm.elements.id.value = project.id;
-    projectForm.elements.name.value = project.name;
-    projectForm.elements.pillar.value = project.pillar;
-    projectForm.elements.desc.value = project.desc;
-    document.querySelector('[data-cancel-project-edit]').hidden = false;
-    activateAdminTab(document.querySelector('#tab-project-editor'));
-    projectForm.scrollIntoView();
-    projectForm.elements.name.focus();
-  });
+  adminProjects.textContent = 'Loading projects…';
   fetch('/api/admin/university-project-progress').then(response => {
     if (!response.ok) throw new Error('Unable to load project progress');
     return response.json();
   }).then(({ projects: databaseProjects }) => {
-    const heading = document.createElement('h3');
-    heading.textContent = 'Published database university projects';
-    const cards = databaseProjects.map(project => `<article class="card list-card">
-      <h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.pillar)} · ${escapeHtml(project.description)}</p>
-      <p>${project.applicationCount} application(s) · ${project.approvedCount} approved</p>
-    </article>`).join('') || '<p>No published database university projects.</p>';
-    adminProjects.insertAdjacentElement('afterend', heading);
-    heading.insertAdjacentHTML('afterend', cards);
-  }).catch(() => {});
+    adminProjects.innerHTML = databaseProjects.map(project => `<article class="card list-card">
+      <h3>${escapeHtml(project.name)}</h3>
+      <p class="muted">${escapeHtml(project.pillar)}</p>
+      <p>${escapeHtml(project.description)}</p>
+      <p><strong>${project.applicationCount}</strong> application(s) · <strong>${project.approvedCount}</strong> approved</p>
+    </article>`).join('') || '<p>No published university projects yet.</p>';
+  }).catch(() => {
+    adminProjects.textContent = 'Unable to load project progress. Reload the page and try again.';
+  });
 }
 
 const inquiryDetailsHtml = (inquiry, excluded) => inquiryColumns.filter(([, field]) => !excluded.includes(field) && !staffInquiryFields.includes(field))

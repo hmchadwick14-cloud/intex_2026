@@ -1,0 +1,29 @@
+<%- include('partials/header', { page: 'projects', title: project.name + ' | Project Board | SR&CA' }) %>
+<section class="content-section project-detail">
+  <a class="project-back" href="/projects">← All projects</a>
+  <div class="project-detail-layout">
+    <article class="project-detail-main">
+      <span class="project-pillar"><%= project.pillarname %></span>
+      <h1><%= project.name %></h1>
+      <p class="muted">Posted <time datetime="<%= project.created_at.toISOString() %>"><%= project.created_at.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %></time></p>
+      <% if (imageUrl) { %><img class="project-detail-image" src="<%= imageUrl %>" alt="<%= project.image_alt_text || '' %>"><% } %>
+      <h2>About this project</h2>
+      <p class="preserve-lines project-detail-description"><%= project.description %></p>
+    </article>
+    <aside class="card project-apply">
+      <h2>Interested in this project?</h2>
+      <p>Apply to partner with SR&amp;CA on <strong><%= project.name %></strong>. Tell us how you'd like to help, and our team will follow up through your portal.</p>
+      <a class="button" href="/inquiry?universityProjectId=<%= project.project_id %>">Apply to partner</a>
+      <% if (!currentUser) { %><p class="muted project-apply-note">You'll be asked to sign in or create an account first.</p><% } %>
+    </aside>
+  </div>
+  <% if (related.length) { %>
+    <section class="project-related" aria-labelledby="related-heading">
+      <h2 id="related-heading">More <%= project.pillarname %> projects</h2>
+      <ul>
+        <% related.forEach(item => { %><li><a href="/projects/<%= item.project_id %>"><%= item.name %></a></li><% }) %>
+      </ul>
+    </section>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

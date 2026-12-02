@@ -26,13 +26,25 @@
     </div>
     <div class="nav-actions">
     <% if (currentUser) { %>
-      <% if (currentUser.isAdmin) { %><a href="/admin">Admin workspace</a><% } %>
-      <a href="/partner">Your portal</a>
+      <% if (!currentUser.isAdmin) { %><a href="/partner">Your portal</a><% } %>
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="button-small">Sign out</button></form>
     <% } else { %>
       <a class="nav-cta <%= page === 'login' ? 'active' : '' %>" href="/login">Sign in</a>
     <% } %>
     </div>
   </nav>
+  <% if (currentUser && currentUser.isAdmin) { %>
+    <% const adminSection = locals.adminSection || ''; const awaiting = locals.adminAwaitingCount || 0; %>
+    <nav class="admin-bar" aria-label="Admin workspace">
+      <span class="admin-bar-label">Admin</span>
+      <a class="<%= adminSection === 'board' ? 'active' : '' %>" href="/admin/board">Project board</a>
+      <a class="<%= adminSection === 'review' ? 'active' : '' %>" href="/admin/review">Review progress</a>
+      <a class="<%= adminSection === 'inquiries' ? 'active' : '' %>" href="/admin/inquiries">Inquiry search</a>
+      <a class="<%= adminSection === 'messages' ? 'active' : '' %>" href="/admin/messages">Messages<% if (awaiting) { %> <span class="message-new" title="Partners waiting for a reply"><%= awaiting %></span><% } %></a>
+      <a class="<%= adminSection === 'businesses' ? 'active' : '' %>" href="/admin/businesses">Businesses</a>
+      <a class="<%= adminSection === 'records' ? 'active' : '' %>" href="/admin/records">Records</a>
+      <a href="/?edit=1">Edit public site</a>
+    </nav>
+  <% } %>
 </header>
 <main>

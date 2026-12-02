@@ -1,59 +1,57 @@
-<%- include('partials/header', { page: 'admin', title: 'Admin Workspace | SR&CA' }) %>
+<%- include('partials/header', { page: 'admin', adminSection: section, title: 'Admin Workspace | SR&CA' }) %>
 
 <section class="content-section staff-section">
   <span class="eyebrow">Staff workspace</span>
-  <h1><%= { tasks: 'Field reports & projects', board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
-  <%- include('partials/admin-nav', { section, awaitingCount }) %>
+  <h1><%= { board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
 
-  <% if (section === 'tasks') { %>
-    <div class="admin-tabs" role="tablist" aria-label="Field report sections" data-admin-tabs>
-      <button type="button" role="tab" id="tab-create-task" aria-controls="create-task" aria-selected="true">Create report</button>
-      <button type="button" role="tab" id="tab-tasks" aria-controls="tasks" aria-selected="false" tabindex="-1">Reports</button>
-      <button type="button" role="tab" id="tab-field-projects" aria-controls="field-projects" aria-selected="false" tabindex="-1">Field projects</button>
-    </div>
-    <section role="tabpanel" id="create-task" aria-labelledby="tab-create-task" tabindex="0">
-    <h2>Create a field report</h2>
-    <form id="task-form" class="card form-card">
-      <label>Task name<input name="name" required></label>
-      <label>Field Project<select name="fieldProjectId" data-field-project-options required></select></label>
-      <label>Items to complete (one per line)<textarea name="items" required></textarea></label>
-      <label>Due date<input type="date" name="due" required></label>
-      <button type="submit">Save task draft</button>
-    </form>
-    </section>
-    <section role="tabpanel" id="tasks" aria-labelledby="tab-tasks" tabindex="0" hidden>
-    <h2>Reports</h2>
-    <div data-admin-tasks></div>
-    </section>
-    <section role="tabpanel" id="field-projects" aria-labelledby="tab-field-projects" tabindex="0" hidden>
-      <h2>Field projects</h2>
-      <form id="field-project-form" class="card form-card">
-        <input type="hidden" name="id" value="">
-        <label>Field project name<input name="name" required></label>
-        <label>Pillar<select name="pillar" data-field-pillar-options></select></label>
-        <label>Description<textarea name="desc" required></textarea></label>
-        <button type="submit">Save field project</button>
-        <button type="button" class="button-light" data-cancel-field-project hidden>Cancel edit</button>
-      </form>
-      <div data-admin-field-projects></div>
-    </section>
-  <% } else if (section === 'board') { %>
+  <% if (section === 'board') { %>
+    <% const notice = board.notice; const noticeHtml = tab => notice && notice.tab === tab && !(notice.projectId && notice.error); %>
     <div class="admin-tabs" role="tablist" aria-label="Project board sections" data-admin-tabs>
-      <button type="button" role="tab" id="tab-project-editor" aria-controls="project-editor" aria-selected="true">Post or edit project</button>
+      <button type="button" role="tab" id="tab-project-editor" aria-controls="project-editor" aria-selected="true">Add project</button>
+      <button type="button" role="tab" id="tab-edit-projects" aria-controls="edit-projects" aria-selected="false" tabindex="-1">Edit projects</button>
       <button type="button" role="tab" id="tab-project-progress" aria-controls="project-progress" aria-selected="false" tabindex="-1">Projects &amp; progress</button>
       <button type="button" role="tab" id="tab-applications" aria-controls="applications" aria-selected="false" tabindex="-1">Project applications</button>
       <button type="button" role="tab" id="tab-project-updates" aria-controls="project-updates" aria-selected="false" tabindex="-1">Project updates</button>
     </div>
     <section role="tabpanel" id="project-editor" aria-labelledby="tab-project-editor" tabindex="0">
-    <h2>Post or edit a public university project</h2>
-    <form id="project-form" class="card form-card">
-      <input type="hidden" name="id" value="">
-      <label>Project name<input name="name" required></label>
-      <label>Pillar<select name="pillar" data-university-pillar-options></select></label>
-      <label>Description<textarea name="desc" required></textarea></label>
-      <button type="submit">Publish project</button>
-      <button type="button" class="button-light" data-cancel-project-edit hidden>Cancel edit</button>
-    </form>
+      <h2>Add a university project</h2>
+      <p class="muted">Published projects appear on the public Project Board, where partners can apply to them.</p>
+      <% if (noticeHtml('add')) { %><p class="<%= notice.error ? 'notice' : 'success-notice' %>" role="status"><%= notice.text %></p><% } %>
+      <% if (!board.pillars.length) { %>
+        <p class="notice">Add pillars to the database before creating projects.</p>
+      <% } else { %>
+        <div class="card">
+          <%- include('partials/project-form', { action: '/admin/projects', values: notice && notice.tab === 'add' && notice.values || {}, pillars: board.pillars, statuses: board.statuses, submitLabel: 'Add project', idPrefix: 'new-project' }) %>
+        </div>
+      <% } %>
+    </section>
+    <section role="tabpanel" id="edit-projects" aria-labelledby="tab-edit-projects" tabindex="0" hidden>
+      <h2>Edit projects</h2>
+      <% if (noticeHtml('edit')) { %><p class="<%= notice.error ? 'notice' : 'success-notice' %>" role="status"><%= notice.text %></p><% } %>
+      <% if (!board.universityProjects.length) { %>
+        <p>No university projects yet. Use <strong>Add project</strong> to create one.</p>
+      <% } %>
+      <% board.universityProjects.forEach(project => {
+           const thisNotice = notice && notice.tab === 'edit' && notice.error && notice.projectId === project.id ? notice : null;
+           const values = thisNotice ? thisNotice.values : project; %>
+        <details class="card list-card project-edit-card" id="project-<%= project.id %>" <%= thisNotice ? 'open' : '' %>>
+          <summary>
+            <span class="project-edit-title"><strong><%= project.name %></strong> <span class="status-tag status-<%= project.status %>"><%= project.status %></span></span>
+            <span class="muted"><%= project.pillar %> · <%= project.applicationCount %> <%= project.applicationCount === 1 ? 'application' : 'applications' %></span>
+            <span class="project-edit-action" aria-hidden="true">Edit</span>
+          </summary>
+          <% if (thisNotice) { %><p class="<%= thisNotice.error ? 'notice' : 'success-notice' %>" role="status"><%= thisNotice.text %></p><% } %>
+          <%- include('partials/project-form', { action: '/admin/projects/' + project.id, values, pillars: board.pillars, statuses: board.statuses, submitLabel: 'Save changes', idPrefix: 'project-' + project.id }) %>
+          <form method="post" action="/admin/projects/<%= project.id %>/delete" class="project-delete" data-confirm="Delete &quot;<%= project.name %>&quot;? This can't be undone.">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <% if (project.applicationCount) { %>
+              <p class="muted">This project has applications, so it can't be deleted. Set it to Archived to hide it.</p>
+            <% } else { %>
+              <button type="submit" class="button-small button-danger">Delete project</button>
+            <% } %>
+          </form>
+        </details>
+      <% }) %>
     </section>
     <section role="tabpanel" id="project-progress" aria-labelledby="tab-project-progress" tabindex="0" hidden>
     <h2>Projects & progress</h2>

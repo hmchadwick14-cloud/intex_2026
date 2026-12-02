@@ -130,6 +130,21 @@ async function getSubmissionSummary(db, kind, id) {
   };
 }
 
+// How many threads have a partner waiting for a staff reply (the partner sent the last message).
+async function countAwaitingThreads(db) {
+  const { rows } = await db.raw(`
+    SELECT count(*)::int AS count FROM (
+      SELECT DISTINCT ON (m.conversationid) m.senderaccountid, c.account_id
+      FROM conversation_message m
+      JOIN submission_conversation sc ON sc.conversationid = m.conversationid
+      LEFT JOIN inquiry i ON i.inquiryid = sc.inquiryid
+      LEFT JOIN project_application a ON a.applicationid = sc.applicationid
+      JOIN contact_profile c ON c.contact_id = COALESCE(i.contact_id, a.contact_id)
+      ORDER BY m.conversationid, m.sentat DESC, m.messageid DESC
+    ) last WHERE last.senderaccountid = last.account_id`);
+  return rows[0].count;
+}
+
 async function postMessage(db, { kind, id, sender, body }) {
   const { conversationColumn } = kinds[kind];
   return db.transaction(async trx => {
@@ -184,5 +199,5 @@ function threadSummarySql(db, kind, alias) {
 
 module.exports = {
   MAX_MESSAGE_LENGTH, isValidKind, isValidId, validateMessage, canAccess,
-  listMessages, listPartnerThreads, listStaffThreads, getSubmissionSummary, postMessage, markRead, threadSummarySql
+  listMessages, listPartnerThreads, listStaffThreads, countAwaitingThreads, getSubmissionSummary, postMessage, markRead, threadSummarySql
 };
