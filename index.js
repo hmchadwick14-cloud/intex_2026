@@ -7,10 +7,13 @@ const { emailPattern, hashPassword, verifyPassword, safeNext, requireUser, requi
 const { createInquiryRateLimiter } = require('./services/inquiryRateLimiter');
 const createInquiryRoutes = require('./routes/submissionRoutes');
 const createAdminSubmissionRoutes = require('./routes/adminSubmissionRoutes');
+const createMfaRoutes = require('./routes/mfaRoutes');
+const { parseEncryptionKey, factorFingerprint } = require('./services/mfa');
 
-function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
+function createApp({ sessionSecret = process.env.SESSION_SECRET, mfaEncryptionKey = process.env.MFA_ENCRYPTION_KEY } = {}) {
   if (!sessionSecret || sessionSecret.length < 32) throw new Error('Set SESSION_SECRET to at least 32 characters.');
   if (process.env.NODE_ENV === 'production') throw new Error('Production requires a persistent session store; this development setup uses MemoryStore.');
+  const mfaKey = parseEncryptionKey(mfaEncryptionKey);
   const app = express();
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
@@ -34,9 +37,12 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
     if (req.session.accountId) {
       const account = await db('user_account as u')
         .leftJoin('staff_user as s', 's.userid', 'u.accountid')
-        .select('u.accountid', 'u.userfirstname', 'u.userlastname', 'u.useremail', 's.staffrole', 's.mfa_enabled')
+        .leftJoin('staff_mfa_factor as f', 'f.staff_user_id', 's.userid')
+        .select('u.accountid', 'u.userfirstname', 'u.userlastname', 'u.useremail', 's.staffrole', 's.mfa_enabled', 'f.encrypted_totp_secret', 'f.verified_at')
         .where({ 'u.accountid': req.session.accountId, 'u.accountisactive': true }).first();
-      if (account && !account.mfa_enabled) {
+      const needsMfa = account && (String(account.staffrole || '').toLowerCase() === 'admin' || account.mfa_enabled);
+      if (account && (!needsMfa || (account.mfa_enabled && account.verified_at &&
+          account.encrypted_totp_secret && req.session.mfaFingerprint === factorFingerprint(account.encrypted_totp_secret)))) {
         req.user = { id: account.accountid, firstName: account.userfirstname, lastName: account.userlastname,
           email: account.useremail, isAdmin: String(account.staffrole || '').toLowerCase() === 'admin' };
         res.locals.currentUser = req.user;
@@ -90,17 +96,33 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
     const password = typeof req.body.password === 'string' && req.body.password.length <= 128 ? req.body.password : '';
     const next = safeNext(req.body.next);
     const account = await db('user_account as u').leftJoin('staff_user as s', 'u.accountid', 's.userid')
-      .select('u.accountid', 'u.passwordhash', 'u.accountisactive', 's.mfa_enabled')
+      .select('u.accountid', 'u.passwordhash', 'u.accountisactive', 's.staffrole', 's.mfa_enabled')
       .whereRaw('lower(u.useremail) = ?', [email]).first();
     const valid = await verifyPassword(password, account && account.passwordhash);
-    if (!account || !valid || !account.accountisactive || account.mfa_enabled) {
-      return res.status(401).render('login', { error: 'Sign-in failed. Check your credentials; MFA-enabled accounts are not yet supported.', next });
+    if (!account || !valid || !account.accountisactive) {
+      return res.status(401).render('login', { error: 'Sign-in failed. Check your credentials.', next });
     }
     req.session.regenerate(err => {
       if (err) return res.status(500).send('Unable to start a session.');
+      if (String(account.staffrole || '').toLowerCase() === 'admin' || account.mfa_enabled) {
+        req.session.mfaPending = { accountId: account.accountid, next, expiresAt: Date.now() + 10 * 60 * 1000 };
+        return res.redirect('/mfa');
+      }
       req.session.accountId = account.accountid;
       res.redirect(next);
     });
+  });
+  app.use('/mfa', createMfaRoutes(db, mfaKey));
+  app.get('/mfa-recovery', (req, res) => {
+    if (!req.user || !req.session.recoveryCodes) return res.redirect('/login');
+    res.render('mfa-recovery', { codes: req.session.recoveryCodes });
+  });
+  app.post('/mfa-recovery', (req, res) => {
+    if (!req.user || !req.session.recoveryCodes) return res.redirect('/login');
+    const destination = req.session.mfaNext;
+    delete req.session.recoveryCodes;
+    delete req.session.mfaNext;
+    res.redirect(destination);
   });
   app.post('/logout', (req, res, next) => req.session.destroy(err => {
     if (err) return next(err);

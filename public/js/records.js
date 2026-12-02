@@ -18,7 +18,7 @@ const recordTitle = (key, item) => {
 document.querySelectorAll('[data-collection-export]').forEach(button => {
   const key = button.dataset.collectionExport;
   button.disabled = collections[key].length === 0;
-  button.addEventListener('click', () => downloadCsv(recordsToCsv(collections[key]), `${key}.csv`));
+  button.addEventListener('click', () => downloadCsv(recordsToCsv(collections[key]), `${key === 'tasks' ? 'field-reports' : key}.csv`));
 });
 
 document.querySelectorAll('[data-collection]').forEach(container => {

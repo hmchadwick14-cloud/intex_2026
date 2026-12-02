@@ -8,6 +8,7 @@ window before starting it:
 ```powershell
 $env:PGDATABASE = 'srca_test'
 $env:PGPASSFILE = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
+$env:MFA_ENCRYPTION_KEY = Read-Host 'Enter your saved MFA encryption key'
 $bytes = New-Object byte[] 32
 [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 $env:SESSION_SECRET = [Convert]::ToBase64String($bytes)
@@ -19,7 +20,8 @@ Visit `http://localhost:3000`. Set `PGHOST`, `PGPORT`, `PGUSER`, and
 match those values; do not put credentials in the repository. The development
 database must have the existing schema, the
 [project application migration](migrations/001_project_application_inquiry_fields.sql),
-and configured pillars. A schema reference is available in
+[staff MFA migration](migrations/002_staff_mfa_replay_protection.sql), and
+configured pillars. A schema reference is available in
 [srca_test_schema.sql](srca_test_schema.sql).
 
 Visitors may browse the public pages and published database projects without
@@ -29,11 +31,15 @@ signed-in account's submissions. Submission contact details are a shared
 profile: submitting again updates the profile displayed for all submissions.
 Existing password hashes in other formats are not supported.
 
-**Development only:** Sessions are stored in server memory and disappear on
-restart. The server refuses to run with `NODE_ENV=production`. Email
-verification, password recovery, MFA, HTTPS configuration and a persistent
-session store are not implemented. MFA-enabled staff cannot sign in. Do not
-deploy this configuration or use it for real personal information.
+Admins must enroll an authenticator and verify a code after entering their
+password. Follow [MFA-SETUP.md](MFA-SETUP.md) to create and protect the required
+encryption key, enroll accounts, and prepare for deployment.
+
+**Development only:** Sessions and rate limits are stored in server memory and
+disappear on restart. The server refuses to run with `NODE_ENV=production`.
+Email verification, password recovery, HTTPS configuration and a persistent
+session store are not implemented. Do not deploy this configuration or use it
+for real personal information.
 
 The admin workspace requires an active account with `staff_user.staffrole`
 equal to `admin`. To create a new admin account, configure the same PostgreSQL
@@ -44,10 +50,10 @@ Inquiry search, filters, email drafts, and CSV export use the loaded database
 inquiries. Admins can update an inquiry's status; the change and its history
 are saved together, and the submitter sees the status in the service portal.
 Other inquiry edits, deletion, project-application approvals and sending
-responses are not connected. Other records tabs, task management, businesses,
+responses are not connected. Other records tabs, field report management, businesses,
 project editing and the public-page editor remain browser-local prototypes.
 They do not modify database submissions or public projects, send email, or
-deploy field tasks. Existing browser-local demo submissions are not migrated.
+deploy field reports. Existing browser-local demo submissions are not migrated.
 
 Run existing tests with `npm test`. To also run the database write test,
 set `PGPASSFILE` and `PGDATABASE` as above, then:

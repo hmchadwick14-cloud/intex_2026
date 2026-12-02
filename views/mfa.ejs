@@ -1,0 +1,19 @@
+<%- include('partials/header', { page: 'login', title: 'Authenticator verification | SR&CA' }) %>
+<section class="content-section narrow-section">
+  <h1><%= secret ? 'Set up Google Authenticator' : 'Verify your sign-in' %></h1>
+  <% if (error) { %><p class="notice" role="alert"><%= error %></p><% } %>
+  <% if (secret) { %>
+    <p>In Google Authenticator, add an account and scan this QR code. You can also enter the setup key manually. Keep it private.</p>
+    <img src="<%= qrCode %>" alt="Google Authenticator setup QR code" width="220" height="220">
+    <p>Setup key: <strong><%= secret %></strong></p>
+  <% } else { %>
+    <p>Enter the current code from your authenticator app or one of your recovery codes.</p>
+  <% } %>
+  <form method="post" action="/mfa" class="card form-card">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Authenticator or recovery code<input name="code" autocomplete="one-time-code" maxlength="20" required></label>
+    <button type="submit"><%= secret ? 'Confirm setup' : 'Verify' %></button>
+  </form>
+  <p><a href="/login">Start over</a></p>
+</section>
+<%- include('partials/footer') %>

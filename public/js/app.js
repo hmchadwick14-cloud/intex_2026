@@ -324,7 +324,7 @@ if (taskForm) {
   taskForm.addEventListener('submit', event => {
     event.preventDefault();
     const task = Object.fromEntries(new FormData(taskForm));
-    if (!task.name.trim() || !task.items.trim()) { alert('Enter a task name and items to complete.'); return; }
+    if (!task.name.trim() || !task.items.trim()) { alert('Enter a report name and items to complete.'); return; }
     task.status = 'Draft';
     tasks.push(task);
     write('tasks', tasks);
@@ -340,7 +340,7 @@ if (adminTasks) {
       <p>${escapeHtml(task.project)} · Due ${escapeHtml(task.due)} · ${escapeHtml(task.status || 'Assigned (legacy demo)')}</p>
       <p class="preserve-lines">${escapeHtml(task.items || 'No items specified.')}</p>
       ${task.status === 'Draft' ? `<button type="button" data-deploy-task="${index}">Mark ready for field app</button>` : ''}
-    </article>`).join('') : '<p>No tasks yet.</p>';
+    </article>`).join('') : '<p>No reports yet.</p>';
   adminTasks.addEventListener('click', event => {
     const button = event.target.closest('[data-deploy-task]');
     if (!button) return;
@@ -357,7 +357,7 @@ if (adminProjects) {
     const projectRecords = records.filter(record => record.project === project.name);
     return `<article class="card list-card">
       <h3>${escapeHtml(project.name)}</h3><p>${escapeHtml(project.pillar)} · ${escapeHtml(project.desc)}</p>
-      <p>${projectTasks.length} task(s) · ${projectRecords.length} field record(s) · ${projectRecords.filter(record => record.status === 'Approved').length} approved</p>
+      <p>${projectTasks.length} field report(s) · ${projectRecords.length} field record(s) · ${projectRecords.filter(record => record.status === 'Approved').length} approved</p>
       <button type="button" data-edit-project="${index}">Edit project</button>
     </article>`;
   }).join('') || '<p>No projects yet.</p>';

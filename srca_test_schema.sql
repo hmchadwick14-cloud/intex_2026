@@ -641,6 +641,7 @@ CREATE TABLE public.staff_mfa_factor (
     encrypted_totp_secret text,
     verified_at timestamp without time zone,
     recovery_codes_hash text,
+    last_totp_step bigint,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
