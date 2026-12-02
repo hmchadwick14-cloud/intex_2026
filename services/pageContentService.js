@@ -29,6 +29,82 @@ function safeLink(value) {
   return false;
 }
 
+const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[character]));
+
+function publishedRow(content, page, key) {
+  return (page && content[`${page}:${key}`]) || content[`shared:${key}`];
+}
+
+function replaceAttribute(attributes, name, value) {
+  const escaped = escapeHtml(value);
+  const matcher = new RegExp(`(\\b${name}\\s*=\\s*)(["'])(.*?)\\2`, 'i');
+  if (matcher.test(attributes)) return attributes.replace(matcher, (_match, prefix, quote) => `${prefix}${quote}${escaped}${quote}`);
+  return `${attributes} ${name}="${escaped}"`;
+}
+
+// Apply only published values to the EJS output. Replacing text through escaping
+// keeps the content data-only while preserving line breaks and the keyed markup.
+function renderPublishedHtml(html, content, page) {
+  if (!content || !Object.keys(content).length) return html;
+  const keyPattern = /\bdata-content-key\s*=\s*(["'])(.*?)\1/i;
+  const textEdits = [];
+  const keyedStart = /<([a-z][\w:-]*)\b([^>]*\bdata-content-key\s*=\s*(?:"[^"]*"|'[^']*')[^>]*)>/gi;
+  let start;
+  while ((start = keyedStart.exec(html))) {
+    const [, tag, attributes] = start;
+    if (/\bdata-content-type\s*=\s*(["'])image\1/i.test(attributes)) continue;
+    const keyMatch = attributes.match(keyPattern);
+    const row = keyMatch && publishedRow(content, page, keyMatch[2]);
+    if (!row || row.type !== 'text' || !row.value) continue;
+
+    const tags = new RegExp(`<\\/?${tag}\\b[^>]*>`, 'gi');
+    tags.lastIndex = keyedStart.lastIndex;
+    let depth = 1;
+    let closing;
+    let token;
+    while ((token = tags.exec(html))) {
+      if (/^<\//.test(token[0])) depth -= 1;
+      else if (!/\/>$/.test(token[0])) depth += 1;
+      if (!depth) { closing = token; break; }
+    }
+    if (!closing) continue;
+    const value = escapeHtml(row.value).replace(/\r\n|\r|\n/g, '<br>');
+    textEdits.push({ start: keyedStart.lastIndex, end: closing.index, value });
+  }
+  textEdits.sort((a, b) => b.start - a.start).forEach(edit => {
+    html = `${html.slice(0, edit.start)}${edit.value}${html.slice(edit.end)}`;
+  });
+
+  html = html.replace(/<([a-z][\w:-]*)\b([^>]*\bdata-url-key\s*=\s*(["'])(.*?)\3[^>]*)>/gi,
+    (whole, tag, attributes, _quote, key) => {
+      const row = publishedRow(content, page, key);
+      if (!row || row.type !== 'url' || !safeLink(row.value)) return whole;
+      return `<${tag}${replaceAttribute(attributes, 'href', row.value)}>`;
+    });
+
+  html = html.replace(/<([a-z][\w:-]*)\b([^>]*)>/gi, (whole, tag, attributes) => {
+    const keyMatch = attributes.match(keyPattern);
+    if (!keyMatch || !/\bdata-content-type\s*=\s*(["'])image\1/i.test(attributes)) return whole;
+    const row = publishedRow(content, page, keyMatch[2]);
+    if (!row || row.type !== 'image' || !safeImage(row.value)) return whole;
+    if (tag.toLowerCase() === 'img') {
+      return `<${tag}${replaceAttribute(replaceAttribute(attributes, 'src', row.value), 'alt', row.alt || '')}>`;
+    }
+    if (!/\bdata-edit-background\s*=/.test(attributes)) return whole;
+    let updated = replaceAttribute(attributes, 'data-edit-background', row.value);
+    const styleMatch = updated.match(/\bstyle\s*=\s*(["'])(.*?)\1/i);
+    const style = styleMatch ? styleMatch[2] : '';
+    const photo = `url("${row.value}")`;
+    const nextStyle = /--banner-photo\s*:/.test(style)
+      ? style.replace(/--banner-photo\s*:\s*[^;]*/i, `--banner-photo:${photo}`)
+      : `${style}${style && !style.trimEnd().endsWith(';') ? ';' : ''}--banner-photo:${photo}`;
+    return `<${tag}${replaceAttribute(updated, 'style', nextStyle)}>`;
+  });
+  return html;
+}
+
 function validateEntry(entry) {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
       !validPage(entry.page) || typeof entry.key !== 'string' || !keyPattern.test(entry.key) || entry.key.length > 150 ||
@@ -179,4 +255,4 @@ async function storeImage(dataUrl) {
   return publicUrl;
 }
 
-module.exports = { pageSlugs, validPage, readPublished, listDrafts, saveDrafts, publishDrafts, discardDrafts, storeImage };
+module.exports = { pageSlugs, validPage, readPublished, renderPublishedHtml, listDrafts, saveDrafts, publishDrafts, discardDrafts, storeImage };

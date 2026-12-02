@@ -49,10 +49,21 @@ app.use(session(sessionOptions));
   app.use(async (req, res, next) => {
     const pageByPath = { '/': 'home', '/about': 'about', '/work': 'work', '/impact': 'impact',
       '/projects': 'projects', '/inquiry': 'inquiry', '/login': 'login' };
-    const page = pageByPath[req.path];
-    if (!page) return next();
+    if (req.path.startsWith('/api/')) return next();
+    const pathname = req.path.replace(/\/+$/, '') || '/';
+    const page = pageByPath[pathname];
     try {
-      res.locals.sitePageContent = await pageContent.readPublished(db, ['shared', page]);
+      res.locals.sitePageContent = await pageContent.readPublished(db, page ? ['shared', page] : ['shared']);
+      const render = res.render.bind(res);
+      res.render = (view, locals, callback) => {
+        if (typeof locals === 'function') { callback = locals; locals = {}; }
+        return render(view, locals || {}, (error, html) => {
+          if (error) return callback ? callback(error) : next(error);
+          const output = pageContent.renderPublishedHtml(html, res.locals.sitePageContent, page);
+          if (callback) return callback(null, output);
+          return res.send(output);
+        });
+      };
       next();
     } catch (error) { next(error); }
   });
