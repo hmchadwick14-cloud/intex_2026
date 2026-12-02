@@ -31,17 +31,20 @@ function calculateImpactMetrics(records) {
         };
     });
 }
+
 async function getPublicImpactMetrics(db) {
     const records = await db('field_entry as fe')
         .join('field_entry_metric as fm',
             'fe.entryid', 'fm.entryid')
-        .join('project_business as pb',
-            'fe.projectbusinessid', 'pb.projectbusinessid')
+        .join('field_project as fp',
+            'fe.field_project_id', 'fp.project_id')
+        .join('project as pr',
+            'fp.project_id', 'pr.project_id')
         .join('pillar as p',
-            'pb.pillarid', 'p.pillarid')
+            'pr.pillar_id', 'p.pillarid')
         .where('fe.reviewstatus', 'approved')
         .where('fe.is_public', true)
-        .where('pb.publication_status', 'published')
+        .where('pr.publication_status', 'published')
         .whereRaw('LOWER(fm.metrictype) = ?', ['people served'])
         .select(
             'p.pillarname as pillar',
@@ -55,6 +58,7 @@ async function getPublicImpactMetrics(db) {
         }))
     );
 }
+
 module.exports = {
     calculateImpactMetrics,
     getPublicImpactMetrics
