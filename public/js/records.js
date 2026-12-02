@@ -20,7 +20,7 @@ const adminAction = async (url, method) => {
 };
 const recordTitle = (key, item) => {
   if (typeof item === 'string') return item;
-  if (key === 'users') return `${item.email} Â· ${item.role}`;
+  if (key === 'users') return `${item.email} — ${item.role}`;
   if (key === 'records') return `${fieldProjects.find(project => project.id === item.fieldProjectId)?.name || item.business || 'Field record'} Â· ${item.status || 'Pending'}`;
   return item.name || 'Record';
 };
