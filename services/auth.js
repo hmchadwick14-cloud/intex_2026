@@ -22,7 +22,7 @@ async function verifyPassword(password, hash) {
 
 function safeNext(value) {
   return typeof value === 'string' && /^\/(?!\/)/.test(value) && !value.includes('\\')
-    ? value : '/partner';
+    ? value : '/';
 }
 
 function requireUser(req, res, next) {

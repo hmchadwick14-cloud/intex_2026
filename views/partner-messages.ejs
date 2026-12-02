@@ -1,0 +1,56 @@
+<%- include('partials/header', { page: 'partner', title: 'Messages | Your Portal | SR&CA' }) %>
+<section class="content-section staff-section">
+  <h1>Your portal</h1>
+  <%- include('partials/partner-tabs', { active: 'messages', unreadTotal: threads.reduce((sum, thread) => sum + thread.unreadCount, 0) }) %>
+
+  <h2>Messages</h2>
+  <% if (notice && !selected) { %><p class="notice" role="status"><%= notice.text %></p><% } %>
+  <% if (!threads.length) { %>
+    <p>Messages are linked to your submissions. Once you <a href="/inquiry">send an inquiry or apply to a project</a>, you can message the SR&amp;CA team about it here.</p>
+  <% } else { %>
+  <div class="messages-layout">
+    <nav class="thread-list" aria-label="Conversations">
+      <ul>
+        <% threads.forEach(thread => { %>
+          <li>
+            <a href="/partner/messages?thread=<%= thread.key %>" <%- selected && selected.key === thread.key ? 'aria-current="page"' : '' %>>
+              <strong><%= thread.title %></strong>
+              <span class="muted"><%= thread.status %> · <%= thread.messageCount %> <%= thread.messageCount === 1 ? 'message' : 'messages' %></span>
+              <% if (thread.unreadCount) { %><span class="message-new"><%= thread.unreadCount %> new</span><% } %>
+            </a>
+          </li>
+        <% }) %>
+      </ul>
+    </nav>
+
+    <section class="card thread-view" aria-labelledby="thread-title">
+      <h3 id="thread-title"><%= selected.title %></h3>
+      <p class="muted">Status: <%= selected.status %> · Submitted <%= selected.submittedAt.toISOString().slice(0, 10) %> · <a href="/partner#<%= selected.key %>">View submission</a></p>
+      <% if (!messages.length) { %>
+        <p class="muted">No messages yet. Ask the SR&amp;CA team a question about this submission below.</p>
+      <% } %>
+      <ol class="message-list">
+        <% messages.forEach(message => { const mine = message.senderId === currentUser.id; %>
+          <li class="message <%= mine ? 'message-mine' : 'message-theirs' %>">
+            <p class="message-meta">
+              <strong><%= mine ? 'You' : (message.fromStaff ? 'SR&CA team · ' + message.senderName.split(' ')[0] : message.senderName) %></strong>
+              · <time datetime="<%= message.sentAt.toISOString() %>"><%= message.sentAt.toISOString().slice(0, 16).replace('T', ' ') %> UTC</time>
+              <% if (message.unread) { %><span class="message-new">New</span><% } %>
+            </p>
+            <p class="preserve-lines"><%= message.body %></p>
+          </li>
+        <% }) %>
+      </ol>
+      <% if (notice) { %><p class="<%= notice.error ? 'notice' : 'muted' %>" role="status"><%= notice.text %></p><% } %>
+      <form method="post" action="/partner/messages" class="form-card message-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="kind" value="<%= selected.kind %>">
+        <input type="hidden" name="id" value="<%= selected.id %>">
+        <label>Your message<textarea name="message" rows="4" maxlength="<%= maxMessageLength %>" required></textarea></label>
+        <button type="submit" class="button-small">Send message</button>
+      </form>
+    </section>
+  </div>
+  <% } %>
+</section>
+<%- include('partials/footer') %>
