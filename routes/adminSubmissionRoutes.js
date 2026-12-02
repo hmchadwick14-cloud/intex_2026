@@ -52,30 +52,31 @@ module.exports = db => {
   router.get('/applications', async (req, res) => {
     const rows = await db('project_application as a')
       .join('contact_profile as c', 'c.contact_id', 'a.contact_id')
-      .join('project_business as p', 'p.projectbusinessid', 'a.projectbusinessid')
-      .select(...contactColumns, 'a.applicationid', 'a.inquirytype', 'a.givingrange', 'a.applicationstatus',
+      .join('project as p', 'p.project_id', 'a.university_project_id')
+      .select(...contactColumns, 'a.applicationid', 'a.university_project_id', 'a.inquirytype', 'a.givingrange', 'a.applicationstatus',
         'a.consentforcontact', 'a.sourcepage', 'a.submittedat', 'a.projectplan', 'a.assistanceneeded',
-        'a.otherdetails', 'p.entityname',
+        'a.otherdetails', 'p.name',
         db.raw('ARRAY(SELECT s.supporttype FROM project_application_support s WHERE s.applicationid = a.applicationid ORDER BY s.supporttype) AS support'))
       .orderBy('a.submittedat', 'desc').orderBy('a.applicationid', 'desc');
     res.json({ applications: rows.map(row => ({
       id: row.applicationid, ...contactFields(row), type: row.inquirytype, givingRange: row.givingrange,
-      status: row.applicationstatus, universityProjectId: row.projectbusinessid, contactConsent: row.consentforcontact, sourcePage: row.sourcepage,
-      submittedAt: row.submittedat, project: row.entityname, projectPlan: row.projectplan,
+      status: row.applicationstatus, universityProjectId: row.university_project_id, contactConsent: row.consentforcontact, sourcePage: row.sourcepage,
+      submittedAt: row.submittedat, project: row.name, projectPlan: row.projectplan,
       projectAssistance: row.assistanceneeded, projectDetails: row.otherdetails, support: row.support
     })) });
   });
 
   router.get('/university-project-progress', async (req, res) => {
-    const projects = await db('project_business as p')
-      .join('pillar as pi', 'pi.pillarid', 'p.pillarid')
-      .leftJoin('project_application as a', 'a.projectbusinessid', 'p.projectbusinessid')
-      .select('p.projectbusinessid as universityProjectId', 'p.entityname as name', 'p.entitydescription as description', 'pi.pillarname as pillar')
+    const projects = await db('project as p')
+      .join('university_project as u', 'u.project_id', 'p.project_id')
+      .join('pillar as pi', 'pi.pillarid', 'p.pillar_id')
+      .leftJoin('project_application as a', 'a.university_project_id', 'p.project_id')
+      .select('p.project_id as universityProjectId', 'p.name', 'p.description', 'pi.pillarname as pillar')
       .count('a.applicationid as applicationCount')
       .count({ approvedCount: db.raw("CASE WHEN a.applicationstatus = 'Approved' THEN 1 END") })
-      .where({ 'p.entitytype': 'project', 'p.publication_status': 'published' })
-      .groupBy('p.projectbusinessid', 'p.entityname', 'p.entitydescription', 'pi.pillarname')
-      .orderBy('p.projectbusinessid');
+      .where({ 'p.publication_status': 'published' })
+      .groupBy('p.project_id', 'p.name', 'p.description', 'pi.pillarname')
+      .orderBy('p.project_id');
     res.json({ projects: projects.map(project => ({
       ...project, applicationCount: Number(project.applicationCount), approvedCount: Number(project.approvedCount)
     })) });

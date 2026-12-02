@@ -42,7 +42,7 @@
     <label data-university hidden>University and program<input name="university"></label>
     <label>University project (optional)<select name="universityProjectId" data-university-project-options>
       <option value="">General inquiry</option>
-      <% projects.forEach(project => { %><option value="<%= project.projectbusinessid %>" <%= String(projectSelection || '') === String(project.projectbusinessid) ? 'selected' : '' %>><%= project.entityname %></option><% }) %>
+      <% projects.forEach(project => { %><option value="<%= project.project_id %>" <%= String(projectSelection || '') === String(project.project_id) ? 'selected' : '' %>><%= project.name %></option><% }) %>
     </select></label>
     <fieldset data-project-application hidden disabled>
       <legend>Project application</legend>

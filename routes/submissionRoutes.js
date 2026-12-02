@@ -44,9 +44,9 @@ module.exports = db => {
 
     const result = await db.transaction(async trx => {
       if (isProject) {
-        const found = await trx('project_business').where({
-          projectbusinessid: Number(universityProjectId), entitytype: 'project', publication_status: 'published'
-        }).first('projectbusinessid');
+        const found = await trx('project as p').join('university_project as u', 'u.project_id', 'p.project_id')
+          .where({ 'p.project_id': Number(universityProjectId), 'p.publication_status': 'published' })
+          .forUpdate('p').first('p.project_id');
         if (!found) return { error: 'Select a published university project.' };
       } else {
         const found = await trx('pillar').whereIn('pillarid', pillars.map(Number)).select('pillarid');
@@ -71,7 +71,7 @@ module.exports = db => {
           contact_consent_recorded_at: trx.fn.now()
         };
         const existing = await trx('project_application').where({
-          contact_id: contact.contact_id, projectbusinessid: Number(universityProjectId)
+          contact_id: contact.contact_id, university_project_id: Number(universityProjectId)
         }).first('applicationid');
         let applicationId;
         if (existing) {
@@ -80,7 +80,7 @@ module.exports = db => {
           await trx('project_application_support').where({ applicationid: applicationId }).del();
         } else {
           const [application] = await trx('project_application').insert({
-            ...applicationValues, contact_id: contact.contact_id, projectbusinessid: Number(universityProjectId)
+            ...applicationValues, contact_id: contact.contact_id, university_project_id: Number(universityProjectId)
           }).returning('applicationid');
           applicationId = application.applicationid;
         }

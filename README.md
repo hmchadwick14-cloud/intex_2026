@@ -20,8 +20,10 @@ Visit `http://localhost:3000`. Set `PGHOST`, `PGPORT`, `PGUSER`, and
 match those values; do not put credentials in the repository. The development
 database must have the existing schema, the
 [project application migration](migrations/001_project_application_inquiry_fields.sql),
-[staff MFA migration](migrations/002_staff_mfa_replay_protection.sql), and
-configured pillars. A schema reference is available in
+[staff MFA migration](migrations/002_staff_mfa_replay_protection.sql),
+[project/business migration](migrations/003_split_projects_and_businesses.sql),
+and configured pillars. See [PROJECT-MIGRATION.md](PROJECT-MIGRATION.md) before
+running migration 003 on another database. A schema reference is available in
 [srca_test_schema.sql](srca_test_schema.sql).
 
 Visitors may browse the public pages and published database projects without

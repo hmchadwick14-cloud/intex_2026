@@ -31,7 +31,7 @@
   <% }) %>
   <% applications.forEach(application => { %>
     <details class="card list-card">
-      <summary><strong>Project: <%= application.entityname %></strong> · <%= application.applicationstatus %></summary>
+      <summary><strong>Project: <%= application.name %></strong> · <%= application.applicationstatus %></summary>
       <% if (application.inquirytype) { %><p><strong>Inquiry type:</strong> <%= application.inquirytype %></p><% } %>
       <% if (application.givingrange) { %><p><strong>Giving range:</strong> <%= application.givingrange %></p><% } %>
       <p><strong>Support:</strong> <%= applicationSupport.filter(item => item.applicationid === application.applicationid).map(item => item.supporttype).join(', ') %></p>

@@ -81,16 +81,27 @@ test('database-backed accounts, submissions, and authorization', { skip: process
   try {
     const pillar = await db('pillar').where('pillarname', 'Education').first();
     assert.ok(pillar, 'Education pillar must exist in the development database');
-    const rows = await db('project_business').insert([
-      { entitytype: 'project', entityname: `Test published ${suffix}`, entitydescription: 'Temporary test project', pillarid: pillar.pillarid, publication_status: 'published' },
-      { entitytype: 'project', entityname: `Test draft ${suffix}`, entitydescription: 'Temporary test project', pillarid: pillar.pillarid, publication_status: 'draft' }
-    ]).returning('projectbusinessid');
-    projectIds.push(...rows.map(row => row.projectbusinessid));
+    await db.transaction(async trx => {
+      const rows = await trx('project').insert([
+        { project_type: 'university', name: `Test published ${suffix}`, description: 'Temporary test project', pillar_id: pillar.pillarid, publication_status: 'published' },
+        { project_type: 'university', name: `Test draft ${suffix}`, description: 'Temporary test project', pillar_id: pillar.pillarid, publication_status: 'draft' },
+        { project_type: 'field', name: `Test field ${suffix}`, description: 'Temporary test project', pillar_id: pillar.pillarid, publication_status: 'published' }
+      ]).returning('project_id');
+      projectIds.push(...rows.map(row => row.project_id));
+      await trx('university_project').insert(rows.slice(0, 2).map(row => ({ project_id: row.project_id })));
+      await trx('field_project').insert({ project_id: rows[2].project_id });
+    });
+    await assert.rejects(db.transaction(async trx => {
+      await trx('project').insert({ project_type: 'field', name: 'Missing subtype', description: 'Test', pillar_id: pillar.pillarid });
+    }), { code: '23514' });
+    await assert.rejects(db('university_project').insert({ project_id: projectIds[2] }), { code: '23503' });
+    await assert.rejects(db('field_project').where('project_id', projectIds[2]).del(), { code: '23514' });
     const a = client(), b = client(), anonymous = client();
     const publicPage = await anonymous.get('/projects');
     assert.equal(publicPage.response.status, 200);
     assert.match(publicPage.body, new RegExp(`Test published ${suffix}`));
     assert.doesNotMatch(publicPage.body, new RegExp(`Test draft ${suffix}`));
+    assert.doesNotMatch(publicPage.body, new RegExp(`Test field ${suffix}`));
     assert.equal((await anonymous.get('/admin/records')).response.status, 302);
     assert.equal((await anonymous.get('/api/admin/inquiries')).response.status, 401);
     assert.equal((await anonymous.get('/api/admin/applications')).response.status, 401);
@@ -117,6 +128,17 @@ test('database-backed accounts, submissions, and authorization', { skip: process
     assert.notEqual(storedFactor.encrypted_totp_secret, factor.secret);
     assert.ok(!storedFactor.recovery_codes_hash.includes(factor.codes[0]));
     const { encryptSecret, parseEncryptionKey } = require('../services/mfa');
+    await db('staff_mfa_factor').where('staff_user_id', accountIds[2])
+      .update({ encrypted_totp_secret: encryptSecret(factor.secret, crypto.randomBytes(32), accountIds[2]) });
+    assert.equal((await provisionedAdmin.get('/admin/records')).response.status, 302);
+    await provisionedAdmin.get('/login');
+    await provisionedAdmin.post('/login', { email: provisionedEmail, password: register.password });
+    await provisionedAdmin.get('/mfa');
+    const unavailable = await provisionedAdmin.post('/mfa', { code: factor.code });
+    assert.equal(unavailable.response.status, 503);
+    assert.match(unavailable.body, /Authenticator temporarily unavailable/);
+    assert.equal((await provisionedAdmin.post('/mfa', { code: factor.codes[9] })).response.status, 302);
+    assert.equal((await provisionedAdmin.get('/admin/records')).response.status, 200);
     await db('staff_mfa_factor').where('staff_user_id', accountIds[2])
       .update({ encrypted_totp_secret: encryptSecret(factor.secret, parseEncryptionKey(mfaKey), accountIds[2]) });
     assert.equal((await provisionedAdmin.get('/admin/records')).response.status, 302, 'Changed factor invalidates existing sessions');
@@ -154,8 +176,9 @@ test('database-backed accounts, submissions, and authorization', { skip: process
       accountId: accountIds[1], email: emails[1], name: 'Imposter' };
     assert.equal((await a.post('/api/submissions', inquiry, true, 'bad-token')).response.status, 403);
     assert.equal((await a.post('/api/submissions', inquiry, true)).response.status, 201);
-    assert.equal((await a.post('/api/submissions', { ...inquiry, project: String(projectIds[1]) }, true)).response.status, 400);
-    assert.equal((await a.post('/api/submissions', { ...inquiry, type: 'Donor', givingRange: '10,000+', project: String(projectIds[0]), pillars: [], projectPlan: `Private plan ${suffix}` }, true)).response.status, 201);
+    assert.equal((await a.post('/api/submissions', { ...inquiry, universityProjectId: String(projectIds[1]) }, true)).response.status, 400);
+    assert.equal((await a.post('/api/submissions', { ...inquiry, universityProjectId: String(projectIds[2]) }, true)).response.status, 400);
+    assert.equal((await a.post('/api/submissions', { ...inquiry, type: 'Donor', givingRange: '10,000+', universityProjectId: String(projectIds[0]), pillars: [], projectPlan: `Private plan ${suffix}` }, true)).response.status, 201);
     assert.equal((await a.post('/api/submissions', { ...inquiry, pillars: ['2147483648'] }, true)).response.status, 400);
     const profiles = await db('contact_profile').whereIn('account_id', accountIds);
     assert.equal(profiles.length, 1, 'Submissions reuse the signed-in account profile');
@@ -192,9 +215,26 @@ test('database-backed accounts, submissions, and authorization', { skip: process
     assert.deepEqual(adminInquiry.pillars, ['Education']);
     assert.deepEqual(adminInquiry.support, ['funding']);
     assert.equal(adminApplication.email, emails[0]);
+    assert.equal(adminApplication.universityProjectId, projectIds[0]);
     assert.equal(adminApplication.givingRange, '10,000+');
     assert.deepEqual(adminApplication.support, ['funding']);
     assert.equal(adminApplication.project, `Test published ${suffix}`);
+    const progress = await b.get('/api/admin/university-project-progress');
+    assert.equal(progress.response.status, 200);
+    const progressProject = JSON.parse(progress.body).projects.find(item => item.universityProjectId === projectIds[0]);
+    assert.equal(progressProject.applicationCount, 1);
+    assert.equal(JSON.parse(progress.body).projects.some(item => item.universityProjectId === projectIds[2]), false);
+    await assert.rejects(db('project_application').where('applicationid', adminApplication.id)
+      .update({ university_project_id: projectIds[2] }), { code: '23503' });
+    await assert.rejects(db('task').insert({
+      field_project_id: projectIds[0], taskname: 'Wrong project type', taskduedate: '2026-01-01', taskstatus: 'draft'
+    }), { code: '23503' });
+    await assert.rejects(db('field_entry').insert({
+      field_project_id: projectIds[0], entrytype: 'visit', entrydate: '2026-01-01', recordedbyuserid: accountIds[2]
+    }), { code: '23503' });
+    await assert.rejects(db('project_update').insert({
+      project_id: projectIds[2], application_id: adminApplication.id, update_type: 'request', description: 'Wrong project'
+    }), { code: '23503' });
     assert.equal(Object.hasOwn(adminInquiry, 'passwordhash'), false);
 
     const statusPath = `/api/admin/inquiries/${adminInquiry.id}/status`;
@@ -261,7 +301,7 @@ test('database-backed accounts, submissions, and authorization', { skip: process
       }
       await db('user_account').whereIn('accountid', accountIds).del();
     }
-    if (projectIds.length) await db('project_business').whereIn('projectbusinessid', projectIds).del();
+    if (projectIds.length) await db('project').whereIn('project_id', projectIds).del();
     await new Promise(resolve => server.close(resolve));
     await db.destroy();
   }

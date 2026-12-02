@@ -6,9 +6,9 @@
     <% projects.forEach(project => { %>
       <article class="card">
         <small><%= project.pillarname %></small>
-        <h3><%= project.entityname %></h3>
-        <p><%= project.entitydescription %></p>
-        <a href="/inquiry?universityProjectId=<%= project.projectbusinessid %>">Apply to partner</a>
+        <h3><%= project.name %></h3>
+        <p><%= project.description %></p>
+        <a href="/inquiry?universityProjectId=<%= project.project_id %>">Apply to partner</a>
       </article>
     <% }) %>
   </div>

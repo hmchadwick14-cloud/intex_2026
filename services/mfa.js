@@ -1,6 +1,13 @@
 const crypto = require('node:crypto');
 const { generateSecret, generateURI, verify } = require('otplib');
 
+class MfaSecretError extends Error {
+  constructor() {
+    super('Stored MFA secret could not be decrypted. Check the configured encryption key and factor data.');
+    this.name = 'MfaSecretError';
+  }
+}
+
 function parseEncryptionKey(value) {
   if (typeof value !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(value)) {
     throw new Error('Set MFA_ENCRYPTION_KEY to a base64-encoded 32-byte key.');
@@ -22,12 +29,18 @@ function encryptSecret(secret, key, accountId) {
 
 function decryptSecret(value, key, accountId) {
   const parts = typeof value === 'string' ? value.split('.') : [];
-  if (parts.length !== 3) throw new Error('Invalid encrypted MFA secret.');
+  if (parts.length !== 3) throw new MfaSecretError();
   const [iv, tag, encrypted] = parts.map(part => Buffer.from(part, 'base64'));
+  if (iv.length !== 12 || tag.length !== 16 || !encrypted.length) throw new MfaSecretError();
   const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
   decipher.setAAD(Buffer.from(String(accountId)));
   decipher.setAuthTag(tag);
-  return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString('utf8');
+  const plaintext = decipher.update(encrypted);
+  try {
+    return Buffer.concat([plaintext, decipher.final()]).toString('utf8');
+  } catch {
+    throw new MfaSecretError();
+  }
 }
 
 function createRecoveryCodes() {
@@ -50,5 +63,5 @@ async function verifyTotp(secret, token, lastStep) {
 
 module.exports = {
   parseEncryptionKey, encryptSecret, decryptSecret, createRecoveryCodes,
-  hashRecoveryCode, factorFingerprint, verifyTotp, generateSecret, generateURI
+  hashRecoveryCode, factorFingerprint, verifyTotp, generateSecret, generateURI, MfaSecretError
 };

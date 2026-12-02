@@ -8,7 +8,7 @@ const { createInquiryRateLimiter } = require('./services/inquiryRateLimiter');
 const createInquiryRoutes = require('./routes/submissionRoutes');
 const createAdminSubmissionRoutes = require('./routes/adminSubmissionRoutes');
 const createMfaRoutes = require('./routes/mfaRoutes');
-const { parseEncryptionKey, factorFingerprint } = require('./services/mfa');
+const { parseEncryptionKey, factorFingerprint, MfaSecretError } = require('./services/mfa');
 
 function createApp({ sessionSecret = process.env.SESSION_SECRET, mfaEncryptionKey = process.env.MFA_ENCRYPTION_KEY } = {}) {
   if (!sessionSecret || sessionSecret.length < 32) throw new Error('Set SESSION_SECRET to at least 32 characters.');
@@ -136,15 +136,17 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET, mfaEncryptionKe
   app.get('/home', (req, res) => res.redirect('/'));
   for (const page of ['about', 'work', 'impact']) app.get(`/${page}`, (req, res) => res.render(page));
   app.get('/projects', async (req, res) => {
-    const projects = await db('project_business as p').join('pillar as pi', 'pi.pillarid', 'p.pillarid')
-      .select('p.projectbusinessid', 'p.entityname', 'p.entitydescription', 'pi.pillarname')
-      .where({ 'p.entitytype': 'project', 'p.publication_status': 'published' }).orderBy('p.projectbusinessid');
+    const projects = await db('project as p').join('university_project as u', 'u.project_id', 'p.project_id')
+      .join('pillar as pi', 'pi.pillarid', 'p.pillar_id')
+      .select('p.project_id', 'p.name', 'p.description', 'pi.pillarname')
+      .where({ 'p.publication_status': 'published' }).orderBy('p.project_id');
     res.render('projects', { projects });
   });
   app.get('/inquiry', async (req, res) => {
     const [projects, pillars] = await Promise.all([
-      db('project_business').select('projectbusinessid', 'entityname')
-        .where({ entitytype: 'project', publication_status: 'published' }).orderBy('projectbusinessid'),
+      db('project as p').join('university_project as u', 'u.project_id', 'p.project_id')
+        .select('p.project_id', 'p.name')
+        .where('p.publication_status', 'published').orderBy('p.project_id'),
       db('pillar').select('pillarid', 'pillarname').orderBy('pillarid')
     ]);
     res.render('inquiry', { projects, pillars, projectSelection: req.query.universityProjectId });
@@ -162,9 +164,9 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET, mfaEncryptionKe
         .select('i.inquiryid', 'i.inquirytype', 'i.inquirystatus', 'i.message_body', 'i.inquirydate', 'i.givingrange', 'i.sourcepage')
         .orderBy('i.inquirydate', 'desc'),
       db('project_application as a').join('contact_profile as c', 'c.contact_id', 'a.contact_id')
-        .join('project_business as p', 'p.projectbusinessid', 'a.projectbusinessid')
+        .join('project as p', 'p.project_id', 'a.university_project_id')
         .where('c.account_id', req.user.id)
-        .select('a.applicationid', 'a.applicationstatus', 'a.inquirytype', 'a.givingrange', 'a.projectplan', 'a.assistanceneeded', 'a.otherdetails', 'a.submittedat', 'a.sourcepage', 'p.entityname')
+        .select('a.applicationid', 'a.applicationstatus', 'a.inquirytype', 'a.givingrange', 'a.projectplan', 'a.assistanceneeded', 'a.otherdetails', 'a.submittedat', 'a.sourcepage', 'p.name')
         .orderBy('a.submittedat', 'desc'),
       db('inquiry_support as s').join('inquiry as i', 'i.inquiryid', 's.inquiryid')
         .join('contact_profile as c', 'c.contact_id', 'i.contact_id')
@@ -182,6 +184,11 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET, mfaEncryptionKe
   });
   app.use((req, res) => res.status(404).render('404'));
   app.use((err, req, res, next) => {
+    if (err instanceof MfaSecretError) {
+      console.error('MFA verification failed: stored factor could not be decrypted; check the configured MFA encryption key and factor data.');
+      if (res.headersSent) return next(err);
+      return res.status(503).render('mfa-unavailable');
+    }
     console.error('Request failed:', err.code || err.name);
     if (res.headersSent) return next(err);
     if (req.originalUrl.startsWith('/api/')) return res.status(500).json({ success: false, message: 'Server error. Please try again later.' });
