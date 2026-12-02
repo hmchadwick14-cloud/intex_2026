@@ -5,7 +5,7 @@
   <p class="notice">Development only: submissions are saved in the test database. Admins can view them, but responses are not yet connected. Do not enter real personal information.</p>
   <% if (!currentUser) { %>
     <p>Sign in or create an account to submit an inquiry or project application.</p>
-    <a href="/login?next=<%= encodeURIComponent('/inquiry' + (/^\d+$/.test(String(projectSelection || '')) ? '?project=' + projectSelection : '')) %>">Sign in</a>
+    <a href="/login?next=<%= encodeURIComponent('/inquiry' + (projectSelection ? '?universityProjectId=' + projectSelection : '')) %>">Sign in</a>
   <% } else { %>
   <form id="inquiry-form" class="card form-card">
     <label>Inquiry type
@@ -40,9 +40,9 @@
       <select name="givingRange" data-edit-options><option value="">Select a range</option><option>0–100</option><option>100–1,000</option><option>1,000–10,000</option><option>10,000+</option></select>
     </label>
     <label data-university hidden>University and program<input name="university"></label>
-    <label>Project (optional)<select name="project">
+    <label>University project (optional)<select name="universityProjectId" data-university-project-options>
       <option value="">General inquiry</option>
-      <% projects.forEach(project => { %><option value="<%= project.projectbusinessid %>"><%= project.entityname %></option><% }) %>
+      <% projects.forEach(project => { %><option value="<%= project.projectbusinessid %>" <%= String(projectSelection || '') === String(project.projectbusinessid) ? 'selected' : '' %>><%= project.entityname %></option><% }) %>
     </select></label>
     <fieldset data-project-application hidden disabled>
       <legend>Project application</legend>

@@ -53,7 +53,17 @@ Other inquiry edits, deletion, project-application approvals and sending
 responses are not connected. Other records tabs, field report management, businesses,
 project editing and the public-page editor remain browser-local prototypes.
 They do not modify database submissions or public projects, send email, or
-deploy field reports. Existing browser-local demo submissions are not migrated.
+deploy field reports. The migration described below handles legacy project-linked
+browser-local records; other browser-local demo submissions are not migrated.
+
+In the browser-local prototype, `fieldProjects`, `universityProjects`, `tasks`,
+`records`, `applications`, and `inquiries` are separate local-storage collections.
+Field tasks and records reference field projects by `fieldProjectId`; local
+university applications reference university projects by `universityProjectId`.
+The public database Project Board and its applications remain separate from
+these browser-local prototype collections. A one-time browser migration retains
+legacy `projects` as university projects and creates field-project links for old
+tasks and records.
 
 Run existing tests with `npm test`. To also run the database write test,
 set `PGPASSFILE` and `PGDATABASE` as above, then:

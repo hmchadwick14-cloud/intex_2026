@@ -2,15 +2,16 @@
 <section class="content-section">
   <h1>Partner with purpose.</h1>
   <div class="card-grid">
-    <% if (!projects.length) { %><p>No published projects are available yet.</p><% } %>
+    <% if (!projects.length) { %><p>No database-published university projects are available yet.</p><% } %>
     <% projects.forEach(project => { %>
       <article class="card">
         <small><%= project.pillarname %></small>
         <h3><%= project.entityname %></h3>
         <p><%= project.entitydescription %></p>
-        <a href="/inquiry?project=<%= project.projectbusinessid %>">Apply to partner</a>
+        <a href="/inquiry?universityProjectId=<%= project.projectbusinessid %>">Apply to partner</a>
       </article>
     <% }) %>
   </div>
+  <div class="card-grid" data-local-university-projects></div>
 </section>
 <%- include('partials/footer') %>

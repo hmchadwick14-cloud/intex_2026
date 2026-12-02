@@ -10,16 +10,12 @@ const isSafeImage = value => {
 const isSafeLink = value => typeof value === 'string' && !/[\s\\]/.test(value) &&
   /^(\/(?!\/)|#|https:\/\/[^/]|mailto:.|tel:.)/i.test(value);
 
-// Returns an error message, or '' when the projects can be saved.
-const projectError = projects => {
-  const names = projects.map(project => project.name.trim().toLowerCase());
-  if (names.some(name => !name) || projects.some(project => !project.desc.trim())) return 'Every project needs a name and description.';
+// Returns an error message, or '' when university projects can be saved.
+const projectError = universityProjects => {
+  const names = universityProjects.map(project => project.name.trim().toLowerCase());
+  if (names.some(name => !name) || universityProjects.some(project => !project.desc.trim())) return 'Every project needs a name and description.';
   return new Set(names).size === names.length ? '' : 'Two projects cannot have the same name.';
 };
-
-// All renames are applied in one pass, so swapping two names works.
-const renameProjects = (items, renames) => items.map(item =>
-  renames.has(item.project) ? { ...item, project: renames.get(item.project) } : item);
 
 if (typeof document !== 'undefined') (() => {
   const pages = [['/', 'Home'], ['/about', 'About'], ['/work', 'Our Work'], ['/impact', 'Impact'],
@@ -138,7 +134,7 @@ if (typeof document !== 'undefined') (() => {
     main.querySelectorAll('[data-project-field]').forEach(element => {
       const index = Number(element.closest('[data-project-card]').dataset.projectCard);
       const property = element.dataset.projectField;
-      addField(element, projectStore, 'project', `${index}:${property}`, projects[index][property], {
+      addField(element, projectStore, 'project', `${index}:${property}`, universityProjects[index][property], {
         label: { name: 'Project name', pillar: 'Pillar', desc: 'Project description' }[property], index, property
       });
     });
@@ -378,14 +374,11 @@ if (typeof document !== 'undefined') (() => {
     const entries = [[shared.key, shared.draft], [page.key, page.draft]];
     const changes = Array.from(allFields).filter(field => field.kind === 'project' && isChanged(field));
     if (changes.length) {
-      const updated = projects.map(project => ({ ...project }));
+      const updated = universityProjects.map(project => ({ ...project }));
       changes.forEach(field => { updated[field.index][field.property] = valueOf(field); });
       const error = projectError(updated);
       if (error) { status.textContent = error; return; }
-      const renames = new Map(projects.map((project, index) => [project.name, updated[index].name])
-        .filter(([before, after]) => before !== after));
-      entries.push(['projects', updated]);
-      if (renames.size) ['tasks', 'records', 'inquiries'].forEach(key => entries.push([key, renameProjects(read(key, []), renames)]));
+      entries.push(['universityProjects', updated]);
     }
     try {
       saveAll(entries);

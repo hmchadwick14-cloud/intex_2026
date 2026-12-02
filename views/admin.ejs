@@ -2,7 +2,7 @@
 
 <section class="content-section staff-section">
   <span class="eyebrow">Staff workspace · development</span>
-  <h1><%= { tasks: 'Field reports & projects', board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
+  <h1><%= { tasks: 'Field tasks & projects', board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
   <p class="notice">Inquiry statuses can be changed in the database; other inquiry details and applications are read-only. Other admin tools remain browser-local prototypes. Do not use them for real work.</p>
   <nav class="admin-nav" aria-label="Admin navigation">
     <a href="/admin/tasks" <%- section === 'tasks' ? 'aria-current="page"' : '' %>>Field reports</a>
@@ -16,24 +16,36 @@
 
   <% if (section === 'tasks') { %>
     <div class="admin-tabs" role="tablist" aria-label="Field report sections" data-admin-tabs>
-      <button type="button" role="tab" id="tab-create-task" aria-controls="create-task" aria-selected="true">Create report</button>
-      <button type="button" role="tab" id="tab-tasks" aria-controls="tasks" aria-selected="false" tabindex="-1">Reports</button>
+      <button type="button" role="tab" id="tab-create-task" aria-controls="create-task" aria-selected="true">Create task</button>
+      <button type="button" role="tab" id="tab-tasks" aria-controls="tasks" aria-selected="false" tabindex="-1">Tasks</button>
+      <button type="button" role="tab" id="tab-field-projects" aria-controls="field-projects" aria-selected="false" tabindex="-1">Field projects</button>
     </div>
     <section role="tabpanel" id="create-task" aria-labelledby="tab-create-task" tabindex="0">
-    <h2>Create a field report</h2>
+    <h2>Create a field task</h2>
     <form id="task-form" class="card form-card">
-      <label>Report name<input name="name" required></label>
-      <label>Project<select name="project" data-project-options required></select></label>
+      <label>Task name<input name="name" required></label>
+      <label>Field Project<select name="fieldProjectId" data-field-project-options required></select></label>
       <label>Items to complete (one per line)<textarea name="items" required></textarea></label>
       <label>Due date<input type="date" name="due" required></label>
-      <button type="submit">Save report draft</button>
+      <button type="submit">Save task draft</button>
     </form>
-    <p>Create a project on the <a class="text-link" href="/admin/board">project board</a> before assigning reports to it.</p>
     </section>
     <section role="tabpanel" id="tasks" aria-labelledby="tab-tasks" tabindex="0" hidden>
-    <h2>Reports</h2>
-    <p class="muted">Marking a report ready is a local demonstration; it does not deploy to the separate field app.</p>
+    <h2>Tasks</h2>
+    <p class="muted">Marking a task ready is a local demonstration; it does not deploy to the separate field app.</p>
     <div data-admin-tasks></div>
+    </section>
+    <section role="tabpanel" id="field-projects" aria-labelledby="tab-field-projects" tabindex="0" hidden>
+      <h2>Field projects</h2>
+      <form id="field-project-form" class="card form-card">
+        <input type="hidden" name="id" value="">
+        <label>Field project name<input name="name" required></label>
+        <label>Pillar<select name="pillar" data-field-pillar-options></select></label>
+        <label>Description<textarea name="desc" required></textarea></label>
+        <button type="submit">Save field project</button>
+        <button type="button" class="button-light" data-cancel-field-project hidden>Cancel edit</button>
+      </form>
+      <div data-admin-field-projects></div>
     </section>
   <% } else if (section === 'board') { %>
     <div class="admin-tabs" role="tablist" aria-label="Project board sections" data-admin-tabs>
@@ -43,11 +55,11 @@
       <button type="button" role="tab" id="tab-project-updates" aria-controls="project-updates" aria-selected="false" tabindex="-1">Project updates</button>
     </div>
     <section role="tabpanel" id="project-editor" aria-labelledby="tab-project-editor" tabindex="0">
-    <h2>Post or edit a public project</h2>
+    <h2>Post or edit a public university project</h2>
     <form id="project-form" class="card form-card">
-      <input type="hidden" name="index" value="">
+      <input type="hidden" name="id" value="">
       <label>Project name<input name="name" required></label>
-      <label>Pillar<select name="pillar" data-pillar-options></select></label>
+      <label>Pillar<select name="pillar" data-university-pillar-options></select></label>
       <label>Description<textarea name="desc" required></textarea></label>
       <button type="submit">Publish project locally</button>
       <button type="button" class="button-light" data-cancel-project-edit hidden>Cancel edit</button>
@@ -66,7 +78,7 @@
     <h2>Project updates</h2>
     <p class="muted">Legacy demo applications only: requests and milestones are saved on this device and do not affect database applications. No notification is sent automatically.</p>
     <form id="project-followup-form" class="card form-card">
-      <label>Project<select name="project" required></select></label>
+      <label>University project<select name="universityProjectId" required></select></label>
       <label>Recipient<select name="recipient" required></select></label>
       <label>Type<select name="kind"><option value="request">Update request</option><option value="milestone">Milestone</option></select></label>
       <label>Description<textarea name="description" required></textarea></label>
@@ -85,7 +97,7 @@
     <% if (section === 'records') { %>
     <div class="admin-tabs" role="tablist" aria-label="Record collections" data-admin-tabs>
       <button type="button" role="tab" id="tab-inquiry-records" aria-controls="inquiry-records" aria-selected="true">Inquiries</button>
-      <% for (const [key, label] of [['users', 'Users'], ['projects', 'Projects'], ['tasks', 'Field reports'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
+      <% for (const [key, label] of [['users', 'Users'], ['fieldProjects', 'Field projects'], ['universityProjects', 'University projects'], ['applications', 'Applications'], ['tasks', 'Field tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
         <button type="button" role="tab" id="tab-collection-<%= key %>" aria-controls="collection-<%= key %>" aria-selected="false" tabindex="-1"><%= label %></button>
       <% } %>
     </div>
@@ -106,7 +118,7 @@
     <div data-inquiry-list role="status">Loading inquiries…</div>
     <% if (section === 'records') { %>
     </section>
-    <% for (const [key, label] of [['users', 'Users'], ['projects', 'Projects'], ['tasks', 'Field reports'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
+    <% for (const [key, label] of [['users', 'Users'], ['fieldProjects', 'Field projects'], ['universityProjects', 'University projects'], ['applications', 'Applications'], ['tasks', 'Field tasks'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
       <section role="tabpanel" id="collection-<%= key %>" aria-labelledby="tab-collection-<%= key %>" tabindex="0" hidden>
         <h2><%= label %></h2>
         <button type="button" data-collection-export="<%= key %>">Export <%= label %> as CSV</button>
