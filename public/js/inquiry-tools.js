@@ -43,11 +43,6 @@ function inquiryResponseState(inquiry, now = new Date()) {
   return today >= deadline ? 'overdue' : 'waiting';
 }
 
-function inquiryEmailLink(email, body = '') {
-  const bodyParam = body ? `&body=${encodeURIComponent(body)}` : '';
-  return `mailto:${encodeURIComponent(email).replace(/%40/i, '@')}?subject=${encodeURIComponent('SRC&A Inquiry Response')}${bodyParam}`;
-}
-
 function inquiriesForEmail(inquiries, email) {
   const normalized = String(email || '').trim().toLowerCase();
   return normalized ? inquiries.filter(inquiry =>
@@ -90,6 +85,18 @@ function inquiriesToCsv(inquiries, columns = inquiryColumns) {
   return [columns.map(([label]) => csvCell(label)).join(','), ...rows].join('\r\n');
 }
 
+const applicationColumns = [
+  ['University project', 'project'], ['Name', 'name'], ['Email', 'email'], ['Phone', 'phone'], ['Status', 'status'],
+  ['Applicant type', 'type'], ['Organization and role', 'organization'], ['University and program', 'university'],
+  ['Country', 'country'], ['State', 'state'], ['Type of support', 'support'], ['Giving range', 'givingRange'],
+  ['Project completion plan', 'projectPlan'], ['Assistance needed', 'projectAssistance'], ['Other project details', 'projectDetails'],
+  ['Contact consent', 'contactConsent'], ['Submitted', 'submittedAt']
+];
+
+function applicationsToCsv(applications) {
+  return inquiriesToCsv(applications, applicationColumns);
+}
+
 function recordsToCsv(records) {
   const rows = records.map(record => typeof record === 'string' ? { name: record } : record);
   const fields = [...new Set(rows.flatMap(row => Object.keys(row)))];
@@ -108,4 +115,4 @@ function downloadCsv(csv, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-if (typeof module !== 'undefined') module.exports = { inquiryStatuses, inquiryColumns, inquiryValues, inquiryEmailLink, inquiriesForEmail, filterInquiries, inquiriesToCsv, inquiryResponseState, recordsToCsv, approvedProjectApplications, projectRecipients };
+if (typeof module !== 'undefined') module.exports = { inquiryStatuses, inquiryColumns, inquiryValues, inquiriesForEmail, filterInquiries, inquiriesToCsv, applicationsToCsv, inquiryResponseState, recordsToCsv, approvedProjectApplications, projectRecipients };

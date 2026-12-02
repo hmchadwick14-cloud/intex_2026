@@ -2,15 +2,14 @@
 
 <section class="content-section staff-section">
   <span class="eyebrow">Staff workspace</span>
-  <h1><%= { board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management', audit: 'Audit log' }[section] %></h1>
+  <h1><%= { board: 'University projects', review: 'Field reports', records: 'Users', inquiries: 'Inquiries', businesses: 'Business management', audit: 'Audit log' }[section] %></h1>
 
   <% if (section === 'board') { %>
     <% const notice = board.notice; const noticeHtml = tab => notice && notice.tab === tab && !(notice.projectId && notice.error); %>
-    <div class="admin-tabs" role="tablist" aria-label="Project board sections" data-admin-tabs>
+    <div class="admin-tabs" role="tablist" aria-label="University projects sections" data-admin-tabs>
       <button type="button" role="tab" id="tab-project-editor" aria-controls="project-editor" aria-selected="true">Add project</button>
       <button type="button" role="tab" id="tab-edit-projects" aria-controls="edit-projects" aria-selected="false" tabindex="-1">Edit projects</button>
-      <button type="button" role="tab" id="tab-project-progress" aria-controls="project-progress" aria-selected="false" tabindex="-1">Projects &amp; progress</button>
-      <button type="button" role="tab" id="tab-applications" aria-controls="applications" aria-selected="false" tabindex="-1">Project applications</button>
+      <button type="button" role="tab" id="tab-applications" aria-controls="applications" aria-selected="false" tabindex="-1">University applications</button>
     </div>
     <section role="tabpanel" id="project-editor" aria-labelledby="tab-project-editor" tabindex="0">
       <h2>Add a university project</h2>
@@ -38,26 +37,24 @@
             <span class="project-edit-title"><strong><%= project.name %></strong> <span class="status-tag status-<%= project.status %>"><%= project.status %></span></span>
             <span class="muted"><%= project.pillar %> · <%= project.applicationCount %> <%= project.applicationCount === 1 ? 'application' : 'applications' %></span>
             <span class="project-edit-action" aria-hidden="true">Edit</span>
+            <% if (!project.applicationCount) { %>
+              <button type="submit" form="delete-project-<%= project.id %>" class="button-small button-danger" aria-label="Delete <%= project.name %>">Delete</button>
+            <% } %>
           </summary>
           <% if (thisNotice) { %><p class="<%= thisNotice.error ? 'notice' : 'success-notice' %>" role="status"><%= thisNotice.text %></p><% } %>
           <%- include('partials/project-form', { action: '/admin/projects/' + project.id, values, pillars: board.pillars, statuses: board.statuses, submitLabel: 'Save changes', idPrefix: 'project-' + project.id }) %>
-          <form method="post" action="/admin/projects/<%= project.id %>/delete" class="project-delete" data-confirm="Delete &quot;<%= project.name %>&quot;? This can't be undone.">
+          <form method="post" action="/admin/projects/<%= project.id %>/delete" id="delete-project-<%= project.id %>" class="project-delete" data-confirm="Delete &quot;<%= project.name %>&quot;? This can't be undone." <%= project.applicationCount ? '' : 'hidden' %>>
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <% if (project.applicationCount) { %>
               <p class="muted">This project has applications, so it can't be deleted. Set it to Archived to hide it.</p>
-            <% } else { %>
-              <button type="submit" class="button-small button-danger">Delete project</button>
             <% } %>
           </form>
         </details>
       <% }) %>
     </section>
-    <section role="tabpanel" id="project-progress" aria-labelledby="tab-project-progress" tabindex="0" hidden>
-    <h2>Projects & progress</h2>
-    <div data-admin-projects></div>
-    </section>
     <section role="tabpanel" id="applications" aria-labelledby="tab-applications" tabindex="0" hidden>
-    <h2>Project applications</h2>
+    <h2>University applications</h2>
+    <button type="button" class="export-button" data-applications-export disabled>Export applications as CSV</button>
     <div data-applications role="status">Loading applications…</div>
     </section>
   <% } else if (section === 'review') { %>
@@ -66,23 +63,20 @@
   <% } else if (section === 'audit') { %>
     <p class="muted">Recent admin changes, with the account that made each change and the time it occurred.</p>
     <label>Search audit entries<input type="search" data-audit-filter placeholder="Filter by admin, action, table, or record"></label>
-    <p data-audit-count role="status"></p>
+    <div class="actions">
+      <p data-audit-count role="status"></p>
+      <a class="button export-button" href="/api/admin/audit-log.csv" data-audit-export download>Export audit log as CSV</a>
+    </div>
     <div data-audit-list aria-live="polite">Loading audit entries…</div>
     <div class="actions audit-pagination">
       <button type="button" data-audit-prev disabled>Previous</button>
       <span data-audit-page></span>
       <button type="button" data-audit-next disabled>Next</button>
     </div>
-  <% } else if (section === 'inquiries' || section === 'records') { %>
-    <% if (section === 'records') { %>
-    <div class="admin-tabs" role="tablist" aria-label="Record collections" data-admin-tabs>
-      <button type="button" role="tab" id="tab-inquiry-records" aria-controls="inquiry-records" aria-selected="true">Inquiries</button>
-      <% for (const [key, label] of [['users', 'Users'], ['fieldProjects', 'Field projects'], ['universityProjects', 'University projects'], ['applications', 'Applications'], ['tasks', 'Field reports'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
-        <button type="button" role="tab" id="tab-collection-<%= key %>" aria-controls="collection-<%= key %>" aria-selected="false" tabindex="-1"><%= label %></button>
-      <% } %>
-    </div>
-    <section role="tabpanel" id="inquiry-records" aria-labelledby="tab-inquiry-records" tabindex="0">
-    <% } %>
+  <% } else if (section === 'records') { %>
+    <button type="button" class="export-button" data-collection-export="users">Export users as CSV</button>
+    <div data-collection="users"></div>
+  <% } else if (section === 'inquiries') { %>
     <label>Search in
       <select id="inquiry-search-field">
         <option value="">All fields</option>
@@ -92,20 +86,10 @@
     <div class="inquiry-filters" data-inquiry-filters aria-label="Filter inquiries"></div>
     <div class="actions inquiry-results">
       <p id="inquiry-count" role="status"></p>
-      <button type="button" id="inquiry-export">Export matching inquiries as CSV</button>
+      <button type="button" class="export-button" id="inquiry-export">Export matching inquiries as CSV</button>
     </div>
     <p id="inquiry-action-status" role="status"></p>
     <div data-inquiry-list role="status">Loading inquiries…</div>
-    <% if (section === 'records') { %>
-    </section>
-    <% for (const [key, label] of [['users', 'Users'], ['fieldProjects', 'Field projects'], ['universityProjects', 'University projects'], ['applications', 'Applications'], ['tasks', 'Field reports'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
-      <section role="tabpanel" id="collection-<%= key %>" aria-labelledby="tab-collection-<%= key %>" tabindex="0" hidden>
-        <h2><%= label %></h2>
-        <button type="button" data-collection-export="<%= key %>">Export <%= label %> as CSV</button>
-        <div data-collection="<%= key %>"></div>
-      </section>
-    <% } %>
-    <% } %>
   <% } else if (section === 'businesses') { %>
     <form id="business-form" class="card form-card">
       <label>Business name<input name="name" required></label>

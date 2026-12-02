@@ -1,5 +1,5 @@
 const express = require('express');
-const { inquiryStatuses } = require('../public/js/inquiry-tools');
+const { inquiryStatuses, inquiriesToCsv } = require('../public/js/inquiry-tools');
 const { changeInquiryStatus } = require('../services/inquiryStatusService');
 const { threadSummarySql } = require('../services/conversationService');
 const { logAdminChange } = require('../services/auditService');
@@ -16,27 +16,47 @@ module.exports = db => {
     res.json({ users: users.map(user => ({ ...user, role: String(user.staffRole || '').toLowerCase() === 'admin' ? 'admin' : 'user' })) });
   });
 
+  // Audit entries matching the search (admin name, action, table, record or details), newest first.
+  const auditSearch = req => String(req.query.q || '').trim().slice(0, 100);
+  const auditQuery = search => {
+    const query = db('audit_log as a').leftJoin('user_account as u', 'u.accountid', 'a.actor_user_id');
+    if (!search) return query;
+    const like = `%${search}%`;
+    return query.where(builder => builder.where('u.userfirstname', 'ilike', like)
+      .orWhere('u.userlastname', 'ilike', like).orWhere('a.action_name', 'ilike', like)
+      .orWhere('a.table_name', 'ilike', like).orWhere('a.record_key', 'ilike', like)
+      .orWhereRaw('a.details::text ILIKE ?', [like]));
+  };
+  const auditEntries = search => auditQuery(search)
+    .select('a.audit_id as id', 'a.action_name as action', 'a.table_name as table', 'a.record_key as recordId',
+      'a.occurred_at as timestamp', 'a.details', 'u.userfirstname as firstName', 'u.userlastname as lastName')
+    .orderBy('a.occurred_at', 'desc').orderBy('a.audit_id', 'desc');
+  const adminName = row => [row.firstName, row.lastName].filter(Boolean).join(' ') || 'Deleted account';
+
   router.get('/audit-log', async (req, res) => {
     const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page, 10) || 1));
     const pageSize = 50;
-    const search = String(req.query.q || '').trim().slice(0, 100);
-    const applySearch = query => {
-      if (!search) return query;
-      const like = `%${search}%`;
-      return query.where(builder => builder.where('u.userfirstname', 'ilike', like)
-        .orWhere('u.userlastname', 'ilike', like).orWhere('a.action_name', 'ilike', like)
-        .orWhere('a.table_name', 'ilike', like).orWhere('a.record_key', 'ilike', like)
-        .orWhereRaw('a.details::text ILIKE ?', [like]));
-    };
+    const search = auditSearch(req);
     const [rows, total] = await Promise.all([
-      applySearch(db('audit_log as a').leftJoin('user_account as u', 'u.accountid', 'a.actor_user_id'))
-        .select('a.audit_id as id', 'a.action_name as action', 'a.table_name as table', 'a.record_key as recordId',
-          'a.occurred_at as timestamp', 'a.details', 'u.userfirstname as firstName', 'u.userlastname as lastName')
-        .orderBy('a.occurred_at', 'desc').orderBy('a.audit_id', 'desc').limit(pageSize).offset((page - 1) * pageSize),
-      applySearch(db('audit_log as a').leftJoin('user_account as u', 'u.accountid', 'a.actor_user_id')).count('* as count').first()
+      auditEntries(search).limit(pageSize).offset((page - 1) * pageSize),
+      auditQuery(search).count('* as count').first()
     ]);
-    res.json({ entries: rows.map(row => ({ ...row, adminName: [row.firstName, row.lastName].filter(Boolean).join(' ') || 'Deleted account' })),
+    res.json({ entries: rows.map(row => ({ ...row, adminName: adminName(row) })),
       page, pageSize, total: Number(total.count), pages: Math.max(1, Math.ceil(Number(total.count) / pageSize)), search });
+  });
+
+  // Every audit entry matching the search, as a CSV download.
+  router.get('/audit-log.csv', async (req, res) => {
+    const rows = await auditEntries(auditSearch(req)).limit(100000);
+    const columns = [['Time (UTC)', 'time'], ['Admin', 'admin'], ['Action', 'action'], ['Table', 'table'], ['Record ID', 'recordId'], ['Details', 'details']];
+    const csv = inquiriesToCsv(rows.map(row => ({
+      time: row.timestamp instanceof Date ? row.timestamp.toISOString() : row.timestamp,
+      admin: adminName(row), action: row.action, table: row.table, recordId: row.recordId,
+      details: row.details ? JSON.stringify(row.details) : ''
+    })), columns);
+    res.set('Content-Type', 'text/csv; charset=utf-8');
+    res.attachment('audit-log.csv');
+    res.send('﻿' + csv);
   });
 
   router.post('/users/:id/promote', async (req, res) => {
@@ -231,22 +251,6 @@ module.exports = db => {
       .update({ applicationstatus: status }).returning('applicationstatus');
     if (!updated.length) return res.status(404).json({ message: 'Application not found.' });
     res.json({ status: updated[0].applicationstatus });
-  });
-
-  router.get('/university-project-progress', async (req, res) => {
-    const projects = await db('project as p')
-      .join('university_project as u', 'u.project_id', 'p.project_id')
-      .join('pillar as pi', 'pi.pillarid', 'p.pillar_id')
-      .leftJoin('project_application as a', 'a.university_project_id', 'p.project_id')
-      .select('p.project_id as universityProjectId', 'p.name', 'p.description', 'pi.pillarname as pillar')
-      .count('a.applicationid as applicationCount')
-      .count({ approvedCount: db.raw("CASE WHEN a.applicationstatus = 'Approved' THEN 1 END") })
-      .where({ 'p.publication_status': 'published' })
-      .groupBy('p.project_id', 'p.name', 'p.description', 'pi.pillarname')
-      .orderBy('p.project_id');
-    res.json({ projects: projects.map(project => ({
-      ...project, applicationCount: Number(project.applicationCount), approvedCount: Number(project.approvedCount)
-    })) });
   });
 
   return router;

@@ -417,25 +417,6 @@ document.addEventListener('submit', event => {
   if (form && !confirm(form.dataset.confirm)) event.preventDefault();
 });
 
-// Projects & progress tab: application counts for each published university project in the database.
-const adminProjects = document.querySelector('[data-admin-projects]');
-if (adminProjects) {
-  adminProjects.textContent = 'Loading projects…';
-  fetch('/api/admin/university-project-progress').then(response => {
-    if (!response.ok) throw new Error('Unable to load project progress');
-    return response.json();
-  }).then(({ projects: databaseProjects }) => {
-    adminProjects.innerHTML = databaseProjects.map(project => `<article class="card list-card">
-      <h3>${escapeHtml(project.name)}</h3>
-      <p class="muted">${escapeHtml(project.pillar)}</p>
-      <p>${escapeHtml(project.description)}</p>
-      <p><strong>${project.applicationCount}</strong> application(s) · <strong>${project.approvedCount}</strong> approved</p>
-    </article>`).join('') || '<p>No published university projects yet.</p>';
-  }).catch(() => {
-    adminProjects.textContent = 'Unable to load project progress. Reload the page and try again.';
-  });
-}
-
 const inquiryDetailsHtml = (inquiry, excluded) => inquiryColumns.filter(([, field]) => !excluded.includes(field) && !staffInquiryFields.includes(field))
   .map(([label, field]) => {
     const value = inquiryValues(inquiry, field).join(', ');
@@ -469,6 +450,11 @@ if (applications) {
     .filter(status => status !== inquiry.status)
     .map(status => `<button type="button" class="button-small ${status === 'Declined' ? 'button-danger' : status === 'Pending' ? 'button-light' : ''}" data-application-status="${escapeHtml(status)}" data-application-id="${escapeHtml(inquiry.id)}">${{ Approved: 'Approve', Declined: 'Decline', Pending: 'Move back to pending' }[status]}</button>`)
     .join('');
+  let loadedApplications = [];
+  const exportApplications = document.querySelector('[data-applications-export]');
+  if (exportApplications) exportApplications.addEventListener('click', () => {
+    downloadCsv(applicationsToCsv(loadedApplications), 'university-applications.csv');
+  });
   applications.addEventListener('click', async event => {
     const button = event.target.closest('button[data-application-status]');
     if (!button) return;
@@ -488,6 +474,8 @@ if (applications) {
       tag.textContent = result.status;
       tag.className = `status-tag ${statusClass(result.status)}`;
       card.querySelector('[data-application-decisions]').innerHTML = decisionButtons({ id: button.dataset.applicationId, status: result.status });
+      const saved = loadedApplications.find(item => String(item.id) === button.dataset.applicationId);
+      if (saved) saved.status = result.status;
     } catch (error) {
       console.error('Unable to save application status:', error);
       alert('Unable to save. Reload the page and try again.');
@@ -495,6 +483,8 @@ if (applications) {
     }
   });
   loadAdminList('/api/admin/applications', 'applications').then(projectApplications => {
+    loadedApplications = projectApplications;
+    if (exportApplications) exportApplications.disabled = projectApplications.length === 0;
     const databaseCards = projectApplications.map(inquiry => `
     <details class="card list-card application-card" ${inquiry.status === 'Pending' ? 'open' : ''}>
       <summary>
@@ -661,9 +651,6 @@ if (inquiryFilter && inquiryList) {
               <button type="submit" class="button-small" ${pendingStatuses.has(inquiry.id) ? 'disabled' : ''}>Save status</button>
             </form>
             ${messageLinkHtml('inquiry', inquiry)}
-            ${typeof inquiry.email === 'string' && /^[^\s@]+@[^\s@]+$/.test(inquiry.email.trim())
-              ? `<a class="button button-small button-light" href="${escapeHtml(inquiryEmailLink(inquiry.email.trim()))}">Email</a>`
-              : '<span class="muted">No valid email address</span>'}
           </div>
         </article>
       `).join('') || '<p>No matching inquiries found.</p>';
