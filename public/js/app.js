@@ -32,7 +32,6 @@ const migrateLocalProjects = () => {
   const oldTasks = read('tasks', []);
   const oldRecords = read('records', []);
   const oldInquiries = read('inquiries', []);
-  const universityProjects = stableIds(read('universityProjects', oldProjects));
   const fieldProjects = stableIds(read('fieldProjects', []));
   const fieldByName = new Map(fieldProjects.map(project => [project.name, project]));
   [...oldTasks, ...oldRecords].map(item => item.project).filter(Boolean).forEach(name => {
@@ -46,15 +45,8 @@ const migrateLocalProjects = () => {
   const tasks = oldTasks.map(task => ({ ...task, fieldProjectId: task.fieldProjectId || fieldByName.get(task.project)?.id }));
   const records = oldRecords.map(record => ({ ...record, fieldProjectId: record.fieldProjectId || fieldByName.get(record.project)?.id }));
   const applications = read('applications', []);
-  const universityByName = new Map(universityProjects.map(project => [project.name, project]));
-  const inquiries = [];
-  oldInquiries.forEach(inquiry => {
-    const linked = universityByName.get(inquiry.project);
-    if (linked) applications.push({ ...inquiry, universityProjectId: linked.id });
-    else inquiries.push(inquiry);
-  });
+  const inquiries = oldInquiries;
   write('fieldProjects', fieldProjects);
-  write('universityProjects', universityProjects);
   write('tasks', tasks);
   write('records', records);
   write('inquiries', inquiries);
@@ -62,7 +54,7 @@ const migrateLocalProjects = () => {
   localStorage.setItem('project-separation-v1', 'complete');
 };
 migrateLocalProjects();
-const universityProjects = stableIds(read('universityProjects', []));
+const universityProjects = [];
 const fieldProjects = stableIds(read('fieldProjects', []));
 const records = read('records', []);
 const tasks = read('tasks', []);
@@ -147,18 +139,8 @@ document.addEventListener('click', event => {
 
 const inquiryProject = document.querySelector('#inquiry-form [data-university-project-options]');
 if (inquiryProject) {
-  universityProjects.forEach(project => inquiryProject.add(new Option(`${project.name} (local university project)`, `local:${project.id}`)));
   const projectId = new URLSearchParams(window.location.search).get('universityProjectId');
   if (projectId && Array.from(inquiryProject.options).some(option => option.value === projectId)) inquiryProject.value = projectId;
-}
-const localUniversityProjectList = document.querySelector('[data-local-university-projects]');
-if (localUniversityProjectList) {
-  localUniversityProjectList.innerHTML = universityProjects.map(project => `
-    <article class="card project-card">
-      <span class="project-pillar">${escapeHtml(project.pillar)}</span><h3>${escapeHtml(project.name)}</h3>
-      <p>${escapeHtml(project.desc)}</p>
-      <a class="button" href="/inquiry?universityProjectId=local:${encodeURIComponent(project.id)}">Submit Ideas</a>
-    </article>`).join('');
 }
 
 const saveInquiryChanges = changes => {
@@ -294,21 +276,6 @@ if (inquiryForm) {
     button.disabled = true;
 
     try {
-      if (String(inquiry.universityProjectId || '').startsWith('local:')) {
-        inquiry.universityProjectId = inquiry.universityProjectId.slice('local:'.length);
-        const existingIndex = applicationsData.findIndex(application =>
-          application.email?.toLowerCase() === inquiry.email.toLowerCase() &&
-          application.universityProjectId === inquiry.universityProjectId);
-        if (existingIndex >= 0) applicationsData[existingIndex] = { ...applicationsData[existingIndex], ...inquiry, status: applicationsData[existingIndex].status || 'Pending' };
-        else applicationsData.push(inquiry);
-        write('applications', applicationsData);
-        const sourcePage = inquiryForm.elements.sourcePage.value;
-        inquiryForm.reset();
-        inquiryForm.elements.sourcePage.value = sourcePage;
-        updateInquiryFields();
-        alert('Application saved on this device.');
-        return;
-      }
       const response = await fetch('/api/submissions', {
         method: 'POST',
         headers: {

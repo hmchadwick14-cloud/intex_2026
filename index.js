@@ -12,7 +12,9 @@ const createInquiryRoutes = require('./routes/submissionRoutes');
 const createAdminSubmissionRoutes = require('./routes/adminSubmissionRoutes');
 const createAdminMessageRoutes = require('./routes/adminMessageRoutes');
 const createAdminProjectRoutes = require('./routes/adminProjectRoutes');
+const createAdminPageContentRoutes = require('./routes/adminPageContentRoutes');
 const projectService = require('./services/projectService');
+const pageContent = require('./services/pageContentService');
 const createPartnerMessageRoutes = require('./routes/partnerMessageRoutes');
 const conversations = require('./services/conversationService');
 
@@ -22,7 +24,7 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
-  app.use(express.json({ limit: '32kb' }));
+  app.use(express.json({ limit: '32kb', type: req => !req.path.endsWith('/image-upload') && !req.path.endsWith('/projects/import') }));
   app.use(express.static(path.join(__dirname, 'public')));
  const isProduction = process.env.NODE_ENV === 'production';
  const sessionOptions = {
@@ -46,6 +48,28 @@ app.use(session(sessionOptions));
   app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
+  });
+
+  app.use(async (req, res, next) => {
+    const pageByPath = { '/': 'home', '/about': 'about', '/work': 'work', '/impact': 'impact',
+      '/projects': 'projects', '/inquiry': 'inquiry', '/login': 'login' };
+    if (req.path.startsWith('/api/')) return next();
+    const pathname = req.path.replace(/\/+$/, '') || '/';
+    const page = pageByPath[pathname];
+    try {
+      res.locals.sitePageContent = await pageContent.readPublished(db, page ? ['shared', page] : ['shared']);
+      const render = res.render.bind(res);
+      res.render = (view, locals, callback) => {
+        if (typeof locals === 'function') { callback = locals; locals = {}; }
+        return render(view, locals || {}, (error, html) => {
+          if (error) return callback ? callback(error) : next(error);
+          const output = pageContent.renderPublishedHtml(html, res.locals.sitePageContent, page);
+          if (callback) return callback(null, output);
+          return res.send(output);
+        });
+      };
+      next();
+    } catch (error) { next(error); }
   });
   app.use(async (req, res, next) => {
     if (!req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(32).toString('hex');
@@ -134,6 +158,11 @@ app.use(session(sessionOptions));
 
   app.use('/api/submissions', requireUser, createInquiryRoutes(db));
   app.use('/api/admin', requireAdmin, createAdminSubmissionRoutes(db));
+  app.get('/api/site-content/:page', async (req, res) => {
+    if (!pageContent.validPage(req.params.page)) return res.status(404).json({ success: false, message: 'Page not found.' });
+    res.json({ success: true, content: await pageContent.readPublished(db, [req.params.page]) });
+  });
+  app.use('/api/admin/site-content', requireAdmin, createAdminPageContentRoutes(db));
   app.get('/', (req, res) => res.render('home'));
   app.get('/home', (req, res) => res.redirect('/'));
  app.get('/about', (req, res) => res.render('about'));

@@ -3,28 +3,29 @@
   <div class="footer-brand">
     <img src="/images/brand/logo-mark-light.svg" width="102" height="70" alt="">
     <div>
-      <strong>Solomon Rise &amp; Care Association</strong><br>
-      Education. Essential needs. Opportunity.
+    <strong data-content-key="footer.brand.name">Solomon Rise &amp; Care Association</strong><br>
+      <span data-content-key="footer.brand.tagline">Education. Essential needs. Opportunity.</span>
     </div>
   </div>
   <address class="footer-contact">
-    <strong>Contact us</strong>
-    <p>Unit F, Ace Compound, Kukum Highway<br>Honiara, Solomon Islands</p>
-    <p>PO Box 739, Honiara, Solomon Islands</p>
-    <p><a href="tel:+6777150132">+677 715 0132</a> <span aria-hidden="true">|</span> <a href="tel:+6777566868">+677 756 6868</a></p>
-    <p><a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a></p>
+    <strong data-content-key="footer.contact.heading">Contact us</strong>
+    <p data-content-key="footer.contact.address">Unit F, Ace Compound, Kukum Highway<br>Honiara, Solomon Islands</p>
+    <p data-content-key="footer.contact.po-box">PO Box 739, Honiara, Solomon Islands</p>
+    <p><a data-content-key="footer.contact.phone-primary" data-url-key="footer.link.phone-primary" href="tel:+6777150132">+677 715 0132</a> <span aria-hidden="true">|</span> <a data-content-key="footer.contact.phone-secondary" data-url-key="footer.link.phone-secondary" href="tel:+6777566868">+677 756 6868</a></p>
+    <p><a data-content-key="footer.contact.email" data-url-key="footer.link.email" href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a></p>
   </address>
   <div class="footer-thanks">
-    <strong lang="pis">Tagio tumas</strong>
-    <span>Thank you very much, in Solomon Islands Pijin</span>
+    <strong lang="pis" data-content-key="footer.thanks.pijin">Tagio tumas</strong>
+    <span data-content-key="footer.thanks.translation">Thank you very much, in Solomon Islands Pijin</span>
   </div>
-  <a href="/privacy">Privacy Policy</a>
+  <a data-content-key="footer.nav.privacy" data-url-key="footer.link.privacy" href="/privacy">Privacy Policy</a>
   <button type="button" class="cookie-info" data-cookie-info hidden>About cookies</button>
 </footer>
 <%# IS 403 REQUIREMENT: COOKIES - the notice, and the script that reads and saves the cookie. %>
 <%- include('cookie-banner') %>
 <script src="/js/cookies.js"></script>
 <script src="/js/app.js"></script>
+<script>window.sitePageContent = <%- JSON.stringify(locals.sitePageContent || {}).replace(/</g, '\\u003c') %>;</script>
 <script src="/js/page-editor.js"></script>
 </body>
 </html>

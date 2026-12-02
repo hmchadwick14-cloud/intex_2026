@@ -2,10 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { isSafeImage, isSafeLink, projectError, renameProjects } = require('../public/js/page-editor');
 
-test('pictures may be uploads, site images or HTTPS addresses only', () => {
-  ['/images/hero.svg', '/images/brand/logo-mark.svg', 'https://example.test/a.jpg', 'data:image/webp;base64,AAAA']
+test('pictures use site paths or HTTPS addresses, while data URLs are rejected', () => {
+  ['/images/hero.svg', '/images/brand/logo-mark.svg', 'https://example.test/a.jpg']
     .forEach(value => assert.equal(isSafeImage(value), true, value));
-  ['', undefined, 'javascript:alert(1)', 'http://example.test/a.jpg', 'data:text/html;base64,AAAA', '/images/a.jpg") , url("x']
+  ['', undefined, 'javascript:alert(1)', 'http://example.test/a.jpg', 'data:image/webp;base64,AAAA', 'data:text/html;base64,AAAA', '/images/a.jpg") , url("x']
     .forEach(value => assert.equal(isSafeImage(value), false, String(value)));
 });
 

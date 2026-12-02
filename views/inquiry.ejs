@@ -1,94 +1,103 @@
 <%- include('partials/header', { page: 'inquiry', title: 'Get Involved | SR&C' }) %>
 
 <section class="content-section narrow-section">
-  <h1><%= isTeam ? 'Apply as a university team.' : "Let's work together." %></h1>
-  <% if (isTeam) { %>
-    <p class="inquiry-intro">Is your university team interested in a project from our <a href="/projects">University Projects</a>? Choose it below and tell us how your team would help. For anything else, <a href="/inquiry">send a general inquiry</a>.</p>
-  <% } else { %>
-    <p class="inquiry-intro">Applying as a university team? Choose a project on <a href="/projects">University Projects</a> and click <strong>Submit Ideas</strong>.</p>
-  <% } %>
+<% const isTeam = mode === 'team'; %>
+<h1 data-content-key="inquiry.heading"><%= isTeam ? 'Apply as a university team.' : "Let's work together." %></h1>
+<% if (isTeam) { %>
+  <p class="inquiry-intro">
+    <span data-content-key="inquiry.team-intro.start">Is your university team interested in a project from our </span>
+    <a data-content-key="inquiry.team-intro.projects-label" data-url-key="inquiry.team-intro.projects-url" href="/projects">University Projects</a>? Choose it below and tell us how your team would help. For anything else,
+    <a data-content-key="inquiry.team-intro.general-label" data-url-key="inquiry.team-intro.general-url" href="/inquiry">send a general inquiry</a>.
+  </p>
+<% } else { %>
+  <p class="inquiry-intro">
+    Applying as a university team? Choose a project on
+    <a data-content-key="inquiry.general-intro.projects-label" data-url-key="inquiry.general-intro.projects-url" href="/projects">University Projects</a>
+    and click <strong data-content-key="inquiry.general-intro.submit-label">Submit Ideas</strong>.
+  </p>
+<% } %>
   <% if (!currentUser) { %>
-    <% const returnTo = encodeURIComponent('/inquiry' + (isTeam && projectSelection ? '?universityProjectId=' + projectSelection : '')); %>
+<% const returnTo = encodeURIComponent((isTeam ? '/apply' : '/inquiry') + (isTeam && projectSelection ? '?universityProjectId=' + projectSelection : '')); %>
     <div class="card inquiry-signin">
-      <p><%= isTeam ? 'Sign in to submit a project application.' : 'Sign in to submit an inquiry.' %></p>
-      <a class="button" href="/login?next=<%= returnTo %>">Sign in</a>
-      <p class="inquiry-signin-register">Don't have an account? <a href="/login?mode=register&amp;next=<%= returnTo %>">Create an account</a></p>
+     <p data-content-key="inquiry.signin-intro"><%= isTeam ? 'Sign in to submit a project application.' : 'Sign in to submit an inquiry.' %></p>
+    <a data-content-key="inquiry.signin-label" class="button" href="/login?next=<%= returnTo %>">Sign in</a>
+    <p class="inquiry-signin-register"><span data-content-key="inquiry.register-prompt">Don't have an account?</span> <a href="/login?mode=register&amp;next=<%= returnTo %>">Create an account</a></p>
     </div>
   <% } else { %>
   <form id="inquiry-form" class="card form-card" data-mode="<%= isTeam ? 'team' : 'general' %>">
     <% if (isTeam) { %>
     <section class="inquiry-project-section" aria-labelledby="inquiry-project-heading">
-      <h2 id="inquiry-project-heading">Your project</h2>
+       <h2 id="inquiry-project-heading"><span data-content-key="inquiry.project-heading">Your project</span></h2>
       <% if (projects.length) { %>
         <% const selectedProject = projects.some(project => String(project.project_id) === String(projectSelection || '')); %>
-        <label>Project<select name="universityProjectId" data-university-project-options required>
+        <label><span data-content-key="inquiry.project.label">Project</span><select name="universityProjectId" data-university-project-options required>
           <option value="" disabled <%= selectedProject ? '' : 'selected' %>>Choose a project</option>
           <% projects.forEach(project => { %><option value="<%= project.project_id %>" <%= String(projectSelection || '') === String(project.project_id) ? 'selected' : '' %>><%= project.name %></option><% }) %>
         </select></label>
       <% } else { %>
-        <p class="notice">There are no University Projects open right now. <a href="/inquiry">Send a general inquiry</a> instead.</p>
+        <p class="notice"><span data-content-key="inquiry.projects.empty">There are no University Projects open right now. </span><a data-content-key="inquiry.projects.general-link" href="/inquiry">Send a general inquiry</a><span data-content-key="inquiry.projects.empty-end"> instead.</span></p>
         <select name="universityProjectId" data-university-project-options hidden disabled><option value="" selected>No projects</option></select>
       <% } %>
       <fieldset class="inquiry-project-questions" data-project-application>
-        <legend>Your project application</legend>
-        <label>How would you complete this project?<textarea name="projectPlan"></textarea></label>
-        <label>What assistance would you need (funding, workers, materials, etc.)?<textarea name="projectAssistance"></textarea></label>
-        <label>Any other details you'd like to share?<textarea name="projectDetails"></textarea></label>
+        <legend data-content-key="inquiry.application.legend">Your project application</legend>
+        <label><span data-content-key="inquiry.application.plan-label">How would you complete this project?</span><textarea name="projectPlan"></textarea></label>
+        <label><span data-content-key="inquiry.application.assistance-label">What assistance would you need (funding, workers, materials, etc.)?</span><textarea name="projectAssistance"></textarea></label>
+        <label><span data-content-key="inquiry.application.details-label">Any other details you'd like to share?</span><textarea name="projectDetails"></textarea></label>
       </fieldset>
     </section>
     <input type="hidden" name="type" value="University">
     <% } else { %>
-    <label>Inquiry type
+    <label><span data-content-key="inquiry.form.type">Inquiry type</span>
       <select name="type" required data-edit-options>
-        <option value="">Select an inquiry type</option>
-        <option>Donor</option><option>Funder</option><option>University</option><option>Business</option><option>Volunteer/Mentor</option><option>Other</option>
+        <option data-content-key="inquiry.option.type.empty" value="">Select an inquiry type</option>
+        <option data-content-key="inquiry.option.type.donor">Donor</option><option data-content-key="inquiry.option.type.funder">Funder</option><option data-content-key="inquiry.option.type.university">University</option><option data-content-key="inquiry.option.type.business">Business</option><option data-content-key="inquiry.option.type.volunteer">Volunteer/Mentor</option><option data-content-key="inquiry.option.type.other">Other</option>
       </select>
     </label>
     <% } %>
-    <label>Name<input name="name" value="<%= currentUser.firstName + ' ' + currentUser.lastName %>" readonly required></label>
-    <label>Email<input name="email" type="email" value="<%= currentUser.email %>" readonly required></label>
-    <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
-    <label>Are you representing an organization?
-      <select name="representingOrganization" required data-edit-options><option value="">Select one</option><option value="No">No, I am an individual</option><option value="Yes">Yes</option></select>
+    <label><span data-content-key="inquiry.form.name">Name</span><input name="name" value="<%= currentUser.firstName + ' ' + currentUser.lastName %>" readonly required></label>
+    <label><span data-content-key="inquiry.form.email">Email</span><input name="email" type="email" value="<%= currentUser.email %>" readonly required></label>
+    <label><span data-content-key="inquiry.form.phone">Phone</span><input name="phone" type="tel" autocomplete="tel"></label>
+    <label><span data-content-key="inquiry.organization.question">Are you representing an organization?</span>
+      <select name="representingOrganization" required data-edit-options><option data-content-key="inquiry.option.organization.empty" value="">Select one</option><option data-content-key="inquiry.option.organization.no" value="No">No, I am an individual</option><option data-content-key="inquiry.option.organization.yes" value="Yes">Yes</option></select>
     </label>
-    <label data-organization hidden>Organization and role<input name="organization"></label>
-    <label>Country<select name="country" required><option value="">Select a country</option></select></label>
-    <label data-state hidden>State<select name="state"><option value="">Select a state</option></select></label>
+    <label data-organization hidden><span data-content-key="inquiry.form.organization">Organization and role</span><input name="organization"></label>
+    <label><span data-content-key="inquiry.form.country">Country</span><select name="country" required><option value="">Select a country</option></select></label>
+    <label data-state hidden><span data-content-key="inquiry.form.state">State</span><select name="state"><option value="">Select a state</option></select></label>
     <% if (!isTeam) { %>
-    <fieldset data-inquiry-pillars><legend>Pillars of interest (select at least one)</legend>
+    <fieldset data-inquiry-pillars><legend data-content-key="inquiry.pillars.legend">Pillars of interest (select at least one)</legend>
       <% if (!pillars.length) { %><p class="notice">No pillars have been configured. General inquiries cannot be submitted until pillars are added.</p><% } %>
       <% pillars.forEach(pillar => { %>
         <label class="checkbox-label"><input type="checkbox" name="pillars" value="<%= pillar.pillarid %>"> <%= pillar.pillarname %></label>
       <% }) %>
     </fieldset>
     <% } %>
-    <fieldset><legend>Type of support (select at least one)</legend>
-      <label class="checkbox-label"><input type="checkbox" name="support" value="Funding"> Funding</label>
-      <label class="checkbox-label"><input type="checkbox" name="support" value="Student projects"> Student projects</label>
-      <label class="checkbox-label"><input type="checkbox" name="support" value="Mentoring"> Mentoring</label>
-      <label class="checkbox-label"><input type="checkbox" name="support" value="Expertise"> Expertise</label>
-      <label class="checkbox-label"><input type="checkbox" name="support" value="In-kind"> In-kind</label>
+    <fieldset><legend data-content-key="inquiry.support.legend">Type of support (select at least one)</legend>
+      <label class="checkbox-label"><input type="checkbox" name="support" value="Funding"> <span data-content-key="inquiry.support.funding">Funding</span></label>
+      <label class="checkbox-label"><input type="checkbox" name="support" value="Student projects"> <span data-content-key="inquiry.support.students">Student projects</span></label>
+      <label class="checkbox-label"><input type="checkbox" name="support" value="Mentoring"> <span data-content-key="inquiry.support.mentoring">Mentoring</span></label>
+      <label class="checkbox-label"><input type="checkbox" name="support" value="Expertise"> <span data-content-key="inquiry.support.expertise">Expertise</span></label>
+      <label class="checkbox-label"><input type="checkbox" name="support" value="In-kind"> <span data-content-key="inquiry.support.in-kind">In-kind</span></label>
     </fieldset>
     <% if (!isTeam) { %>
-    <label data-giving-range hidden>Giving range
-      <select name="givingRange" data-edit-options><option value="">Select a range</option><option>0–100</option><option>100–1,000</option><option>1,000–10,000</option><option>10,000+</option></select>
+    <label data-giving-range hidden><span data-content-key="inquiry.form.giving-range">Giving range</span>
+      <select name="givingRange" data-edit-options><option data-content-key="inquiry.option.range.empty" value="">Select a range</option><option data-content-key="inquiry.option.range.under-100">0–100</option><option data-content-key="inquiry.option.range.hundred-to-thousand">100–1,000</option><option data-content-key="inquiry.option.range.thousand-to-ten-thousand">1,000–10,000</option><option data-content-key="inquiry.option.range.ten-thousand-plus">10,000+</option></select>
     </label>
     <% } %>
-    <label data-university hidden>University and program<input name="university"></label>
-    <% if (!isTeam) { %><label data-general-message>Message<textarea name="message" required></textarea></label><% } %>
-    <label class="checkbox-label"><input name="newsletter" type="checkbox"> Subscribe to the newsletter.</label>
+    <label data-university hidden><span data-content-key="inquiry.form.university">University and program</span><input name="university"></label>
+    <% if (!isTeam) { %><label data-general-message><span data-content-key="inquiry.form.message">Message</span><textarea name="message" required></textarea></label><% } %>
+    <label class="checkbox-label"><input name="newsletter" type="checkbox"> <span data-content-key="inquiry.form.newsletter">Subscribe to the newsletter.</span></label>
     <label class="checkbox-label">
     <input name="contactConsent" type="checkbox" required>
-    I consent to being contacted.
+    <span data-content-key="inquiry.form.consent">I consent to being contacted.</span>
 </label>
 
 <p>
-    Please review our
+    <span data-content-key="inquiry.privacy.start">Please review our </span>
     <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
-    to learn how we use and protect your information.
+    <span data-content-key="inquiry.privacy.end"> to learn how we use and protect your information.</span>
 </p>
     <input type="hidden" name="sourcePage">
-    <button type="submit"><%= isTeam ? 'Submit application' : 'Submit inquiry' %></button>
+  <button data-content-key="inquiry.form.submit" type="submit"><%= isTeam ? 'Submit application' : 'Submit inquiry' %></button>
   </form>
   <% } %>
 </section>

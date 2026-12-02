@@ -3,10 +3,10 @@ const path = require('node:path');
 const knex = require('knex');
 
 const connection = {
-  host: process.env.PGHOST || 'x',
+  host: process.env.PGHOST || 'localhost',
   port: Number(process.env.PGPORT || 5432),
-  user: process.env.PGUSER || 'x',
-  database: process.env.PGDATABASE || 'x',
+  user: process.env.PGUSER || 'postgres',
+  database: process.env.PGDATABASE || 'srca_test',
   password: process.env.PGPASSWORD
 };
 

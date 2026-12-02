@@ -21,9 +21,16 @@ database must have the existing schema, the
 [project application migration](migrations/001_project_application_inquiry_fields.sql),
 [staff MFA migration](migrations/002_staff_mfa_replay_protection.sql),
 [project/business migration](migrations/003_split_projects_and_businesses.sql),
-and configured pillars. See [PROJECT-MIGRATION.md](PROJECT-MIGRATION.md) before
-running migration 003 on another database. A schema reference is available in
+and the [site content migration](migrations/004_site_page_content_drafts.sql).
+See [PROJECT-MIGRATION.md](PROJECT-MIGRATION.md) before running migration 003
+on another database. A schema reference is available in
 [srca_test_schema.sql](srca_test_schema.sql).
+
+Apply migration 004 to every database before starting the updated application,
+for example with `psql -d "$env:PGDATABASE" -f migrations/004_site_page_content_drafts.sql`.
+It creates the shared page-content table, draft image descriptions, and the
+legacy project import index. The schema reference includes these columns and
+indexes for fresh local databases.
 
 Visitors may browse the public pages and published database projects without
 signing in. Registration and sign-in use a password and a server-managed
@@ -48,6 +55,24 @@ inquiries. Admins can update an inquiry's status; the change and its history
 are saved together, and the submitter sees the status on the "Your portal" page.
 Other inquiry edits and deletion are not connected. Project applications, field reports,
 businesses, project editing and the public-page editor are connected to the database.
+
+The public-page editor saves changes as private drafts. Admins can preview those
+drafts on the page, publish them for every visitor, or discard them to restore
+the current published/template content. Its editor controls use explicit
+`data-content-key` values in the EJS templates. Text is rendered as text, and
+project records remain in the existing project admin workflow.
+
+For persistent image uploads, configure a shared S3-compatible bucket before
+using the upload control. Set `SITE_CONTENT_IMAGE_BUCKET`,
+`SITE_CONTENT_IMAGE_REGION`, `SITE_CONTENT_IMAGE_ACCESS_KEY`,
+`SITE_CONTENT_IMAGE_SECRET_KEY`, and `SITE_CONTENT_IMAGE_PUBLIC_BASE_URL` in
+the server environment. Grant the access key `PutObject` access to
+`site-content/*`; configure the bucket or CDN to serve those objects publicly
+or set the public base URL to a serving CDN. For S3-compatible storage, set
+`SITE_CONTENT_IMAGE_ENDPOINT` to its HTTPS endpoint. Do not commit credentials.
+Admins can also use approved `/images/` or HTTPS image addresses without
+uploading. Uploaded files are sent to the server and persisted to the shared
+bucket; the database stores the resulting public URL.
 
 In the database, `fieldProjects`, `tasks`, `records`, and field-related data
 are stored in PostgreSQL. Field reports reference field projects by `fieldProjectId`;

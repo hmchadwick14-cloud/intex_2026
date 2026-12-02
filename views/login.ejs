@@ -3,13 +3,13 @@
 <section class="content-section auth-section">
   <div class="card auth-card">
     <% if (mode === 'register') { %>
-      <span class="eyebrow">New partner</span>
-      <h1>Create an account</h1>
-      <p class="muted">Create an account to send inquiries, apply to projects and message the SR&amp;C team.</p>
+      <span class="eyebrow" data-content-key="register.eyebrow">New partner</span>
+      <h1 data-content-key="register.heading">Create an account</h1>
+      <p data-content-key="register.intro" class="muted">Create an account to send inquiries, apply to projects and message the SR&amp;C team.</p>
     <% } else { %>
-      <span class="eyebrow">Welcome back</span>
-      <h1>Sign in</h1>
-      <p class="muted">Sign in to see your submissions and messages.</p>
+      <span class="eyebrow" data-content-key="login.eyebrow">Welcome back</span>
+      <h1 data-content-key="login.heading">Sign in</h1>
+      <p data-content-key="login.intro" class="muted">Sign in to see your submissions and messages.</p>
     <% } %>
 
     <% if (error) { %><p class="notice auth-error" role="alert"><%= error %></p><% } %>
@@ -19,26 +19,26 @@
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="next" value="<%= next %>">
         <div class="auth-row">
-          <label>First name<input name="firstName" autocomplete="given-name" value="<%= values.firstName || '' %>" required></label>
-          <label>Last name<input name="lastName" autocomplete="family-name" value="<%= values.lastName || '' %>" required></label>
+          <label><span data-content-key="register.form.first-name">First name</span><input name="firstName" autocomplete="given-name" value="<%= values.firstName || '' %>" required></label>
+          <label><span data-content-key="register.form.last-name">Last name</span><input name="lastName" autocomplete="family-name" value="<%= values.lastName || '' %>" required></label>
         </div>
-        <label>Email<input type="email" name="email" autocomplete="email" value="<%= values.email || '' %>" required></label>
-        <label>Country<input name="country" autocomplete="country-name" value="<%= values.country || '' %>" required></label>
-        <label>Password<span class="field-hint">At least 12 characters</span><input id="register-password" type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+        <label><span data-content-key="register.form.email">Email</span><input type="email" name="email" autocomplete="email" value="<%= values.email || '' %>" required></label>
+        <label><span data-content-key="register.form.country">Country</span><input name="country" autocomplete="country-name" value="<%= values.country || '' %>" required></label>
+        <label><span data-content-key="register.form.password">Password</span><span class="field-hint" data-content-key="register.form.password-hint">At least 12 characters</span><input id="register-password" type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
         <div data-password-toggle hidden><label class="checkbox-label"><input type="checkbox" aria-controls="register-password"> Show password</label></div>
-        <button type="submit" class="auth-submit">Create account</button>
+        <button data-content-key="register.submit" type="submit" class="auth-submit">Create account</button>
       </form>
-      <p class="auth-switch">Already have an account? <a href="<%= switchLink('login') %>">Sign in</a></p>
+      <p class="auth-switch"><span data-content-key="register.switch-prompt">Already have an account?</span> <a href="<%= switchLink('login') %>">Sign in</a></p>
     <% } else { %>
       <form method="post" action="/login" class="form-card">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="next" value="<%= next %>">
-        <label>Email<input type="email" name="email" autocomplete="email" value="<%= values.email || '' %>" required></label>
-        <label>Password<input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
+        <label><span data-content-key="login.form.email">Email</span><input type="email" name="email" autocomplete="email" value="<%= values.email || '' %>" required></label>
+        <label><span data-content-key="login.form.password">Password</span><input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
         <div data-password-toggle hidden><label class="checkbox-label"><input type="checkbox" aria-controls="login-password"> Show password</label></div>
-        <button type="submit" class="auth-submit">Sign in</button>
+        <button data-content-key="login.submit" type="submit" class="auth-submit">Sign in</button>
       </form>
-      <p class="auth-switch">New here? <a href="<%= switchLink('register') %>">Create an account</a></p>
+      <p class="auth-switch"><span data-content-key="login.switch-prompt">New here?</span> <a href="<%= switchLink('register') %>">Create an account</a></p>
     <% } %>
   </div>
 </section>
