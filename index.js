@@ -147,7 +147,7 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET, mfaEncryptionKe
         .where({ entitytype: 'project', publication_status: 'published' }).orderBy('projectbusinessid'),
       db('pillar').select('pillarid', 'pillarname').orderBy('pillarid')
     ]);
-    res.render('inquiry', { projects, pillars, projectSelection: req.query.project });
+    res.render('inquiry', { projects, pillars, projectSelection: req.query.universityProjectId });
   });
   app.get('/admin', requireAdmin, (req, res) => res.redirect('/admin/tasks'));
   app.get('/admin/:section', requireAdmin, (req, res, next) => {

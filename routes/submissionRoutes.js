@@ -11,8 +11,8 @@ module.exports = db => {
     const data = req.body || {};
     const text = value => typeof value === 'string' ? value.trim() : '';
     const type = text(data.type).toLowerCase();
-    const project = text(data.project);
-    const isProject = project !== '' && project !== 'General inquiry';
+    const universityProjectId = text(data.universityProjectId);
+    const isProject = universityProjectId !== '';
     const country = text(data.country);
     const organization = text(data.organization);
     const university = text(data.university);
@@ -21,7 +21,7 @@ module.exports = db => {
     const pillars = Array.isArray(data.pillars) ? data.pillars.map(text) : [];
     const validation = validateInquiry({
       name: `${req.user.firstName} ${req.user.lastName}`, email: req.user.email,
-      message: text(data.message), project: isProject ? project : '',
+      message: text(data.message), project: isProject ? universityProjectId : '',
       contactConsent: data.contactConsent
     });
     const errors = [...validation.errors];
@@ -34,7 +34,7 @@ module.exports = db => {
     if (!support.length || new Set(support).size !== support.length || support.some(value => !supportTypes.includes(value))) errors.push('Select valid types of support.');
     const validId = value => /^[1-9]\d*$/.test(value) && Number(value) <= 2147483647;
     if (!isProject && (!pillars.length || new Set(pillars).size !== pillars.length || pillars.some(value => !validId(value)))) errors.push('Select valid pillars.');
-    if (isProject && !validId(project)) errors.push('Select a valid project.');
+    if (isProject && !validId(universityProjectId)) errors.push('Select a valid university project.');
     if (country === 'United States' && !text(data.state)) errors.push('Select a state.');
     if (['phone', 'organization', 'state', 'university'].some(key => text(data[key]).length > 255)) errors.push('A contact field is too long.');
     if (['projectPlan', 'projectAssistance', 'projectDetails'].some(key => text(data[key]).length > 5000)) errors.push('A project application field is too long.');
@@ -45,9 +45,9 @@ module.exports = db => {
     const result = await db.transaction(async trx => {
       if (isProject) {
         const found = await trx('project_business').where({
-          projectbusinessid: Number(project), entitytype: 'project', publication_status: 'published'
+          projectbusinessid: Number(universityProjectId), entitytype: 'project', publication_status: 'published'
         }).first('projectbusinessid');
-        if (!found) return { error: 'Select a published project.' };
+        if (!found) return { error: 'Select a published university project.' };
       } else {
         const found = await trx('pillar').whereIn('pillarid', pillars.map(Number)).select('pillarid');
         if (found.length !== pillars.length) return { error: 'Select valid pillars.' };
@@ -64,14 +64,27 @@ module.exports = db => {
       };
       const [contact] = await trx('contact_profile').insert(profile).onConflict('account_id').merge().returning('contact_id');
       if (isProject) {
-        const [application] = await trx('project_application').insert({
-          contact_id: contact.contact_id, projectbusinessid: Number(project),
+        const applicationValues = {
           inquirytype: type, givingrange: ['donor', 'funder'].includes(type) ? givingRange : null,
           projectplan: text(data.projectPlan) || null, assistanceneeded: text(data.projectAssistance) || null,
           otherdetails: text(data.projectDetails) || null, consentforcontact: true, sourcepage: source,
           contact_consent_recorded_at: trx.fn.now()
-        }).returning('applicationid');
-        await trx('project_application_support').insert(support.map(value => ({ applicationid: application.applicationid, supporttype: value })));
+        };
+        const existing = await trx('project_application').where({
+          contact_id: contact.contact_id, projectbusinessid: Number(universityProjectId)
+        }).first('applicationid');
+        let applicationId;
+        if (existing) {
+          applicationId = existing.applicationid;
+          await trx('project_application').where({ applicationid: applicationId }).update(applicationValues);
+          await trx('project_application_support').where({ applicationid: applicationId }).del();
+        } else {
+          const [application] = await trx('project_application').insert({
+            ...applicationValues, contact_id: contact.contact_id, projectbusinessid: Number(universityProjectId)
+          }).returning('applicationid');
+          applicationId = application.applicationid;
+        }
+        await trx('project_application_support').insert(support.map(value => ({ applicationid: applicationId, supporttype: value })));
       } else {
         const [inquiry] = await trx('inquiry').insert({
           contact_id: contact.contact_id, inquirytype: type,

@@ -60,9 +60,24 @@ module.exports = db => {
       .orderBy('a.submittedat', 'desc').orderBy('a.applicationid', 'desc');
     res.json({ applications: rows.map(row => ({
       id: row.applicationid, ...contactFields(row), type: row.inquirytype, givingRange: row.givingrange,
-      status: row.applicationstatus, contactConsent: row.consentforcontact, sourcePage: row.sourcepage,
+      status: row.applicationstatus, universityProjectId: row.projectbusinessid, contactConsent: row.consentforcontact, sourcePage: row.sourcepage,
       submittedAt: row.submittedat, project: row.entityname, projectPlan: row.projectplan,
       projectAssistance: row.assistanceneeded, projectDetails: row.otherdetails, support: row.support
+    })) });
+  });
+
+  router.get('/university-project-progress', async (req, res) => {
+    const projects = await db('project_business as p')
+      .join('pillar as pi', 'pi.pillarid', 'p.pillarid')
+      .leftJoin('project_application as a', 'a.projectbusinessid', 'p.projectbusinessid')
+      .select('p.projectbusinessid as universityProjectId', 'p.entityname as name', 'p.entitydescription as description', 'pi.pillarname as pillar')
+      .count('a.applicationid as applicationCount')
+      .count({ approvedCount: db.raw("CASE WHEN a.applicationstatus = 'Approved' THEN 1 END") })
+      .where({ 'p.entitytype': 'project', 'p.publication_status': 'published' })
+      .groupBy('p.projectbusinessid', 'p.entityname', 'p.entitydescription', 'pi.pillarname')
+      .orderBy('p.projectbusinessid');
+    res.json({ projects: projects.map(project => ({
+      ...project, applicationCount: Number(project.applicationCount), approvedCount: Number(project.approvedCount)
     })) });
   });
 

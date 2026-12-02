@@ -5,7 +5,7 @@ const inquiryColumns = [
   ['Representing an organization', 'representingOrganization'], ['Organization and role', 'organization'],
   ['Country', 'country'], ['State', 'state'], ['Pillars of interest', 'pillars'],
   ['Type of support', 'support'], ['Giving range', 'givingRange'], ['University and program', 'university'],
-  ['Project', 'project'], ['Project completion plan', 'projectPlan'], ['Assistance needed', 'projectAssistance'],
+  ['University project', 'universityProjectId'], ['Project completion plan', 'projectPlan'], ['Assistance needed', 'projectAssistance'],
   ['Other project details', 'projectDetails'], ['Message', 'message'], ['Status', 'status'], ['Submitted', 'submittedAt'], ['Owner', 'owner'], ['Admin message', 'adminMessage'], ['Newsletter opt-in', 'newsletter'],
   ['Contact consent', 'contactConsent'], ['Source page', 'sourcePage'], ['Funding plan (legacy)', 'funding'],
   ['Inquiry status', 'workflowStatus'], ['Owner', 'ownerName'], ['Staff notes', 'staffNotes'],
@@ -18,6 +18,7 @@ const staffInquiryFields = ['workflowStatus', 'ownerName', 'staffNotes', 'additi
 
 function inquiryValues(inquiry, field) {
   const value = inquiry[field];
+  if (field === 'universityProjectId') return [(typeof universityProjects !== 'undefined' && universityProjects.find(project => project.id === value)?.name) || value].filter(Boolean);
   if (field === 'contactConsent' || field === 'newsletter') return [value && value !== 'false' ? 'Yes' : 'No'];
   if (field === 'workflowStatus') return [value || 'New'];
   if (field === 'responded') return [value === true ? 'Responded' : 'Not responded'];
@@ -53,13 +54,13 @@ function inquiriesForEmail(inquiries, email) {
     String(inquiry.email || '').trim().toLowerCase() === normalized) : [];
 }
 
-function approvedProjectApplications(inquiries) {
-  return inquiries.map((inquiry, index) => ({ inquiry, index }))
-    .filter(({ inquiry }) => inquiry.status === 'Approved' && inquiry.project && inquiry.project !== 'General inquiry');
+function approvedProjectApplications(applications) {
+  return applications.map((application, index) => ({ inquiry: application, index }))
+    .filter(({ inquiry }) => inquiry.status === 'Approved' && inquiry.universityProjectId);
 }
 
 function projectRecipients(accepted, project, recipient) {
-  return accepted.filter(({ inquiry, index }) => inquiry.project === project &&
+  return accepted.filter(({ inquiry, index }) => inquiry.universityProjectId === project &&
     (recipient === 'all' || recipient === String(index)));
 }
 
