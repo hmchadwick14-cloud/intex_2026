@@ -3,15 +3,7 @@
 <section class="content-section staff-section">
   <span class="eyebrow">Staff workspace</span>
   <h1><%= { tasks: 'Field reports & projects', board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
-  <nav class="admin-nav" aria-label="Admin navigation">
-    <a href="/admin/tasks" <%- section === 'tasks' ? 'aria-current="page"' : '' %>>Field reports</a>
-    <a href="/admin/board" <%- section === 'board' ? 'aria-current="page"' : '' %>>Project board</a>
-    <a href="/admin/review" <%- section === 'review' ? 'aria-current="page"' : '' %>>Review progress</a>
-    <a href="/admin/inquiries" <%- section === 'inquiries' ? 'aria-current="page"' : '' %>>Inquiry search</a>
-    <a href="/admin/businesses" <%- section === 'businesses' ? 'aria-current="page"' : '' %>>Businesses</a>
-    <a href="/admin/records" <%- section === 'records' ? 'aria-current="page"' : '' %>>Records</a>
-    <a href="/?edit=1">Edit public site</a>
-  </nav>
+  <%- include('partials/admin-nav', { section, awaitingCount }) %>
 
   <% if (section === 'tasks') { %>
     <div class="admin-tabs" role="tablist" aria-label="Field report sections" data-admin-tabs>

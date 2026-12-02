@@ -1,6 +1,7 @@
 const express = require('express');
 const { inquiryStatuses } = require('../public/js/inquiry-tools');
 const { changeInquiryStatus } = require('../services/inquiryStatusService');
+const { threadSummarySql } = require('../services/conversationService');
 
 module.exports = db => {
   const router = express.Router();
@@ -28,13 +29,15 @@ module.exports = db => {
         'i.consentforcontact', 'i.sourcepage', 'i.inquirydate', 'i.message_body',
         'owner.userfirstname as owner_first_name', 'owner.userlastname as owner_last_name',
         db.raw('ARRAY(SELECT p.pillarname FROM inquiry_pillar_interest ip JOIN pillar p ON p.pillarid = ip.pillarid WHERE ip.inquiryid = i.inquiryid ORDER BY p.pillarname) AS pillars'),
-        db.raw('ARRAY(SELECT s.supporttype FROM inquiry_support s WHERE s.inquiryid = i.inquiryid ORDER BY s.supporttype) AS support'))
+        db.raw('ARRAY(SELECT s.supporttype FROM inquiry_support s WHERE s.inquiryid = i.inquiryid ORDER BY s.supporttype) AS support'),
+        ...threadSummarySql(db, 'inquiry', 'i'))
       .orderBy('i.inquirydate', 'desc').orderBy('i.inquiryid', 'desc');
     res.json({ inquiries: rows.map(row => ({
       id: row.inquiryid, ...contactFields(row), type: row.inquirytype, givingRange: row.givingrange,
       status: row.inquirystatus, contactConsent: row.consentforcontact, sourcePage: row.sourcepage,
       submittedAt: row.inquirydate, message: row.message_body, pillars: row.pillars, support: row.support,
-      owner: [row.owner_first_name, row.owner_last_name].filter(Boolean).join(' ')
+      owner: [row.owner_first_name, row.owner_last_name].filter(Boolean).join(' '),
+      messageCount: row.message_count, awaitingReply: row.awaiting_staff_reply
     })) });
   });
 
@@ -56,13 +59,15 @@ module.exports = db => {
       .select(...contactColumns, 'a.applicationid', 'a.university_project_id', 'a.inquirytype', 'a.givingrange', 'a.applicationstatus',
         'a.consentforcontact', 'a.sourcepage', 'a.submittedat', 'a.projectplan', 'a.assistanceneeded',
         'a.otherdetails', 'p.name',
-        db.raw('ARRAY(SELECT s.supporttype FROM project_application_support s WHERE s.applicationid = a.applicationid ORDER BY s.supporttype) AS support'))
+        db.raw('ARRAY(SELECT s.supporttype FROM project_application_support s WHERE s.applicationid = a.applicationid ORDER BY s.supporttype) AS support'),
+        ...threadSummarySql(db, 'application', 'a'))
       .orderBy('a.submittedat', 'desc').orderBy('a.applicationid', 'desc');
     res.json({ applications: rows.map(row => ({
       id: row.applicationid, ...contactFields(row), type: row.inquirytype, givingRange: row.givingrange,
       status: row.applicationstatus, universityProjectId: row.university_project_id, contactConsent: row.consentforcontact, sourcePage: row.sourcepage,
       submittedAt: row.submittedat, project: row.name, projectPlan: row.projectplan,
-      projectAssistance: row.assistanceneeded, projectDetails: row.otherdetails, support: row.support
+      projectAssistance: row.assistanceneeded, projectDetails: row.otherdetails, support: row.support,
+      messageCount: row.message_count, awaitingReply: row.awaiting_staff_reply
     })) });
   });
 

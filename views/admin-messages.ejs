@@ -1,0 +1,59 @@
+<%- include('partials/header', { page: 'admin', title: 'Messages | Admin Workspace | SR&CA' }) %>
+<section class="content-section staff-section">
+  <span class="eyebrow">Staff workspace</span>
+  <h1>Messages</h1>
+  <%- include('partials/admin-nav', { section: 'messages', awaitingCount }) %>
+
+  <% if (requestedMissing) { %><p class="notice" role="status">That submission could not be found.</p><% } %>
+  <% if (notice && (!selected || notice.thread !== selected.key)) { %><p class="notice" role="status"><%= notice.text %></p><% } %>
+  <% if (!selected) { %>
+    <p>No conversations yet. Open an inquiry in <a href="/admin/inquiries">Inquiry search</a> or an application on the <a href="/admin/board#applications">Project board</a> and choose <strong>Message</strong> to start one.</p>
+  <% } else { %>
+  <div class="messages-layout">
+    <nav class="thread-list" aria-label="Conversations">
+      <% if (selected && !threads.some(thread => thread.key === selected.key)) { %>
+        <ul><li><a href="/admin/messages?thread=<%= selected.key %>" aria-current="page"><strong><%= selected.partnerName %></strong><span class="muted"><%= selected.title %> · new conversation</span></a></li></ul>
+      <% } %>
+      <ul>
+        <% threads.forEach(thread => { %>
+          <li>
+            <a href="/admin/messages?thread=<%= thread.key %>" <%- selected && selected.key === thread.key ? 'aria-current="page"' : '' %>>
+              <strong><%= thread.partnerName %></strong>
+              <span class="muted"><%= thread.title %> · <%= thread.messageCount %> <%= thread.messageCount === 1 ? 'message' : 'messages' %></span>
+              <span class="thread-preview"><%= thread.preview %></span>
+              <% if (thread.awaitingReply) { %><span class="message-new">Waiting for reply</span><% } %>
+            </a>
+          </li>
+        <% }) %>
+      </ul>
+    </nav>
+
+    <section class="card thread-view" aria-labelledby="thread-title">
+      <h2 id="thread-title"><%= selected.partnerName %></h2>
+      <p class="muted"><%= selected.title %> · Status: <%= selected.status %> · Submitted <%= selected.submittedAt.toISOString().slice(0, 10) %> · <%= selected.email %></p>
+      <% if (!selected.hasAccount) { %><p class="notice">This submission isn't linked to a partner account, so the partner can't see replies here. Email them instead.</p><% } %>
+      <% if (!messages.length) { %><p class="muted">No messages yet. Your reply will appear in their portal.</p><% } %>
+      <ol class="message-list">
+        <% messages.forEach(message => { %>
+          <li class="message <%= message.fromStaff ? 'message-mine' : 'message-theirs' %>">
+            <p class="message-meta">
+              <strong><%= message.senderName %> (<%= message.fromStaff ? 'staff' : 'partner' %>)</strong>
+              · <time datetime="<%= message.sentAt.toISOString() %>"><%= message.sentAt.toISOString().slice(0, 16).replace('T', ' ') %> UTC</time>
+            </p>
+            <p class="preserve-lines"><%= message.body %></p>
+          </li>
+        <% }) %>
+      </ol>
+      <% if (notice && notice.thread === selected.key) { %><p class="<%= notice.error ? 'notice' : 'muted' %>" role="status"><%= notice.text %></p><% } %>
+      <form method="post" action="/admin/messages" class="form-card message-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="kind" value="<%= selected.kind %>">
+        <input type="hidden" name="id" value="<%= selected.id %>">
+        <label>Reply to <%= selected.partnerName %><textarea name="message" rows="4" maxlength="<%= maxMessageLength %>" required></textarea></label>
+        <button type="submit" class="button-small">Send reply</button>
+      </form>
+    </section>
+  </div>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

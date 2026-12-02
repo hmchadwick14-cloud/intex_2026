@@ -1,44 +1,53 @@
-<%- include('partials/header', { page: 'partner', title: 'Partner Portal | SR&CA' }) %>
+<%- include('partials/header', { page: 'partner', title: 'Your Portal | SR&CA' }) %>
+<% const threads = Object.values(threadSummary); %>
 <section class="content-section staff-section">
-  <h1>Partner portal</h1>
+  <h1>Your portal</h1>
+  <%- include('partials/partner-tabs', { active: 'submissions', unreadTotal: threads.reduce((sum, thread) => sum + thread.unreadCount, 0) }) %>
+
+  <h2>My submissions</h2>
   <% if (profile) { %>
-    <details class="card list-card">
-      <summary>Current submission contact details</summary>
-      <p><strong>Name:</strong> <%= profile.first_name %> <%= profile.last_name %></p>
-      <p><strong>Email:</strong> <%= profile.email %></p>
-      <% if (profile.phone) { %><p><strong>Phone:</strong> <%= profile.phone %></p><% } %>
-      <% if (profile.organization_name) { %><p><strong>Organization and role:</strong> <%= profile.organization_name %> <%= profile.organization_role || '' %></p><% } %>
-      <p><strong>Country / state:</strong> <%= profile.country %><%= profile.state_province ? ', ' + profile.state_province : '' %></p>
-      <% if (profile.university_and_program) { %><p><strong>University and program:</strong> <%= profile.university_and_program %></p><% } %>
-      <p><strong>Newsletter:</strong> <%= profile.newsletter_opt_in ? 'Opted in' : 'Not opted in' %></p>
-      <p>These details are shared by all your submissions and reflect your most recent submission.</p>
-    </details>
+    <p class="muted contact-summary">
+      Contact details on file: <%= profile.first_name %> <%= profile.last_name %> · <%= profile.email %><% if (profile.phone) { %> · <%= profile.phone %><% } %>
+      · <%= profile.country %><%= profile.state_province ? ', ' + profile.state_province : '' %><% if (profile.organization_name) { %> · <%= profile.organization_name %><% } %><% if (profile.university_and_program) { %> · <%= profile.university_and_program %><% } %>
+      · Newsletter: <%= profile.newsletter_opt_in ? 'yes' : 'no' %>.
+      Your most recent submission sets these details.
+    </p>
   <% } %>
-  <h2>My inquiries and applications</h2>
-  <% if (!inquiries.length && !applications.length) { %><p>No inquiries or applications yet.</p><% } %>
-  <% inquiries.forEach(inquiry => { %>
-    <details class="card list-card">
-      <summary><strong>Inquiry: <%= inquiry.inquirytype %></strong> · <%= inquiry.inquirystatus %></summary>
+  <% if (!inquiries.length && !applications.length) { %>
+    <p>You haven't submitted anything yet. <a href="/inquiry">Get involved</a> to send an inquiry or apply to a project.</p>
+  <% } %>
+
+  <% const messageLink = key => { const thread = threadSummary[key]; if (!thread) return ''; %>
+    <p class="submission-messages">
+      <a href="/partner/messages?thread=<%= key %>"><%= thread.messageCount ? 'Open conversation' : 'Message us about this' %></a>
+      <% if (thread.messageCount) { %><span class="muted">· <%= thread.messageCount %> <%= thread.messageCount === 1 ? 'message' : 'messages' %></span><% } %>
+      <% if (thread.unreadCount) { %><span class="message-new"><%= thread.unreadCount %> new</span><% } %>
+    </p>
+  <% }; %>
+
+  <% inquiries.forEach(inquiry => { const key = 'inquiry-' + inquiry.inquiryid; %>
+    <details class="card list-card" id="<%= key %>">
+      <summary><strong>Inquiry: <%= inquiry.inquirytype %></strong> · <%= inquiry.inquirystatus %> · <span class="muted"><%= inquiry.inquirydate.toISOString().slice(0, 10) %></span></summary>
       <p class="preserve-lines"><strong>Message:</strong> <%= inquiry.message_body %></p>
       <p><strong>Pillars:</strong> <%= inquiryPillars.filter(item => item.inquiryid === inquiry.inquiryid).map(item => item.pillarname).join(', ') %></p>
       <p><strong>Support:</strong> <%= inquirySupport.filter(item => item.inquiryid === inquiry.inquiryid).map(item => item.supporttype).join(', ') %></p>
-      <p><strong>Submitted:</strong> <%= inquiry.inquirydate.toISOString().slice(0, 10) %></p>
       <% if (inquiry.givingrange) { %><p><strong>Giving range:</strong> <%= inquiry.givingrange %></p><% } %>
       <p><strong>Source page:</strong> <%= inquiry.sourcepage %></p>
     </details>
+    <% messageLink(key) %>
   <% }) %>
-  <% applications.forEach(application => { %>
-    <details class="card list-card">
-      <summary><strong>Project: <%= application.name %></strong> · <%= application.applicationstatus %></summary>
+  <% applications.forEach(application => { const key = 'application-' + application.applicationid; %>
+    <details class="card list-card" id="<%= key %>">
+      <summary><strong>Project: <%= application.name %></strong> · <%= application.applicationstatus %> · <span class="muted"><%= application.submittedat.toISOString().slice(0, 10) %></span></summary>
       <% if (application.inquirytype) { %><p><strong>Inquiry type:</strong> <%= application.inquirytype %></p><% } %>
       <% if (application.givingrange) { %><p><strong>Giving range:</strong> <%= application.givingrange %></p><% } %>
       <p><strong>Support:</strong> <%= applicationSupport.filter(item => item.applicationid === application.applicationid).map(item => item.supporttype).join(', ') %></p>
-      <p><strong>Submitted:</strong> <%= application.submittedat.toISOString().slice(0, 10) %></p>
       <% if (application.projectplan) { %><p class="preserve-lines"><strong>Plan:</strong> <%= application.projectplan %></p><% } %>
       <% if (application.assistanceneeded) { %><p class="preserve-lines"><strong>Assistance needed:</strong> <%= application.assistanceneeded %></p><% } %>
       <% if (application.otherdetails) { %><p class="preserve-lines"><strong>Other details:</strong> <%= application.otherdetails %></p><% } %>
       <p><strong>Source page:</strong> <%= application.sourcepage %></p>
     </details>
+    <% messageLink(key) %>
   <% }) %>
 </section>
 <%- include('partials/footer') %>

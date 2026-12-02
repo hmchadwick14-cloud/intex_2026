@@ -344,7 +344,7 @@ if (inquiryForm) {
       inquiryForm.elements.sourcePage.value = sourcePage;
       updateInquiryFields();
 
-      alert('Submission saved. You can view its status in the partner portal.');
+      alert('Submission saved. You can view its status in your portal.');
 
     } catch (error) {
       alert('Unable to connect to the server. Please try again.');
@@ -499,16 +499,30 @@ const loadAdminList = async (path, key) => {
   return data[key];
 };
 
+// Link from an inquiry or application card to its thread on the staff Messages page.
+const messageLinkHtml = (kind, item) => {
+  const count = Number(item.messageCount) || 0;
+  return `<a class="button button-small button-light" href="/admin/messages?thread=${encodeURIComponent(`${kind}-${item.id}`)}">${count ? `Messages (${count})` : 'Message'}</a>
+    ${item.awaitingReply ? '<span class="message-new">Waiting for reply</span>' : ''}`;
+};
+const formatDate = value => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
+};
+
 const applications = document.querySelector('[data-applications]');
 if (applications) {
   loadAdminList('/api/admin/applications', 'applications').then(projectApplications => {
     const databaseCards = projectApplications.map(inquiry => `
     <details class="card list-card application-card">
       <summary>
-        <strong>${escapeHtml(inquiry.name)} Â· ${escapeHtml(inquiry.project)}</strong>
-        <span class="application-contact">Email: ${escapeHtml(inquiry.email || 'Not provided')} Â· Phone: ${escapeHtml(inquiry.phone || 'Not provided')}</span>
+        <strong>${escapeHtml(inquiry.name)} · ${escapeHtml(inquiry.project)}</strong>
+        <span class="status-tag">${escapeHtml(inquiry.status)}</span>
+        ${inquiry.awaitingReply ? '<span class="message-new">Waiting for reply</span>' : ''}
+        <span class="application-contact">Email: ${escapeHtml(inquiry.email || 'Not provided')} · Phone: ${escapeHtml(inquiry.phone || 'Not provided')}</span>
       </summary>
-      ${inquiryDetailsHtml(inquiry, ['project', 'name', 'email', 'phone'])}
+      ${inquiryDetailsHtml(inquiry, ['project', 'name', 'email', 'phone', 'status'])}
+      <div class="admin-card-actions">${messageLinkHtml('application', inquiry)}</div>
     </details>`).join('');
     const localCards = applicationsData.map(application => `
       <article class="card list-card application-card">
@@ -693,22 +707,31 @@ if (inquiryFilter && inquiryList) {
     exportButton.disabled = matches.length === 0;
     inquiryList.innerHTML = matches
       .map(inquiry => `
-        <div class="card list-card">
-          <b>${escapeHtml(inquiry.type)} Â· ${escapeHtml(inquiry.name)}</b>
-          ${inquiryDetailsHtml(inquiry, ['type', 'name', 'status'])}
-          <form data-inquiry-status="${escapeHtml(inquiry.id)}" class="form-card">
-            <label>Inquiry status
-              <select name="status" required ${pendingStatuses.has(inquiry.id) ? 'disabled' : ''}>
+        <article class="card list-card">
+          <div class="admin-card-header">
+            <h3>${escapeHtml(inquiry.name)}</h3>
+            <span class="muted">${escapeHtml(inquiry.type)} · submitted ${escapeHtml(formatDate(inquiry.submittedAt))}</span>
+          </div>
+          <p class="preserve-lines">${escapeHtml(inquiry.message)}</p>
+          <details class="admin-card-details">
+            <summary>Show details</summary>
+            ${inquiryDetailsHtml(inquiry, ['type', 'name', 'status', 'message', 'submittedAt'])}
+          </details>
+          <div class="admin-card-actions">
+            <form data-inquiry-status="${escapeHtml(inquiry.id)}">
+              <label class="visually-hidden" for="inquiry-status-${escapeHtml(inquiry.id)}">Inquiry status</label>
+              <select id="inquiry-status-${escapeHtml(inquiry.id)}" name="status" required ${pendingStatuses.has(inquiry.id) ? 'disabled' : ''}>
                 ${!inquiryStatuses.includes(inquiry.status) ? `<option value="" selected disabled>Current status: ${escapeHtml(inquiry.status)}</option>` : ''}
                 ${inquiryStatuses.map(status => `<option value="${escapeHtml(status)}" ${status === inquiry.status ? 'selected' : ''}>${escapeHtml(status)}</option>`).join('')}
               </select>
-            </label>
-            <button type="submit" class="button-small" ${pendingStatuses.has(inquiry.id) ? 'disabled' : ''}>Save status</button>
-          </form>
-          ${typeof inquiry.email === 'string' && /^[^\s@]+@[^\s@]+$/.test(inquiry.email.trim())
-            ? `<a class="button button-small" href="${escapeHtml(inquiryEmailLink(inquiry.email.trim()))}">Email response</a>`
-            : '<p class="muted">No valid email address available.</p>'}
-        </div>
+              <button type="submit" class="button-small" ${pendingStatuses.has(inquiry.id) ? 'disabled' : ''}>Save status</button>
+            </form>
+            ${messageLinkHtml('inquiry', inquiry)}
+            ${typeof inquiry.email === 'string' && /^[^\s@]+@[^\s@]+$/.test(inquiry.email.trim())
+              ? `<a class="button button-small button-light" href="${escapeHtml(inquiryEmailLink(inquiry.email.trim()))}">Email</a>`
+              : '<span class="muted">No valid email address</span>'}
+          </div>
+        </article>
       `).join('') || '<p>No matching inquiries found.</p>';
   };
   inquiryFilter.addEventListener('input', renderInquiries);

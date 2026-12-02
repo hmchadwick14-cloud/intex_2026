@@ -10,6 +10,9 @@ const { emailPattern, hashPassword, verifyPassword, safeNext, requireUser, requi
 const { createInquiryRateLimiter } = require('./services/inquiryRateLimiter');
 const createInquiryRoutes = require('./routes/submissionRoutes');
 const createAdminSubmissionRoutes = require('./routes/adminSubmissionRoutes');
+const createAdminMessageRoutes = require('./routes/adminMessageRoutes');
+const createPartnerMessageRoutes = require('./routes/partnerMessageRoutes');
+const conversations = require('./services/conversationService');
 
 function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
   if (!sessionSecret || sessionSecret.length < 32) throw new Error('Set SESSION_SECRET to at least 32 characters.');
@@ -67,7 +70,9 @@ app.use(session(sessionOptions));
   });
 
   const authLimiter = createInquiryRateLimiter({ maxRequests: 20 });
-  app.get('/login', (req, res) => res.render('login', { error: null, next: safeNext(req.query.next) }));
+  app.get('/login', (req, res) => res.render('login', {
+    error: null, next: safeNext(req.query.next), mode: req.query.mode === 'register' ? 'register' : 'login', values: {}
+  }));
   app.post('/register', authLimiter, async (req, res) => {
     const firstName = String(req.body.firstName || '').trim();
     const lastName = String(req.body.lastName || '').trim();
@@ -78,7 +83,7 @@ app.use(session(sessionOptions));
     if (!firstName || !lastName || `${firstName} ${lastName}`.length > 100 ||
         !emailPattern.test(email) || email.length > 254 || !country || country.length > 255 ||
         password.length < 12 || password.length > 128) {
-      return res.status(400).render('login', { error: 'Enter valid account details and a password of 12 to 128 characters.', next });
+      return res.status(400).render('login', { error: 'Enter valid account details and a password of 12 to 128 characters.', next, mode: 'register', values: { firstName, lastName, email, country } });
     }
     const passwordhash = await hashPassword(password);
     const account = await db.transaction(async trx => {
@@ -89,7 +94,7 @@ app.use(session(sessionOptions));
       }).returning('accountid');
       return created;
     });
-    if (!account) return res.status(409).render('login', { error: 'An account with that email already exists.', next });
+    if (!account) return res.status(409).render('login', { error: 'An account with that email already exists. Sign in instead.', next, mode: 'login', values: { email } });
     req.session.regenerate(err => {
       if (err) return res.status(500).send('Unable to start a session.');
       req.session.accountId = account.accountid;
@@ -105,7 +110,7 @@ app.use(session(sessionOptions));
       .whereRaw('lower(u.useremail) = ?', [email]).first();
     const valid = await verifyPassword(password, account && account.passwordhash);
     if (!account || !valid || !account.accountisactive) {
-      return res.status(401).render('login', { error: 'Sign-in failed. Check your credentials.', next });
+      return res.status(401).render('login', { error: 'Sign-in failed. Check your credentials.', next, mode: 'login', values: { email } });
     }
     req.session.regenerate(err => {
       if (err) return res.status(500).send('Unable to start a session.');
@@ -148,10 +153,12 @@ for (const page of ['work', 'impact']) {
     res.render('inquiry', { projects, pillars, projectSelection: req.query.universityProjectId });
   });
   app.get('/admin', requireAdmin, (req, res) => res.redirect('/admin/tasks'));
-  app.get('/admin/:section', requireAdmin, (req, res, next) => {
+  app.use('/admin/messages', requireAdmin, createAdminMessageRoutes(db));
+  app.get('/admin/:section', requireAdmin, async (req, res, next) => {
     const section = req.params.section;
     if (!['tasks', 'board', 'review', 'records', 'inquiries', 'businesses'].includes(section)) return next();
-    res.render('admin', { section });
+    const awaitingCount = (await conversations.listStaffThreads(db)).filter(thread => thread.awaitingReply).length;
+    res.render('admin', { section, awaitingCount });
   });
   app.get('/partner', requireUser, async (req, res) => {
     const [inquiries, applications, inquirySupport, inquiryPillars, applicationSupport, profile] = await Promise.all([
@@ -176,8 +183,11 @@ for (const page of ['work', 'impact']) {
       db('contact_profile').where('account_id', req.user.id)
         .select('first_name', 'last_name', 'email', 'phone', 'organization_name', 'organization_role', 'country', 'state_province', 'university_and_program', 'newsletter_opt_in').first()
     ]);
-    res.render('service', { inquiries, applications, inquirySupport, inquiryPillars, applicationSupport, profile });
+    const threads = await conversations.listPartnerThreads(db, req.user.id);
+    const threadSummary = Object.fromEntries(threads.map(thread => [thread.key, thread]));
+    res.render('service', { inquiries, applications, inquirySupport, inquiryPillars, applicationSupport, profile, threadSummary });
   });
+  app.use('/partner/messages', requireUser, createPartnerMessageRoutes(db));
   app.use((req, res) => res.status(404).render('404'));
   app.use((err, req, res, next) => {
     console.error('Request failed:', err.message || err.code || err.name);

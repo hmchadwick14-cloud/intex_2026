@@ -1,28 +1,45 @@
-<%- include('partials/header', { page: 'login', title: 'Sign in | SR&CA' }) %>
-<section class="content-section narrow-section">
-  <h1>Sign in or create an account</h1>
-  <p class="notice">Development only: email addresses are not verified. Do not enter real personal information.</p>
-  <% if (error) { %><p class="notice" role="alert"><%= error %></p><% } %>
-  <form method="post" action="/login" class="card form-card">
-    <h2>Sign in</h2>
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <input type="hidden" name="next" value="<%= next %>">
-    <label>Email<input type="email" name="email" autocomplete="email" required></label>
-    <label>Password<input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
-    <div data-password-toggle hidden><label class="checkbox-label"><input type="checkbox" aria-controls="login-password"> Show password</label></div>
-    <button type="submit">Sign in</button>
-  </form>
-  <form method="post" action="/register" class="card form-card">
-    <h2>Create account</h2>
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <input type="hidden" name="next" value="<%= next %>">
-    <label>First name<input name="firstName" autocomplete="given-name" required></label>
-    <label>Last name<input name="lastName" autocomplete="family-name" required></label>
-    <label>Email<input type="email" name="email" autocomplete="email" required></label>
-    <label>Country<input name="country" autocomplete="country-name" required></label>
-    <label>Password (at least 12 characters)<input id="register-password" type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
-    <div data-password-toggle hidden><label class="checkbox-label"><input type="checkbox" aria-controls="register-password"> Show password</label></div>
-    <button type="submit">Create account</button>
-  </form>
+<%- include('partials/header', { page: 'login', title: (mode === 'register' ? 'Create an account' : 'Sign in') + ' | SR&CA' }) %>
+<% const switchLink = target => '/login?' + (target === 'register' ? 'mode=register&' : '') + 'next=' + encodeURIComponent(next); %>
+<section class="content-section auth-section">
+  <div class="card auth-card">
+    <% if (mode === 'register') { %>
+      <span class="eyebrow">New partner</span>
+      <h1>Create an account</h1>
+      <p class="muted">Create an account to send inquiries, apply to projects and message the SR&amp;CA team.</p>
+    <% } else { %>
+      <span class="eyebrow">Welcome back</span>
+      <h1>Sign in</h1>
+      <p class="muted">Sign in to see your submissions and messages.</p>
+    <% } %>
+
+    <% if (error) { %><p class="notice auth-error" role="alert"><%= error %></p><% } %>
+
+    <% if (mode === 'register') { %>
+      <form method="post" action="/register" class="form-card">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="next" value="<%= next %>">
+        <div class="auth-row">
+          <label>First name<input name="firstName" autocomplete="given-name" value="<%= values.firstName || '' %>" required></label>
+          <label>Last name<input name="lastName" autocomplete="family-name" value="<%= values.lastName || '' %>" required></label>
+        </div>
+        <label>Email<input type="email" name="email" autocomplete="email" value="<%= values.email || '' %>" required></label>
+        <label>Country<input name="country" autocomplete="country-name" value="<%= values.country || '' %>" required></label>
+        <label>Password<span class="field-hint">At least 12 characters</span><input id="register-password" type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+        <div data-password-toggle hidden><label class="checkbox-label"><input type="checkbox" aria-controls="register-password"> Show password</label></div>
+        <button type="submit" class="auth-submit">Create account</button>
+      </form>
+      <p class="auth-switch">Already have an account? <a href="<%= switchLink('login') %>">Sign in</a></p>
+    <% } else { %>
+      <form method="post" action="/login" class="form-card">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="next" value="<%= next %>">
+        <label>Email<input type="email" name="email" autocomplete="email" value="<%= values.email || '' %>" required></label>
+        <label>Password<input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
+        <div data-password-toggle hidden><label class="checkbox-label"><input type="checkbox" aria-controls="login-password"> Show password</label></div>
+        <button type="submit" class="auth-submit">Sign in</button>
+      </form>
+      <p class="auth-switch">New here? <a href="<%= switchLink('register') %>">Create an account</a></p>
+    <% } %>
+  </div>
 </section>
 <%- include('partials/footer') %>

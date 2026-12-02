@@ -2,10 +2,13 @@
 
 <section class="content-section narrow-section">
   <h1>Let's work together.</h1>
-  <p class="notice">Development only: submissions are saved in the test database. Admins can view them, but responses are not yet connected. Do not enter real personal information.</p>
   <% if (!currentUser) { %>
-    <p>Sign in or create an account to submit an inquiry or project application.</p>
-    <a href="/login?next=<%= encodeURIComponent('/inquiry' + (projectSelection ? '?universityProjectId=' + projectSelection : '')) %>">Sign in</a>
+    <% const returnTo = encodeURIComponent('/inquiry' + (projectSelection ? '?universityProjectId=' + projectSelection : '')); %>
+    <div class="card inquiry-signin">
+      <p>Sign in to submit an inquiry or project application.</p>
+      <a class="button" href="/login?next=<%= returnTo %>">Sign in</a>
+      <p class="inquiry-signin-register">Don't have an account? <a href="/login?mode=register&amp;next=<%= returnTo %>">Create an account</a></p>
+    </div>
   <% } else { %>
   <form id="inquiry-form" class="card form-card">
     <label>Inquiry type
