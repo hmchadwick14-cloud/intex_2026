@@ -2,7 +2,7 @@
 
 <section class="content-section staff-section">
   <span class="eyebrow">Staff workspace</span>
-  <h1><%= { board: 'Project board', review: 'Review progress', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
+  <h1><%= { board: 'Project board', review: 'Field reports', records: 'Records', inquiries: 'Inquiry search', businesses: 'Business management' }[section] %></h1>
 
   <% if (section === 'board') { %>
     <% const notice = board.notice; const noticeHtml = tab => notice && notice.tab === tab && !(notice.projectId && notice.error); %>
@@ -75,13 +75,12 @@
     <div data-project-updates></div>
     </section>
   <% } else if (section === 'review') { %>
-    <h2>Submitted field records</h2>
-    <div data-review-records></div>
+    <%- include('partials/field-report-request') %>
   <% } else if (section === 'inquiries' || section === 'records') { %>
     <% if (section === 'records') { %>
     <div class="admin-tabs" role="tablist" aria-label="Record collections" data-admin-tabs>
       <button type="button" role="tab" id="tab-inquiry-records" aria-controls="inquiry-records" aria-selected="true">Inquiries</button>
-      <% for (const [key, label] of [['users', 'Users'], ['fieldProjects', 'Field projects'], ['universityProjects', 'University projects'], ['applications', 'Applications'], ['tasks', 'Field reports'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
+      <% for (const [key, label] of [['users', 'Users'], ['fieldReports', 'Field reports'], ['universityProjects', 'University projects'], ['applications', 'Applications'], ['businesses', 'Businesses']]) { %>
         <button type="button" role="tab" id="tab-collection-<%= key %>" aria-controls="collection-<%= key %>" aria-selected="false" tabindex="-1"><%= label %></button>
       <% } %>
     </div>
@@ -102,12 +101,18 @@
     <div data-inquiry-list role="status">Loading inquiries…</div>
     <% if (section === 'records') { %>
     </section>
-    <% for (const [key, label] of [['users', 'Users'], ['fieldProjects', 'Field projects'], ['universityProjects', 'University projects'], ['applications', 'Applications'], ['tasks', 'Field reports'], ['records', 'Field records'], ['businesses', 'Businesses']]) { %>
+    <% for (const [key, label] of [['users', 'Users'], ['fieldReports', 'Field reports'], ['universityProjects', 'University projects'], ['applications', 'Applications'], ['businesses', 'Businesses']]) { %>
+      <% if (key === 'fieldReports') { %>
+      <section role="tabpanel" id="collection-fieldReports" aria-labelledby="tab-collection-fieldReports" tabindex="0" hidden>
+        <%- include('partials/field-report-records') %>
+      </section>
+      <% } else { %>
       <section role="tabpanel" id="collection-<%= key %>" aria-labelledby="tab-collection-<%= key %>" tabindex="0" hidden>
         <h2><%= label %></h2>
         <button type="button" data-collection-export="<%= key %>">Export <%= label %> as CSV</button>
         <div data-collection="<%= key %>"></div>
       </section>
+      <% } %>
     <% } %>
     <% } %>
   <% } else if (section === 'businesses') { %>
@@ -125,4 +130,5 @@
 
 <% if (['records', 'inquiries', 'board', 'businesses'].includes(section)) { %><script src="/js/inquiry-tools.js"></script><% } %>
 <% if (['records', 'inquiries', 'businesses'].includes(section)) { %><script src="/js/records.js" defer></script><% } %>
+<% if (['records', 'review'].includes(section)) { %><script src="/js/field-reports.js" defer></script><% } %>
 <%- include('partials/footer') %>

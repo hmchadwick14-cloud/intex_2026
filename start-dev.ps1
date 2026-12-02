@@ -2,10 +2,10 @@
 # This script sets up all required environment variables and starts the dev server
 
 # Set PostgreSQL connection variables
-$env:PGHOST = $env:PGHOST -or "localhost"
-$env:PGPORT = $env:PGPORT -or "5432"
-$env:PGUSER = $env:PGUSER -or "postgres"
-$env:PGDATABASE = $env:PGDATABASE -or "srca_test"
+if (-not $env:PGHOST) { $env:PGHOST = "localhost" }
+if (-not $env:PGPORT) { $env:PGPORT = "5432" }
+if (-not $env:PGUSER) { $env:PGUSER = "postgres" }
+if (-not $env:PGDATABASE) { $env:PGDATABASE = "srca_test" }
 $env:PGPASSFILE = Join-Path $env:APPDATA 'postgresql\pgpass.conf'
 
 # Generate SESSION_SECRET if not already set

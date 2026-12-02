@@ -1,6 +1,6 @@
 const collections = {
   inquiries,
-  users: read('users', []),
+  users: [],
   fieldProjects,
   universityProjects,
   applications: applicationsData,
@@ -17,15 +17,27 @@ const recordTitle = (key, item) => {
   return item.name || 'Record';
 };
 
-document.querySelectorAll('[data-collection-export]').forEach(button => {
-  const key = button.dataset.collectionExport;
-  button.disabled = collections[key].length === 0;
-  button.addEventListener('click', () => downloadCsv(recordsToCsv(collections[key]), `${key === 'tasks' ? 'field-reports' : key}.csv`));
-});
-
-document.querySelectorAll('[data-collection]').forEach(container => {
-  const key = container.dataset.collection;
-  container.innerHTML = collections[key].map((item, index) => `
+async function renderCollections() {
+  try {
+    const response = await fetch('/api/admin/users');
+    if (!response.ok) throw new Error('Unable to load users');
+    collections.users = (await response.json()).users;
+  } catch {
+    const usersPanel = document.querySelector('[data-collection="users"]');
+    if (usersPanel) usersPanel.innerHTML = '<p role="alert">Could not load users from the database. Reload the page or check the server connection.</p>';
+  }
+  document.querySelectorAll('[data-collection-export]').forEach(button => {
+    const key = button.dataset.collectionExport;
+    button.disabled = collections[key].length === 0;
+    button.addEventListener('click', () => downloadCsv(recordsToCsv(collections[key]), `${key === 'tasks' ? 'field-reports' : key}.csv`));
+  });
+  document.querySelectorAll('[data-collection]').forEach(container => {
+    const key = container.dataset.collection;
+    if (key === 'users' && !collections.users.length) {
+      if (!container.innerHTML.includes('role="alert"')) container.innerHTML = '<p>No user accounts found in the database.</p>';
+      return;
+    }
+    container.innerHTML = collections[key].map((item, index) => `
     <article class="card list-card">
       <h3>${escapeHtml(recordTitle(key, item))}</h3>
       ${typeof item === 'string' ? '' : Object.entries(item).map(([field, value]) => {
@@ -35,13 +47,14 @@ document.querySelectorAll('[data-collection]').forEach(container => {
         return `<p class="preserve-lines"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(text)}</p>`;
       }).join('')}
       <div class="actions">
-        <button type="button" class="button-small" data-record-edit="${key}" data-record-index="${index}">Edit</button>
-        <button type="button" class="button-small button-light" data-record-delete="${key}" data-record-index="${index}">Delete</button>
-        ${key === 'users' && item.role !== 'admin' ? `<button type="button" class="button-small" data-record-promote="${key}" data-record-index="${index}">Promote to admin</button>` : ''}
+        ${key === 'users' ? '' : `<button type="button" class="button-small" data-record-edit="${key}" data-record-index="${index}">Edit</button>
+        <button type="button" class="button-small button-light" data-record-delete="${key}" data-record-index="${index}">Delete</button>`}
       </div>
       <div data-record-editor></div>
     </article>`).join('') || '<p>No records on this device.</p>';
-});
+  });
+}
+renderCollections();
 
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-record-edit], [data-record-delete], [data-record-promote]');

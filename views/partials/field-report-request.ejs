@@ -1,0 +1,13 @@
+<p class="muted">Create a database-backed request for a field worker to complete and submit.</p>
+<details class="card field-report-request" open>
+  <summary><strong>Request a field report</strong></summary>
+  <form data-field-report-request class="form-card">
+    <label>Field project<select name="projectId" required><option value="">Choose a project</option></select></label>
+    <label>Report title<input name="name" maxlength="255" required placeholder="For example, monthly community visit"></label>
+    <label>Due date<input name="dueDate" type="date" required></label>
+    <label>Assign to field worker<select name="workerId"><option value="">Unassigned</option></select></label>
+    <label>Checklist or instructions<textarea name="items" rows="4" placeholder="One instruction per line"></textarea></label>
+    <button type="submit">Create report request</button>
+    <p data-field-report-request-status role="status"></p>
+  </form>
+</details>

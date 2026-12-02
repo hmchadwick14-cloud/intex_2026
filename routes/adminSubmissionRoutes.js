@@ -5,6 +5,73 @@ const { threadSummarySql } = require('../services/conversationService');
 
 module.exports = db => {
   const router = express.Router();
+
+  router.get('/users', async (req, res) => {
+    const users = await db('user_account as u')
+      .leftJoin('staff_user as s', 's.userid', 'u.accountid')
+      .select('u.accountid as id', 'u.userfirstname as firstName', 'u.userlastname as lastName',
+        'u.useremail as email', 'u.accountisactive as active', 's.staffrole as staffRole')
+      .orderBy('u.accountid');
+    res.json({ users: users.map(user => ({ ...user, role: String(user.staffRole || '').toLowerCase() === 'admin' ? 'admin' : 'user' })) });
+  });
+
+  router.get('/field-reports', async (req, res) => {
+    const [projects, workers, tasks, entries] = await Promise.all([
+      db('field_project as fp').join('project as p', 'p.project_id', 'fp.project_id').join('pillar as pi', 'pi.pillarid', 'p.pillar_id')
+        .select('fp.project_id as id', 'p.name', 'p.description', 'pi.pillarname as pillar').orderBy('p.name'),
+      db('staff_user as s').join('user_account as u', 'u.accountid', 's.userid')
+        .where('u.accountisactive', true)
+        .select('u.accountid as id', 'u.userfirstname as firstName', 'u.userlastname as lastName', 'u.useremail as email', 's.staffrole as role')
+        .orderBy('u.userlastname').orderBy('u.userfirstname'),
+      db('task as t').join('field_project as fp', 'fp.project_id', 't.field_project_id')
+        .join('project as p', 'p.project_id', 'fp.project_id')
+        .leftJoin('staff_user as s', 's.userid', 't.taskworkerid').leftJoin('user_account as w', 'w.accountid', 's.userid')
+        .select('t.taskid as id', 't.field_project_id as projectId', 'p.name as projectName', 't.taskname as name',
+          't.taskduedate as dueDate', 't.taskstatus as status', 't.taskworkerid as workerId',
+          'w.userfirstname as workerFirstName', 'w.userlastname as workerLastName').orderBy('t.taskduedate'),
+      db('field_entry as e').join('field_project as fp', 'fp.project_id', 'e.field_project_id')
+        .join('project as p', 'p.project_id', 'fp.project_id').join('user_account as u', 'u.accountid', 'e.recordedbyuserid')
+        .select('e.entryid as id', 'e.field_project_id as projectId', 'p.name as projectName', 'e.entrytype as type',
+          'e.entrydate as date', 'e.note', 'e.reviewstatus as status', 'e.public_title as title',
+          'u.userfirstname as reporterFirstName', 'u.userlastname as reporterLastName').orderBy('e.entrydate', 'desc')
+    ]);
+    const taskItems = tasks.length ? await db('task_item').whereIn('task_id', tasks.map(task => task.id)).orderBy('sort_order') : [];
+    const metrics = entries.length ? await db('field_entry_metric').whereIn('entryid', entries.map(entry => entry.id)).orderBy('metricid') : [];
+    res.json({
+      projects,
+      workers: workers.filter(worker => String(worker.role || '').toLowerCase() !== 'admin'),
+      tasks: tasks.map(task => ({ ...task, worker: [task.workerFirstName, task.workerLastName].filter(Boolean).join(' ') || null,
+        items: taskItems.filter(item => item.task_id === task.id).map(item => ({ text: item.item_text, complete: item.is_complete })) })),
+      entries: entries.map(entry => ({ ...entry, reporter: [entry.reporterFirstName, entry.reporterLastName].join(' '),
+        metrics: metrics.filter(metric => metric.entryid === entry.id).map(metric => ({ name: metric.metrictype,
+          value: metric.metricvalue, unit: metric.unit_label, currency: metric.currencycode })) }))
+    });
+  });
+
+  router.post('/field-reports/requests', async (req, res) => {
+    const projectId = Number(req.body.projectId);
+    const workerId = req.body.workerId ? Number(req.body.workerId) : null;
+    const name = String(req.body.name || '').trim();
+    const dueDate = String(req.body.dueDate || '').trim();
+    const items = Array.isArray(req.body.items) ? req.body.items.map(item => String(item).trim()).filter(Boolean) : [];
+    const dateValue = /^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? new Date(`${dueDate}T00:00:00Z`) : null;
+    const validDate = dateValue && !Number.isNaN(dateValue.getTime()) && dateValue.toISOString().slice(0, 10) === dueDate;
+    if (!Number.isSafeInteger(projectId) || (workerId !== null && !Number.isSafeInteger(workerId)) || !name || name.length > 255 || !validDate || items.length > 30 || items.some(item => item.length > 500)) {
+      return res.status(400).json({ error: 'Enter a project, report title, due date, and up to 30 checklist items.' });
+    }
+    const result = await db.transaction(async trx => {
+      if (!await trx('field_project').where({ project_id: projectId }).first()) return null;
+      if (workerId && !await trx('staff_user').where({ userid: workerId }).whereNotRaw("lower(staffrole) = 'admin'").first()) return false;
+      const [task] = await trx('task').insert({ field_project_id: projectId, taskname: name,
+        taskduedate: dueDate, taskworkerid: workerId, taskstatus: 'Requested' }).returning('taskid');
+      if (items.length) await trx('task_item').insert(items.map((text, index) => ({ task_id: task.taskid, item_text: text, sort_order: index + 1 })));
+      return task.taskid;
+    });
+    if (result === null) return res.status(400).json({ error: 'Select an existing field project.' });
+    if (result === false) return res.status(400).json({ error: 'Select an active field worker.' });
+    res.status(201).json({ id: result });
+  });
+
   const contactColumns = [
     'c.first_name', 'c.last_name', 'c.email', 'c.phone', 'c.organization_name',
     'c.organization_role', 'c.country', 'c.state_province', 'c.university_and_program', 'c.newsletter_opt_in'
