@@ -136,7 +136,7 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET, mfaEncryptionKe
   app.get('/', (req, res) => res.render('home'));
   app.get('/home', (req, res) => res.redirect('/'));
  app.get('/about', (req, res) => res.render('about'));
-
+ app.get('/privacy', (req, res) => res.render('privacy'));
 for (const page of ['work', 'impact']) {
     app.get(`/${page}`, async (req, res) => {
         const liveImpactMetrics = await getPublicImpactMetrics(db);
