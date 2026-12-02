@@ -21,7 +21,8 @@ database must have the existing schema, the
 [project application migration](migrations/001_project_application_inquiry_fields.sql),
 [staff MFA migration](migrations/002_staff_mfa_replay_protection.sql),
 [project/business migration](migrations/003_split_projects_and_businesses.sql),
-and the [site content migration](migrations/004_site_page_content_drafts.sql).
+the [site content migration](migrations/004_site_page_content_drafts.sql),
+and the [site content version migration](migrations/005_site_page_content_versions.sql).
 See [PROJECT-MIGRATION.md](PROJECT-MIGRATION.md) before running migration 003
 on another database. A schema reference is available in
 [srca_test_schema.sql](srca_test_schema.sql).
@@ -31,6 +32,12 @@ for example with `psql -d "$env:PGDATABASE" -f migrations/004_site_page_content_
 It creates the shared page-content table, draft image descriptions, and the
 legacy project import index. The schema reference includes these columns and
 indexes for fresh local databases.
+
+Apply migration 005 after migration 004 to add the published site-content
+version history. The first admin visit to `/admin/site-content` creates an
+initial baseline snapshot automatically; publishing and restoring create
+additional snapshots in their content transaction. Fresh databases should use
+the updated [schema reference](srca_test_schema.sql).
 
 Visitors may browse the public pages and published database projects without
 signing in. Registration and sign-in use a password and a server-managed

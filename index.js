@@ -13,6 +13,7 @@ const createAdminSubmissionRoutes = require('./routes/adminSubmissionRoutes');
 const createAdminMessageRoutes = require('./routes/adminMessageRoutes');
 const createAdminProjectRoutes = require('./routes/adminProjectRoutes');
 const createAdminPageContentRoutes = require('./routes/adminPageContentRoutes');
+const createAdminSiteContentRoutes = require('./routes/adminSiteContentRoutes');
 const projectService = require('./services/projectService');
 const pageContent = require('./services/pageContentService');
 const createPartnerMessageRoutes = require('./routes/partnerMessageRoutes');
@@ -213,6 +214,7 @@ for (const page of ['work', 'impact']) {
   app.get('/apply', renderInquiryForm('team'));
   app.get('/admin', requireAdmin, (req, res) => res.redirect('/admin/inquiries'));
   app.use('/admin/messages', requireAdmin, createAdminMessageRoutes(db));
+  app.use('/admin/site-content', requireAdmin, createAdminSiteContentRoutes(db));
   app.use('/admin/projects', requireAdmin, createAdminProjectRoutes(db));
   app.get('/admin/:section', requireAdmin, async (req, res, next) => {
     const section = req.params.section;
