@@ -17,7 +17,7 @@
       <select id="<%= idPrefix %>-status" name="status">
         <% statuses.forEach(status => { %><option value="<%= status %>" <%= (values.status || 'published') === status ? 'selected' : '' %>><%= statusLabels[status] %></option><% }) %>
       </select>
-      <p class="field-hint project-status-hint">Only published projects appear on the public Project Board.</p>
+      <p class="field-hint project-status-hint">Only published projects appear on the public University Projects page.</p>
     </div>
   </div>
   <label for="<%= idPrefix %>-description">Description</label>

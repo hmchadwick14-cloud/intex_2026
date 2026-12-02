@@ -71,6 +71,21 @@ module.exports = db => {
     })) });
   });
 
+  // Approve or decline a project application (an idea submitted for a university project).
+  // Uses the existing applicationstatus column; new applications start as 'Pending'.
+  const applicationStatuses = ['Pending', 'Approved', 'Declined'];
+  router.patch('/applications/:id/status', async (req, res) => {
+    const id = req.params.id;
+    const status = req.body && req.body.status;
+    if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647 || !applicationStatuses.includes(status)) {
+      return res.status(400).json({ message: 'Enter a valid application and status.' });
+    }
+    const updated = await db('project_application').where('applicationid', Number(id))
+      .update({ applicationstatus: status }).returning('applicationstatus');
+    if (!updated.length) return res.status(404).json({ message: 'Application not found.' });
+    res.json({ status: updated[0].applicationstatus });
+  });
+
   router.get('/university-project-progress', async (req, res) => {
     const projects = await db('project as p')
       .join('university_project as u', 'u.project_id', 'p.project_id')

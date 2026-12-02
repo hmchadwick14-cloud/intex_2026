@@ -1,4 +1,4 @@
-// University projects shown on the public Project Board. Each one is a row in `project`
+// University projects shown on the public University Projects page. Each one is a row in `project`
 // (project_type 'university') plus a matching row in `university_project`.
 
 const publicationStatuses = ['published', 'draft', 'archived'];

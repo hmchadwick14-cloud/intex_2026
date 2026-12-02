@@ -1,4 +1,4 @@
-<%- include('partials/header', { page: 'projects', title: 'Project Board | SR&CA' }) %>
+<%- include('partials/header', { page: 'projects', title: 'University Projects | SR&CA' }) %>
 <section class="content-section">
   <h1>Partner with purpose.</h1>
   <% if (!projects.length) { %><p>No database-published university projects are available yet.</p><% } %>
@@ -9,7 +9,7 @@
         <h3><a class="project-card-link" href="/projects/<%= project.project_id %>"><%= project.name %></a></h3>
         <p class="project-card-preview"><%= project.description %></p>
         <span class="project-card-more" aria-hidden="true">View details →</span>
-        <a class="button" href="/inquiry?universityProjectId=<%= project.project_id %>">Apply to partner</a>
+        <a class="button" href="/inquiry?universityProjectId=<%= project.project_id %>">Submit Ideas</a>
       </article>
     <% }) %>
   </div>

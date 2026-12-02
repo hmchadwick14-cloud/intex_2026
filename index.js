@@ -24,14 +24,18 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
   app.use(express.json({ limit: '32kb' }));
   app.use(express.static(path.join(__dirname, 'public')));
+ const isProduction = process.env.NODE_ENV === 'production';
  const sessionOptions = {
   secret: sessionSecret,
+  // Outside production, use a new cookie name on every server start so a restart
+  // signs everyone out and localhost opens on the public site instead of an old admin session.
+  name: isProduction ? 'connect.sid' : `srca.dev.${crypto.randomBytes(6).toString('hex')}`,
   resave: false,
   saveUninitialized: false,
   cookie: { httpOnly: true, sameSite: 'lax', maxAge: 8 * 60 * 60 * 1000 }
 };
 
-if (process.env.NODE_ENV === 'production') {
+if (isProduction) {
   sessionOptions.store = new PgSessionStore({
     conObject: sessionDbConnection,
     createTableIfMissing: true
@@ -124,7 +128,7 @@ app.use(session(sessionOptions));
   });
   app.post('/logout', (req, res, next) => req.session.destroy(err => {
     if (err) return next(err);
-    res.clearCookie('connect.sid');
+    res.clearCookie(sessionOptions.name);
     res.redirect('/');
   }));
 
@@ -162,15 +166,22 @@ for (const page of ['work', 'impact']) {
     const imageUrl = typeof project.image_url === 'string' && /^(\/(?!\/)|https:\/\/)/.test(project.image_url) ? project.image_url : null;
     res.render('project-detail', { project, related, imageUrl });
   });
-  app.get('/inquiry', async (req, res) => {
+  // Get Involved (/inquiry) is the general inquiry form; /apply (opened from a project's Get Involved button) is the project application form.
+  // Both submit to /api/submissions, which saves an inquiry or a project application.
+  const renderInquiryForm = mode => async (req, res) => {
+    if (mode === 'general' && req.query.universityProjectId) {
+      return res.redirect(`/apply?universityProjectId=${encodeURIComponent(req.query.universityProjectId)}`);
+    }
     const [projects, pillars] = await Promise.all([
       db('project as p').join('university_project as u', 'u.project_id', 'p.project_id')
         .select('p.project_id', 'p.name')
         .where('p.publication_status', 'published').orderBy('p.project_id'),
       db('pillar').select('pillarid', 'pillarname').orderBy('pillarid')
     ]);
-    res.render('inquiry', { projects, pillars, projectSelection: req.query.universityProjectId });
-  });
+    res.render('inquiry', { mode, projects, pillars, projectSelection: req.query.universityProjectId });
+  };
+  app.get('/inquiry', renderInquiryForm('general'));
+  app.get('/apply', renderInquiryForm('team'));
   app.get('/admin', requireAdmin, (req, res) => res.redirect('/admin/inquiries'));
   app.use('/admin/messages', requireAdmin, createAdminMessageRoutes(db));
   app.use('/admin/projects', requireAdmin, createAdminProjectRoutes(db));
