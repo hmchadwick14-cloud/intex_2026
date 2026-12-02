@@ -548,6 +548,7 @@ CREATE TABLE public.project (
     image_url text,
     image_alt_text text,
     project_type character varying(10) NOT NULL,
+    legacy_import_id character varying(64),
     CONSTRAINT project_project_type_check CHECK (((project_type)::text = ANY ((ARRAY['field'::character varying, 'university'::character varying])::text[]))),
     CONSTRAINT project_publication_status_check CHECK (((publication_status)::text = ANY ((ARRAY['draft'::character varying, 'published'::character varying, 'archived'::character varying])::text[])))
 );
@@ -713,6 +714,7 @@ CREATE TABLE public.site_page_content (
     published_value text NOT NULL,
     draft_value text,
     image_alt_text text,
+    draft_alt_text text,
     updated_by_user_id integer,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     published_at timestamp without time zone,
@@ -1323,6 +1325,12 @@ CREATE INDEX idx_project_application_status ON public.project_application USING 
 --
 
 CREATE INDEX idx_project_application_university_project_id ON public.project_application USING btree (university_project_id);
+
+--
+-- Name: project_legacy_import_id_unique; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX project_legacy_import_id_unique ON public.project USING btree (legacy_import_id) WHERE (legacy_import_id IS NOT NULL);
 
 
 --

@@ -1,17 +1,17 @@
 <%- include('partials/header', { page: 'impact', title: 'Impact | SR&CA' }) %>
 
 <section class="content-section">
-  <h1>Impact and accountability</h1>
+  <h1 data-content-key="impact.heading">Impact and accountability</h1>
   <%- include('partials/impact-metrics') %>
-  <p>Totals are reported by Solomon Rise & Care. Financial reports are not yet available.</p>
+  <p data-content-key="impact.disclaimer">Totals are reported by Solomon Rise &amp; Care. Financial reports are not yet available.</p>
 
-  <h2>See where we work</h2>
+  <h2 data-content-key="map.heading">See where we work</h2>
   <div class="work-map" data-work-map>
-    <img class="country-map" src="/images/solomon-islands-map.svg" width="1200" height="683" alt="Map of the Solomon Islands showing Choiseul, Santa Isabel, New Georgia, Malaita, Guadalcanal, Makira, Rennell, the Santa Cruz Islands and Ontong Java">
+    <img data-content-key="map.image" data-content-type="image" class="country-map" src="/images/solomon-islands-map.svg" width="1200" height="683" alt="Map of the Solomon Islands showing Choiseul, Santa Isabel, New Georgia, Malaita, Guadalcanal, Makira, Rennell, the Santa Cruz Islands and Ontong Java">
   </div>
   <div class="map-controls" data-map-controls hidden>
-    <p>Drag to move. Use + and − to zoom, or click the map and scroll.</p>
-    <button type="button" class="button-small button-light" data-map-reset>Back to the Solomon Islands</button>
+    <p data-content-key="map.controls.help">Drag to move. Use + and − to zoom, or click the map and scroll.</p>
+    <button data-content-key="map.controls.reset" type="button" class="button-small button-light" data-map-reset>Back to the Solomon Islands</button>
   </div>
 </section>
 
