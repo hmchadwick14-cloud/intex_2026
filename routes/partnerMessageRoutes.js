@@ -1,4 +1,4 @@
-// Defines HTTP endpoints for partner partner messages.
+// Defines routes that let partners view and reply to their message threads.
 
 const express = require('express');
 const { createInquiryRateLimiter } = require('../services/inquiryRateLimiter');

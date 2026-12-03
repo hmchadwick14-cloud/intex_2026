@@ -1,4 +1,4 @@
-// Defines HTTP endpoints for administrative  partner messages.
+// Defines administrative routes for reviewing and replying to partner messages.
 
 const express = require('express');
 const { createInquiryRateLimiter } = require('../services/inquiryRateLimiter');

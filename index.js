@@ -105,8 +105,8 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
     next();
   });
 
-  // Account routes validate submitted details before creating or updating sessions.
-const authLimiter = createInquiryRateLimiter({ maxRequests: 20 });
+  // Limit repeated registration and sign-in attempts.
+  const authLimiter = createInquiryRateLimiter({ maxRequests: 20 });
   app.get('/login', (req, res) => res.render('login', {
     error: null, next: safeNext(req.query.next), mode: req.query.mode === 'register' ? 'register' : 'login', values: {}
   }));

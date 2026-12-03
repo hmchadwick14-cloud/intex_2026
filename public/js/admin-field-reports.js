@@ -130,7 +130,7 @@
   projectEditDialog?.addEventListener('click', event => { if (event.target === projectEditDialog) projectEditDialog.close(); });
   taskEditDialog?.addEventListener('click', event => { if (event.target === taskEditDialog) taskEditDialog.close(); });
   // Field report controls gather and submit updates from the administrative interface.
-document.addEventListener('click', event => {
+  document.addEventListener('click', event => {
     const button = event.target.closest('[data-edit-field-project]');
     if (!button || !projectEditForm) return;
     projectEditForm.elements.projectId.value = button.dataset.editFieldProject;
