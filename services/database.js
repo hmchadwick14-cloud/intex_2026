@@ -7,7 +7,7 @@ const connection = {
   port: Number(process.env.PGPORT || 5432),
   user: process.env.PGUSER || 'postgres',
   database: process.env.PGDATABASE || 'srca_test',
-  password: process.env.PGPASSWORD || 'admin'
+  password: process.env.PGPASSWORD
 };
 
 if (process.env.NODE_ENV === 'production') {
