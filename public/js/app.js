@@ -100,6 +100,16 @@ if (adminTablist) {
   });
   window.addEventListener('hashchange', () => activateAdminTab(tabForHash() || adminTabs[0], false));
 }
+document.querySelectorAll('[data-edit-draft-project]').forEach(button => {
+  button.addEventListener('click', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    const card = button.closest('details.project-edit-card');
+    if (!card) return;
+    card.open = true;
+    card.querySelector('.project-form select[name="status"]')?.focus();
+  });
+});
 
 document.querySelectorAll('[data-pillar-metrics-output]').forEach(container => {
     const pillar = container.dataset.pillarMetricsOutput;
@@ -187,6 +197,15 @@ if (businessForm) {
     window.location.reload();
   });
 }
+
+const countryCodes = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DM DO DZ EC EE EG ES ET FI FJ FK FM FO FR GA GB GD GE GF GH GI GL GM GN GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+document.querySelectorAll('[data-country-select]').forEach(country => {
+  const selected = country.dataset.selectedCountry || country.value;
+  const options = countryCodes.map(code => regionNames.of(code)).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  options.forEach(name => country.add(new Option(name, name)));
+  if (options.includes(selected)) country.value = selected;
+});
 
 const inquiryForm = document.querySelector('#inquiry-form');
 
@@ -300,7 +319,7 @@ if (inquiryForm) {
       inquiryForm.elements.sourcePage.value = sourcePage;
       updateInquiryFields();
 
-      alert(isProject ? 'Application saved. You can view its status in your portal.' : 'Submission saved. You can view its status in your portal.');
+      alert(isProject ? 'Application saved. You can view its status in Your inquiries.' : 'Submission saved. You can view its status in Your inquiries.');
 
     } catch (error) {
       alert('Unable to connect to the server. Please try again.');
@@ -596,7 +615,12 @@ if (inquiryFilter && inquiryList) {
     const matches = getMatches();
     count.textContent = `${matches.length} matching ${matches.length === 1 ? 'inquiry' : 'inquiries'}`;
     exportButton.disabled = matches.length === 0;
-    inquiryList.innerHTML = matches
+    const orderedMatches = matches.slice().sort((a, b) => {
+      const aClosed = String(a.status || '').trim().toLowerCase() === 'closed';
+      const bClosed = String(b.status || '').trim().toLowerCase() === 'closed';
+      return Number(aClosed) - Number(bClosed);
+    });
+    inquiryList.innerHTML = orderedMatches
       .map(inquiry => `
         <article class="card list-card">
           <div class="admin-card-header">

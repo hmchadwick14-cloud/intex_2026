@@ -23,7 +23,7 @@
           <label><span data-content-key="register.form.last-name">Last name</span><input name="lastName" autocomplete="family-name" value="<%= values.lastName || '' %>" required></label>
         </div>
         <label><span data-content-key="register.form.email">Email</span><input type="email" name="email" autocomplete="email" value="<%= values.email || '' %>" required></label>
-        <label><span data-content-key="register.form.country">Country</span><input name="country" autocomplete="country-name" value="<%= values.country || '' %>" required></label>
+        <label><span data-content-key="register.form.country">Country</span><select name="country" autocomplete="country-name" data-country-select data-selected-country="<%= values.country || '' %>" required><option value="">Select a country</option></select></label>
         <label><span data-content-key="register.form.password">Password</span><span class="field-hint" data-content-key="register.form.password-hint">At least 12 characters</span><input id="register-password" type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
         <div data-password-toggle hidden><label class="checkbox-label"><input type="checkbox" aria-controls="register-password"> Show password</label></div>
         <button data-content-key="register.submit" type="submit" class="auth-submit">Create account</button>

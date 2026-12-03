@@ -31,7 +31,7 @@
       <h2 id="thread-title"><%= selected.partnerName %></h2>
       <p class="muted"><%= selected.title %> · Status: <%= selected.status %> · Submitted <%= selected.submittedAt.toISOString().slice(0, 10) %> · <%= selected.email %></p>
       <% if (!selected.hasAccount) { %><p class="notice">This submission isn't linked to a partner account, so the partner can't see replies here. Email them instead.</p><% } %>
-      <% if (!messages.length) { %><p class="muted">No messages yet. Your reply will appear in their portal.</p><% } %>
+      <% if (!messages.length) { %><p class="muted">No messages yet. Your reply will appear in this conversation.</p><% } %>
       <ol class="message-list">
         <% messages.forEach(message => { %>
           <li class="message <%= message.fromStaff ? 'message-mine' : 'message-theirs' %>">

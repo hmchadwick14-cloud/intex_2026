@@ -1,7 +1,7 @@
-<%- include('partials/header', { page: 'partner', title: 'Your Portal | SR&C' }) %>
+<%- include('partials/header', { page: 'partner', title: 'Your Inquiries | SR&C' }) %>
 <% const threads = Object.values(threadSummary); %>
 <section class="content-section staff-section">
-  <h1>Your portal</h1>
+  <h1>Your inquiries</h1>
   <%- include('partials/partner-tabs', { active: 'submissions', unreadTotal: threads.reduce((sum, thread) => sum + thread.unreadCount, 0) }) %>
 
   <h2>My submissions</h2>

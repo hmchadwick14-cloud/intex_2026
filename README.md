@@ -41,7 +41,7 @@ the updated [schema reference](srca_test_schema.sql).
 
 Visitors may browse the public pages and published database projects without
 signing in. Registration and sign-in use a password and a server-managed
-session. Submissions require sign-in, and the "Your portal" page shows only the
+session. Submissions require sign-in, and the "Your inquiries" page shows only the
 signed-in account's submissions. Submission contact details are a shared
 profile: submitting again updates the profile displayed for all submissions.
 Existing password hashes in other formats are not supported.
@@ -59,7 +59,7 @@ terminal. It refuses to modify an existing account. Its inquiry and
 project-application lists read from PostgreSQL.
 Inquiry search, filters, email drafts, and CSV export use the loaded database
 inquiries. Admins can update an inquiry's status; the change and its history
-are saved together, and the submitter sees the status on the "Your portal" page.
+are saved together, and the submitter sees the status on the "Your inquiries" page.
 Other inquiry edits and deletion are not connected. Project applications, field reports,
 businesses, project editing and the public-page editor are connected to the database.
 

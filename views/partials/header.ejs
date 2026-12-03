@@ -26,7 +26,7 @@
     </div>
     <div class="nav-actions">
     <% if (currentUser) { %>
-      <% if (!currentUser.isAdmin) { %><a href="/partner">Your portal</a><% } %>
+      <% if (!currentUser.isAdmin) { %><a href="/partner">Your inquiries</a><% } %>
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="button-small">Sign out</button></form>
     <% } else { %>
       <a data-content-key="header.nav.login" data-url-key="header.link.login" class="nav-cta <%= page === 'login' ? 'active' : '' %>" href="/login">Sign in</a>

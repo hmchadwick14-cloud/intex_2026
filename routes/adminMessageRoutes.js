@@ -46,7 +46,7 @@ module.exports = db => {
       await conversations.postMessage(db, { ...target, sender: req.user, body });
       await logAdminChange(db, { actorId: req.user.id, action: 'send_message', table: 'conversation_message',
         details: { kind: target.kind, submissionId: target.id } });
-      req.session.messageNotice = { thread: `${target.kind}-${target.id}`, error: false, text: 'Reply sent. The partner will see it in their portal.' };
+      req.session.messageNotice = { thread: `${target.kind}-${target.id}`, error: false, text: 'Reply sent. The partner will see it under Messages in Your inquiries.' };
     }
     res.redirect(`/admin/messages?thread=${target.kind}-${target.id}`);
   });

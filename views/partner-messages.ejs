@@ -1,6 +1,6 @@
-<%- include('partials/header', { page: 'partner', title: 'Messages | Your Portal | SR&C' }) %>
+<%- include('partials/header', { page: 'partner', title: 'Messages | Your Inquiries | SR&C' }) %>
 <section class="content-section staff-section">
-  <h1>Your portal</h1>
+  <h1>Your inquiries</h1>
   <%- include('partials/partner-tabs', { active: 'messages', unreadTotal: threads.reduce((sum, thread) => sum + thread.unreadCount, 0) }) %>
 
   <h2>Messages</h2>

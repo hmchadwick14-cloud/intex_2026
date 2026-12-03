@@ -37,6 +37,9 @@
             <span class="project-edit-title"><strong><%= project.name %></strong> <span class="status-tag status-<%= project.status %>"><%= project.status %></span></span>
             <span class="muted"><%= project.pillar %> · <%= project.applicationCount %> <%= project.applicationCount === 1 ? 'application' : 'applications' %></span>
             <span class="project-edit-action" aria-hidden="true">Edit</span>
+            <% if (project.status === 'draft') { %>
+              <button type="button" class="button-small" data-edit-draft-project aria-label="Edit draft project <%= project.name %>">Edit draft</button>
+            <% } %>
             <% if (!project.applicationCount) { %>
               <button type="submit" form="delete-project-<%= project.id %>" class="button-small button-danger" aria-label="Delete <%= project.name %>">Delete</button>
             <% } %>
@@ -58,8 +61,79 @@
     <div data-applications role="status">Loading applications…</div>
     </section>
   <% } else if (section === 'review') { %>
-    <h2>Submitted field records</h2>
-    <div data-review-records></div>
+    <p class="muted">Field worker assignments and submissions from the neighboring Field App appear here after they synchronize.</p>
+    <button type="button" data-open-field-project-dialog>Create a field project</button>
+    <p data-field-project-notice role="status"></p>
+    <dialog id="field-project-dialog" class="admin-dialog">
+      <div class="admin-dialog-heading"><h2>Create a field project</h2><button type="button" class="button-light" data-close-field-project-dialog>Close</button></div>
+      <form data-field-project-create class="form-card">
+        <label>Project name<input name="name" maxlength="255" required></label>
+        <label>Pillar<select name="pillarId" required><option value="">Choose a pillar</option></select></label>
+        <label>Project description<textarea name="description" rows="4" maxlength="10000" required></textarea></label>
+        <label>Assign to field worker (optional)<select name="workerId"><option value="">Assign later with a report request</option></select></label>
+        <button type="submit">Create field project</button>
+        <p data-field-project-status role="status"></p>
+      </form>
+    </dialog>
+    <dialog id="field-project-edit-dialog" class="admin-dialog">
+      <div class="admin-dialog-heading"><h2>Edit field project</h2><button type="button" class="button-light" data-close-field-project-edit>Close</button></div>
+      <form data-field-project-edit class="form-card">
+        <input type="hidden" name="projectId">
+        <label>Project name<input name="name" maxlength="255" required></label>
+        <label>Pillar<select name="pillarId" required></select></label>
+        <label>Project description<textarea name="description" rows="4" maxlength="10000" required></textarea></label>
+        <label>Project status<select name="status" required><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+        <button type="submit">Save project</button>
+        <p data-field-project-edit-status role="status"></p>
+      </form>
+    </dialog>
+    <dialog id="field-task-edit-dialog" class="admin-dialog">
+      <div class="admin-dialog-heading"><h2>Edit assigned report</h2><button type="button" class="button-light" data-close-field-task-edit>Close</button></div>
+      <form data-field-task-edit class="form-card">
+        <input type="hidden" name="taskId">
+        <label>Report title<input name="name" maxlength="255" required></label>
+        <label>Due date<input name="dueDate" type="date" required></label>
+        <button type="submit">Save report</button>
+        <p data-field-task-edit-status role="status"></p>
+      </form>
+    </dialog>
+    <dialog id="field-assignment-dialog" class="admin-dialog">
+      <div class="admin-dialog-heading"><h2>Assign a field report</h2><button type="button" class="button-light" data-close-field-assignment>Close</button></div>
+      <form data-field-assignment-form class="form-card">
+        <input type="hidden" name="taskId">
+        <p data-field-assignment-name></p>
+        <label>Field worker<select name="workerId" required><option value="">Choose a field worker</option></select></label>
+        <div class="actions"><button type="submit">Save assignment</button><button type="button" class="button-light" data-unassign-field-report>Unassign</button></div>
+        <p data-field-assignment-status role="status"></p>
+      </form>
+    </dialog>
+    <div class="admin-tabs" role="tablist" aria-label="Field report sections" data-admin-tabs>
+      <button type="button" role="tab" id="tab-field-projects" aria-controls="field-projects-panel" aria-selected="true">Projects</button>
+      <button type="button" role="tab" id="tab-field-assignments" aria-controls="field-assignments-panel" aria-selected="false" tabindex="-1">Assigned reports</button>
+      <button type="button" role="tab" id="tab-field-submissions" aria-controls="field-submissions-panel" aria-selected="false" tabindex="-1">Submitted reports</button>
+    </div>
+    <section role="tabpanel" id="field-projects-panel" aria-labelledby="tab-field-projects" tabindex="0">
+    <section class="field-report-group">
+      <h2>Field projects</h2>
+      <label>Search projects<input type="search" data-field-project-filter placeholder="Filter by project, pillar, or worker"></label>
+      <div data-field-project-list></div>
+    </section>
+    </section>
+    <section role="tabpanel" id="field-assignments-panel" aria-labelledby="tab-field-assignments" tabindex="0" hidden>
+    <section class="field-report-group">
+      <h2>Assigned field reports</h2>
+      <label>Search assignments<input type="search" data-field-task-filter placeholder="Filter by report, project, worker, or status"></label>
+      <div data-field-task-list></div>
+    </section>
+    </section>
+    <section role="tabpanel" id="field-submissions-panel" aria-labelledby="tab-field-submissions" tabindex="0" hidden>
+    <section class="field-report-group">
+      <h2>Submitted reports</h2>
+      <p class="muted">Review report details and feedback here. Approval does not publish a report publicly.</p>
+      <label>Search submissions<input type="search" data-field-entry-filter placeholder="Filter by project, submitter, type, or status"></label>
+      <div data-field-entry-list></div>
+    </section>
+    </section>
   <% } else if (section === 'audit') { %>
     <p class="muted">Recent admin changes, with the account that made each change and the time it occurred.</p>
     <label>Search audit entries<input type="search" data-audit-filter placeholder="Filter by admin, action, table, or record"></label>
@@ -106,4 +180,5 @@
 <% if (['records', 'inquiries', 'board', 'businesses'].includes(section)) { %><script src="/js/inquiry-tools.js"></script><% } %>
 <% if (['records', 'inquiries', 'businesses'].includes(section)) { %><script src="/js/records.js" defer></script><% } %>
 <% if (section === 'audit') { %><script src="/js/audit-log.js" defer></script><% } %>
+<% if (section === 'review') { %><script src="/js/admin-field-reports.js" defer></script><% } %>
 <%- include('partials/footer') %>

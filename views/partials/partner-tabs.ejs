@@ -1,5 +1,5 @@
-<%# Tabs shared by the "Your portal" pages. Expects active ('submissions' or 'messages') and unreadTotal. %>
-<nav class="admin-nav partner-tabs" aria-label="Your portal">
+<%# Tabs shared by the "Your inquiries" pages. Expects active ('submissions' or 'messages') and unreadTotal. %>
+<nav class="admin-nav partner-tabs" aria-label="Your inquiries">
   <a href="/partner" <%- active === 'submissions' ? 'aria-current="page"' : '' %>>My submissions</a>
   <a href="/partner/messages" <%- active === 'messages' ? 'aria-current="page"' : '' %>>Messages<% if (unreadTotal) { %> <span class="message-new"><%= unreadTotal %> new</span><% } %></a>
 </nav>

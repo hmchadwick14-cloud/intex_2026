@@ -52,7 +52,8 @@ async function renderCollections() {
       <h3>${escapeHtml(recordTitle(key, item))}</h3>
       ${key === 'users' ? `<details class="admin-card-details"><summary>Show details</summary>${fieldsHtml}</details>` : fieldsHtml}
       <div class="actions">
-        ${key === 'users' ? `${item.role !== 'admin' ? `<button type="button" class="button-small" data-record-promote="users" data-record-index="${index}">Promote to admin</button>` : '<span class="status-tag">Admin</span>'}
+        ${key === 'users' ? `${item.role === 'admin' ? '<span class="status-tag">Admin</span>' : `<button type="button" class="button-small" data-record-promote="users" data-record-index="${index}">${item.role === 'field worker' ? 'Make admin' : 'Promote to admin'}</button>`}
+        ${item.role === 'field worker' ? '<span class="status-tag">Field worker</span>' : `<button type="button" class="button-small" data-record-promote-field-worker data-record-index="${index}">${item.role === 'admin' ? 'Make field worker' : 'Promote to field worker'}</button>`}
         ${Number(item.id) !== Number(currentUserId) ? `<button type="button" class="button-small button-danger" data-record-delete="users" data-record-index="${index}">Delete account</button>` : '<span class="muted">Current account</span>'}` :
         `<button type="button" class="button-small" data-record-edit="${key}" data-record-index="${index}">Edit</button>
         <button type="button" class="button-small button-light" data-record-delete="${key}" data-record-index="${index}">Delete</button>`}
@@ -65,18 +66,27 @@ async function renderCollections() {
 renderCollections();
 
 document.addEventListener('click', async event => {
-  const button = event.target.closest('[data-record-edit], [data-record-delete], [data-record-promote]');
+  const button = event.target.closest('[data-record-edit], [data-record-delete], [data-record-promote], [data-record-promote-field-worker]');
   if (!button) return;
-  const key = button.dataset.recordEdit || button.dataset.recordDelete || button.dataset.recordPromote;
+  const key = button.dataset.recordEdit || button.dataset.recordDelete || button.dataset.recordPromote || (button.dataset.recordPromoteFieldWorker !== undefined ? 'users' : '');
   const index = Number(button.dataset.recordIndex);
   const collection = collections[key];
   const item = collection[index];
   if (item === undefined) { alert('This record no longer exists. Reload the page.'); return; }
   if (key === 'users' && button.dataset.recordPromote) {
-    if (!confirm(`Promote ${item.email} to administrator? They will receive admin access the next time the page loads.`)) return;
+    if (!confirm(`Make ${item.email} an administrator? They will receive admin access the next time the page loads.`)) return;
     button.disabled = true;
     try {
       await adminAction(`/api/admin/users/${item.id}/promote`, 'POST');
+      window.location.reload();
+    } catch (error) { button.disabled = false; alert(error.message); }
+    return;
+  }
+  if (key === 'users' && button.dataset.recordPromoteFieldWorker !== undefined) {
+    if (!confirm(`Promote ${item.email} to field worker? They will be able to sign in to the field worker application.`)) return;
+    button.disabled = true;
+    try {
+      await adminAction(`/api/admin/users/${item.id}/promote-to-field-worker`, 'POST');
       window.location.reload();
     } catch (error) { button.disabled = false; alert(error.message); }
     return;
