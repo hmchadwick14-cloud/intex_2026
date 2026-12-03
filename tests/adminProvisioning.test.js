@@ -1,3 +1,5 @@
+// Covers initial administrator setup, including invalid and already-provisioned cases.
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { provisionAdmin } = require('../services/adminProvisioning');

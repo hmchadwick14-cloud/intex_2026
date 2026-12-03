@@ -1,3 +1,5 @@
+// Defines HTTP endpoints for administrative  site content.
+
 const express = require('express');
 const content = require('../services/pageContentService');
 
@@ -20,6 +22,7 @@ function compareSnapshot(snapshot, current) {
   }).filter(Boolean).sort((a, b) => a.page.localeCompare(b.page) || a.key.localeCompare(b.key));
 }
 
+// Site content routes manage shared editable text, links, and images.
 module.exports = db => {
   const router = express.Router();
 

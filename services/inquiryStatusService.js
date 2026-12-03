@@ -1,5 +1,8 @@
+// Provides inquirystatus application services.
+
 const { logAdminChange } = require('./auditService');
 
+// Status changes persist the new state and its audit history as one operation.
 async function changeInquiryStatus(db, inquiryId, status, actorId) {
   return db.transaction(async trx => {
     const inquiry = await trx('inquiry').where('inquiryid', inquiryId)

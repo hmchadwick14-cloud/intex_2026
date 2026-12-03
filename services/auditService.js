@@ -1,3 +1,6 @@
+// Provides audit application services.
+
+// Administrative mutations use this helper to record who changed which record.
 async function logAdminChange(db, { actorId, action, table, recordId, details = {} }) {
   await db('audit_log').insert({
     actor_user_id: actorId,

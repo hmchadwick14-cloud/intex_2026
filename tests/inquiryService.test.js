@@ -1,3 +1,5 @@
+// Covers inquiry normalization and validation for accepted and rejected submissions.
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

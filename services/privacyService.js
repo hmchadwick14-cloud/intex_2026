@@ -1,4 +1,5 @@
 // Mask an email address for limited-access displays.
+// Masking helpers reduce direct identifiers before data is displayed or shared.
 function maskEmail(email) {
   if (typeof email !== 'string') return '';
 
@@ -23,6 +24,7 @@ function maskPhone(phone) {
 }
 
 // Only allow recognized, non-personal categories in AI input.
+// AI preparation removes personal details and limits the fields sent onward.
 function prepareInquiryForAI(inquiry = {}) {
   if (!inquiry || typeof inquiry !== 'object') inquiry = {};
   const allowedTypes = [

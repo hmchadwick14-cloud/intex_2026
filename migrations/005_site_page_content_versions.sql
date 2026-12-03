@@ -1,3 +1,6 @@
+-- Applies the database schema change for site page content versions.
+
+-- Migration steps apply together so the schema cannot be left partially updated.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS site_page_content_version (

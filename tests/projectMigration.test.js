@@ -1,3 +1,5 @@
+// Covers project migration classification, data preservation, and rollback on ambiguity.
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');

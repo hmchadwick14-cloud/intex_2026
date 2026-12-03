@@ -1,7 +1,10 @@
+// Defines HTTP endpoints for administrative  page content.
+
 const express = require('express');
 const content = require('../services/pageContentService');
 const projects = require('../services/projectService');
 
+// Page editor routes load drafts and save, publish, discard, or restore page content.
 module.exports = db => {
   const router = express.Router();
 

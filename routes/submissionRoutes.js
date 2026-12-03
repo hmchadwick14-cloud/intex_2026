@@ -1,3 +1,5 @@
+// Defines HTTP endpoints for submission.
+
 const express = require('express');
 const { validateInquiry, normalizeEmail } = require('../services/inquiryService');
 const { createInquiryRateLimiter } = require('../services/inquiryRateLimiter');
@@ -5,6 +7,7 @@ const { createInquiryRateLimiter } = require('../services/inquiryRateLimiter');
 const inquiryTypes = ['donor', 'funder', 'university', 'business', 'volunteer/mentor', 'other'];
 const supportTypes = ['funding', 'student projects', 'mentoring', 'expertise', 'in-kind'];
 
+// Inquiry submission routes validate and save authenticated partner requests.
 module.exports = db => {
   const router = express.Router();
   router.post('/', createInquiryRateLimiter(), async (req, res) => {

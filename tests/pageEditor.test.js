@@ -1,3 +1,5 @@
+// Covers editor validation and project rename behavior before content is saved.
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { isSafeImage, isSafeLink, projectError, renameProjects } = require('../public/js/page-editor');

@@ -1,4 +1,5 @@
 // Applies published page content and gives admins a database-backed editor.
+// Client-side validation mirrors server rules for editable links, images, and projects.
 const isSafeImage = value => typeof value === 'string' && value.length <= 2048 && !/[\u0000-\u0020\\"'<>]/.test(value) &&
   (/^\/(?!\/)(?:images|uploads)\/(?!.*(?:^|\/)\.\.(?:\/|$))[a-zA-Z0-9_./-]+$/.test(value) ||
     (() => { try { const url = new URL(value); return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password; } catch { return false; } })());
@@ -20,6 +21,7 @@ const projectError = universityProjects => {
   if (names.some(name => !name) || universityProjects.some(project => !project.desc.trim())) return 'Every project needs a name and description.';
   return new Set(names).size === names.length ? '' : 'Two projects cannot have the same name.';
 };
+// Editor helpers map stored content fields to controls and apply edits to the page.
 const renameProjects = (items, renames) => items.map(item => ({ ...item, project: renames.get(item.project) || item.project }));
 
 if (typeof document !== 'undefined') (() => {

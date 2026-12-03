@@ -1,9 +1,12 @@
+// Defines HTTP endpoints for administrative  inquiries.
+
 const express = require('express');
 const { inquiryStatuses, inquiriesToCsv } = require('../public/js/inquiry-tools');
 const { changeInquiryStatus } = require('../services/inquiryStatusService');
 const { threadSummarySql } = require('../services/conversationService');
 const { logAdminChange } = require('../services/auditService');
 
+// Inquiry routes let staff review submissions, update status, and manage notes.
 module.exports = db => {
   const router = express.Router();
 

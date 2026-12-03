@@ -1,3 +1,5 @@
+// Provides mfa application services.
+
 const crypto = require('node:crypto');
 const { generateSecret, generateURI, verify } = require('otplib');
 
@@ -8,6 +10,7 @@ class MfaSecretError extends Error {
   }
 }
 
+// Secret helpers encrypt authenticator material and bind it to the owning account.
 function parseEncryptionKey(value) {
   if (typeof value !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(value)) {
     throw new Error('Set MFA_ENCRYPTION_KEY to a base64-encoded 32-byte key.');
@@ -43,6 +46,7 @@ function decryptSecret(value, key, accountId) {
   }
 }
 
+// Recovery codes provide one-time alternatives when an authenticator is unavailable.
 function createRecoveryCodes() {
   return Array.from({ length: 10 }, () => crypto.randomBytes(10).toString('hex'));
 }
@@ -55,6 +59,7 @@ function factorFingerprint(encryptedSecret) {
   return crypto.createHash('sha256').update(encryptedSecret).digest('hex');
 }
 
+// TOTP verification also rejects codes that have already been accepted.
 async function verifyTotp(secret, token, lastStep) {
   if (!/^\d{6}$/.test(token)) return null;
   const result = await verify({ secret, token, epochTolerance: 30 });

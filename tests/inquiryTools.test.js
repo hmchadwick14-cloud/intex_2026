@@ -1,3 +1,5 @@
+// Covers inquiry filtering, response state, recipient selection, and CSV output.
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { filterInquiries, inquiriesToCsv, applicationsToCsv, inquiriesForEmail, inquiryResponseState, recordsToCsv, approvedProjectApplications, projectRecipients } = require('../public/js/inquiry-tools');

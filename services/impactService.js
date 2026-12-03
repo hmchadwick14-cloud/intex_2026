@@ -1,3 +1,5 @@
+// Provides impact application services.
+
 const pillars = [
     'Education',
     'Basic Human Needs',
@@ -5,6 +7,7 @@ const pillars = [
 ];
 
 // Calculate impact metrics using approved records only.
+// Metric calculation aggregates project records into public impact totals.
 function calculateImpactMetrics(records) {
     return pillars.map(pillar => {
         const approvedRecords = records.filter(record =>
@@ -32,6 +35,7 @@ function calculateImpactMetrics(records) {
     });
 }
 
+// Database access supplies the records used by the public impact summary.
 async function getPublicImpactMetrics(db) {
     const records = await db('field_entry as fe')
         .join('field_entry_metric as fm',

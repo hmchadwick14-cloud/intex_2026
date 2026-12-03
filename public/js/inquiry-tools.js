@@ -1,3 +1,5 @@
+// Implements the browser-side inquiry tools interactions.
+
 const inquiryStatuses = ['New', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed'];
 
 const inquiryColumns = [
@@ -16,6 +18,7 @@ const inquiryColumns = [
 const inquiryWorkflowStatuses = inquiryStatuses;
 const staffInquiryFields = ['workflowStatus', 'ownerName', 'staffNotes', 'additionalContacts', 'responded', 'projectUpdates', 'projectFollowups'];
 
+// Inquiry helpers derive display state, filter records, and prepare safe CSV exports.
 function inquiryValues(inquiry, field) {
   const value = inquiry[field];
   if (field === 'universityProjectId') return [(typeof universityProjects !== 'undefined' && universityProjects.find(project => project.id === value)?.name) || value].filter(Boolean);

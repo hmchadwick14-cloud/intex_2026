@@ -1,3 +1,5 @@
+// Covers impact metric aggregation and public metric retrieval.
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

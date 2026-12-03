@@ -4,6 +4,7 @@
 // If you add a cookie, list it in views/partials/cookie-banner.ejs. Ask before
 // saving any cookie the site does not need. This cookie can be changed in the
 // browser, so never use one like it for logins or anything private.
+// Cookie helpers read and write the consent preference without a server round trip.
 const parseCookie = (cookies, name) => {
   const pair = cookies.split('; ').find(item => item.startsWith(`${name}=`));
   return pair ? pair.slice(name.length + 1) : '';

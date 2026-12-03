@@ -1,3 +1,5 @@
+// Provides pagecontent application services.
+
 const crypto = require('node:crypto');
 
 const pageSlugs = new Set(['home', 'about', 'work', 'impact', 'projects', 'inquiry', 'login']);
@@ -6,10 +8,12 @@ const maxEntries = 100;
 const maxValueLength = 10000;
 const publishedContentLockName = 'site-content-published-content';
 
+// Serialize published-content writes so concurrent publish and restore operations cannot race.
 async function lockPublishedContent(trx) {
   await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [publishedContentLockName]);
 }
 
+// Validate editable content destinations before accepting values from the page editor.
 function validPage(page) {
   return page === 'shared' || pageSlugs.has(page);
 }
@@ -135,6 +139,7 @@ function validateEntry(entry) {
   return '';
 }
 
+// Read helpers expose published content and draft state to rendering and administration.
 async function readPublished(db, pages) {
   const rows = await db('site_page_content').whereIn('page_slug', pages).whereNot('published_value', '')
     .select('page_slug', 'content_key', 'content_type', 'published_value', 'image_alt_text');
@@ -155,6 +160,7 @@ async function readPublishedRows(db) {
     .orderBy('page_slug').orderBy('content_key');
 }
 
+// Version snapshots preserve a complete content state for later restoration.
 function snapshotRows(rows) {
   return rows.map(row => ({
     page_slug: row.page_slug,
@@ -265,6 +271,7 @@ async function restoreVersion(db, userId, versionId) {
   });
 }
 
+// Draft lifecycle operations stage, publish, discard, and restore edits transactionally.
 async function saveDrafts(db, userId, entries) {
   if (!Array.isArray(entries) || entries.length < 1 || entries.length > maxEntries) {
     return { error: `Submit between 1 and ${maxEntries} edits at a time.` };
@@ -380,6 +387,7 @@ async function discardDraftItem(db, userId, page, key) {
   });
 }
 
+// Image storage validates uploaded data and writes accepted assets to public storage.
 function hmac(key, value, encoding) { return crypto.createHmac('sha256', key).update(value).digest(encoding); }
 
 async function storeImage(dataUrl) {

@@ -1,3 +1,5 @@
+// Defines routes that let partners view and reply to their message threads.
+
 const express = require('express');
 const { createInquiryRateLimiter } = require('../services/inquiryRateLimiter');
 const conversations = require('../services/conversationService');
@@ -5,6 +7,7 @@ const conversations = require('../services/conversationService');
 // Partner side of messaging: the /partner/messages page and its reply form.
 // Mounted behind requireUser. Partners only ever see threads on their own submissions,
 // even when the signed-in account is also an admin.
+// Partner messaging routes show account threads and support reading and replying.
 module.exports = db => {
   const router = express.Router();
   const messageLimiter = createInquiryRateLimiter({ maxRequests: 30 });

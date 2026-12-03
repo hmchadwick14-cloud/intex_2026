@@ -1,9 +1,12 @@
+// Defines HTTP endpoints for administrative  projects.
+
 const express = require('express');
 const projects = require('../services/projectService');
 const { logAdminChange } = require('../services/auditService');
 
 // Add and edit university projects from the admin University projects page. Mounted at /admin/projects behind requireAdmin.
 // Forms post here and redirect back to the matching University projects tab with a notice.
+// Project routes let administrators create, update, and remove university projects.
 module.exports = db => {
   const router = express.Router();
   const isValidId = value => /^[1-9]\d*$/.test(value) && Number(value) <= 2147483647;
