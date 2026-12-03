@@ -4,6 +4,11 @@ const pageSlugs = new Set(['home', 'about', 'work', 'impact', 'projects', 'inqui
 const keyPattern = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/;
 const maxEntries = 100;
 const maxValueLength = 10000;
+const publishedContentLockName = 'site-content-published-content';
+
+async function lockPublishedContent(trx) {
+  await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [publishedContentLockName]);
+}
 
 function validPage(page) {
   return page === 'shared' || pageSlugs.has(page);
@@ -178,6 +183,7 @@ async function insertSnapshot(trx, userId, versionType, rows, sourceVersionId = 
 }
 
 async function ensureBaseline(trx, userId) {
+  // Baseline-only initialization never takes the published-content lock, so this order has no inverse path.
   await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', ['site-content-version-baseline']);
   const existing = await trx('site_page_content_version').where({ version_type: 'baseline' }).first('version_id');
   if (existing) return existing;
@@ -211,6 +217,7 @@ async function getVersion(db, versionId) {
 async function restoreVersion(db, userId, versionId) {
   if (!/^\d+$/.test(String(versionId))) return null;
   return db.transaction(async trx => {
+    await lockPublishedContent(trx);
     const target = await trx('site_page_content_version').where({ version_id: versionId }).forUpdate().first();
     if (!target) return null;
     const currentRows = await readPublishedRows(trx);
@@ -243,6 +250,9 @@ async function restoreVersion(db, userId, versionId) {
       }
     }
     const afterRows = await readPublishedRows(trx);
+    if (JSON.stringify(snapshotRows(afterRows)) !== JSON.stringify(snapshotRows(restoredRows))) {
+      throw new Error('The restored published content did not match the selected version.');
+    }
     const restoredVersion = await insertSnapshot(trx, userId, 'restore', afterRows, target.version_id);
     await trx('audit_log').insert({
       actor_user_id: userId,
@@ -292,6 +302,7 @@ async function saveDrafts(db, userId, entries) {
 async function publishDrafts(db, userId, page) {
   if (!validPage(page) || page === 'shared') return false;
   return db.transaction(async trx => {
+    await lockPublishedContent(trx);
     const drafts = await trx('site_page_content').whereIn('page_slug', ['shared', page]).whereNotNull('draft_value').forUpdate();
     if (!drafts.length) return false;
     await ensureBaseline(trx, userId);
@@ -309,6 +320,7 @@ async function publishDrafts(db, userId, page) {
 async function publishDraftItem(db, userId, page, key) {
   if (!validPage(page) || typeof key !== 'string' || !keyPattern.test(key) || key.length > 150) return false;
   return db.transaction(async trx => {
+    await lockPublishedContent(trx);
     await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [`site-content:${page}:${key}`]);
     const draft = await trx('site_page_content').where({ page_slug: page, content_key: key }).whereNotNull('draft_value').forUpdate().first();
     if (!draft) return false;
