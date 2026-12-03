@@ -8,11 +8,12 @@ const maxEntries = 100;
 const maxValueLength = 10000;
 const publishedContentLockName = 'site-content-published-content';
 
-// Content validation and rendering protect editable values before they reach a page.
+// Serialize published-content writes so concurrent publish and restore operations cannot race.
 async function lockPublishedContent(trx) {
   await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [publishedContentLockName]);
 }
 
+// Validate editable content destinations before accepting values from the page editor.
 function validPage(page) {
   return page === 'shared' || pageSlugs.has(page);
 }

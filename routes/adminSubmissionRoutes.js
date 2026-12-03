@@ -6,7 +6,7 @@ const { changeInquiryStatus } = require('../services/inquiryStatusService');
 const { threadSummarySql } = require('../services/conversationService');
 const { logAdminChange } = require('../services/auditService');
 
-// Route registration groups the endpoints for this feature behind shared database access and middleware.
+// Inquiry routes let staff review submissions, update status, and manage notes.
 module.exports = db => {
   const router = express.Router();
 

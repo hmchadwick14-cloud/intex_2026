@@ -1,4 +1,4 @@
-<%# Renders the admin messages page or reusable view fragment. %>
+<%# Renders the admin messages page. %>
 
 <%- include('partials/header', { page: 'admin', adminSection: 'messages', title: 'Messages | Admin Workspace | SR&C' }) %>
 <section class="content-section staff-section">
@@ -29,6 +29,7 @@
       </ul>
     </nav>
 
+    <%# Selected conversation and reply form. %>
     <section class="card thread-view" aria-labelledby="thread-title">
       <h2 id="thread-title"><%= selected.partnerName %></h2>
       <p class="muted"><%= selected.title %> · Status: <%= selected.status %> · Submitted <%= selected.submittedAt.toISOString().slice(0, 10) %> · <%= selected.email %></p>

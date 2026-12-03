@@ -1,4 +1,4 @@
-// Tests the databaseIntegration behavior.
+// Exercises database-backed application flows against the configured test database.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

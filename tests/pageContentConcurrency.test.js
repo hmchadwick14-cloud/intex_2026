@@ -1,4 +1,4 @@
-// Tests the pageContentConcurrency behavior.
+// Covers locking behavior that serializes concurrent publish and restore operations.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

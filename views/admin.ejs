@@ -1,4 +1,4 @@
-<%# Renders the admin page or reusable view fragment. %>
+<%# Renders the admin page. %>
 
 <%- include('partials/header', { page: 'admin', adminSection: section, title: 'Admin Workspace | SR&C' }) %>
 
@@ -13,6 +13,7 @@
       <button type="button" role="tab" id="tab-edit-projects" aria-controls="edit-projects" aria-selected="false" tabindex="-1">Edit projects</button>
       <button type="button" role="tab" id="tab-applications" aria-controls="applications" aria-selected="false" tabindex="-1">University applications</button>
     </div>
+    <%# Project management and application review tabs. %>
     <section role="tabpanel" id="project-editor" aria-labelledby="tab-project-editor" tabindex="0">
       <h2>Add a university project</h2>
       <p class="muted">Published projects appear on the public University Projects page, where partners can apply to them.</p>
@@ -114,6 +115,7 @@
       <button type="button" role="tab" id="tab-field-assignments" aria-controls="field-assignments-panel" aria-selected="false" tabindex="-1">Assigned reports</button>
       <button type="button" role="tab" id="tab-field-submissions" aria-controls="field-submissions-panel" aria-selected="false" tabindex="-1">Submitted reports</button>
     </div>
+    <%# Field reporting panels cover projects, assignments, and partner submissions. %>
     <section role="tabpanel" id="field-projects-panel" aria-labelledby="tab-field-projects" tabindex="0">
     <section class="field-report-group">
       <h2>Field projects</h2>

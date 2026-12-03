@@ -22,7 +22,7 @@ function compareSnapshot(snapshot, current) {
   }).filter(Boolean).sort((a, b) => a.page.localeCompare(b.page) || a.key.localeCompare(b.key));
 }
 
-// Route registration groups the endpoints for this feature behind shared database access and middleware.
+// Site content routes manage shared editable text, links, and images.
 module.exports = db => {
   const router = express.Router();
 

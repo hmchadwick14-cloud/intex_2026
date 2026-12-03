@@ -6,7 +6,7 @@ const conversations = require('../services/conversationService');
 const { logAdminChange } = require('../services/auditService');
 
 // Staff side of messaging: the /admin/messages page and its reply form. Mounted behind requireAdmin.
-// Route registration groups the endpoints for this feature behind shared database access and middleware.
+// Inbox routes list partner threads and let staff read and reply to messages.
 module.exports = db => {
   const router = express.Router();
   const messageLimiter = createInquiryRateLimiter({ maxRequests: 60 });

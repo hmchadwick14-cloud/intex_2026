@@ -1,4 +1,4 @@
-// Tests the inquiryTools behavior.
+// Covers inquiry filtering, response state, recipient selection, and CSV output.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

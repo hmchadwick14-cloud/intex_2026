@@ -7,7 +7,7 @@ const { createInquiryRateLimiter } = require('../services/inquiryRateLimiter');
 const inquiryTypes = ['donor', 'funder', 'university', 'business', 'volunteer/mentor', 'other'];
 const supportTypes = ['funding', 'student projects', 'mentoring', 'expertise', 'in-kind'];
 
-// Route registration groups the endpoints for this feature behind shared database access and middleware.
+// Inquiry submission routes validate and save authenticated partner requests.
 module.exports = db => {
   const router = express.Router();
   router.post('/', createInquiryRateLimiter(), async (req, res) => {

@@ -1,4 +1,4 @@
-<%# Renders the admin site content page or reusable view fragment. %>
+<%# Renders the admin site content page. %>
 
 <%- include('partials/header', { page: 'admin', adminSection: 'site-content', title: 'Site Content | Admin Workspace | SR&C' }) %>
 <section class="content-section staff-section">
@@ -19,6 +19,7 @@
     <p class="muted">Saved drafts are private until published. Open a page to review its draft in the editor.</p>
     <% if (!groups.length) { %><p>No saved drafts.</p><% } %>
     <% groups.forEach(group => { %>
+      <%# Pending drafts are grouped by page with publish and discard actions. %>
       <section aria-labelledby="draft-group-<%= group.key %>">
         <h2 id="draft-group-<%= group.key %>"><%= group.label %></h2>
         <% group.drafts.forEach(draft => { %>
@@ -74,6 +75,7 @@
           <% }) %>
         </ul>
       </nav>
+      <%# Version history and restore controls let staff review earlier published content. %>
       <section class="card thread-view" aria-label="Selected version">
         <% if (!selected) { %>
           <p>Select a version to inspect its saved content and compare it with the current published site.</p>

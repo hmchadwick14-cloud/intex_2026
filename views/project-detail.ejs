@@ -1,4 +1,4 @@
-<%# Renders the project detail page or reusable view fragment. %>
+<%# Renders the project detail page. %>
 
 <%- include('partials/header', { page: 'projects', title: project.name + ' | University Projects | SR&CA' }) %>
 <section class="content-section project-detail">
@@ -20,6 +20,7 @@
     </aside>
   </div>
   <% if (related.length) { %>
+    <%# Related projects help visitors continue exploring the same work area. %>
     <section class="project-related" aria-labelledby="related-heading">
       <h2 id="related-heading">More <%= project.pillarname %> projects</h2>
       <ul>

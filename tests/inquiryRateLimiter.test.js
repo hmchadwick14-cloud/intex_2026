@@ -1,4 +1,4 @@
-// Tests the inquiryRateLimiter behavior.
+// Covers request-window limits and client separation in the inquiry rate limiter.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

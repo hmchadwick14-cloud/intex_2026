@@ -30,25 +30,25 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
   app.use(express.json({ limit: '32kb', type: req => !req.path.endsWith('/image-upload') && !req.path.endsWith('/projects/import') }));
   app.use(express.static(path.join(__dirname, 'public')));
- const isProduction = process.env.NODE_ENV === 'production';
- const sessionOptions = {
-  secret: sessionSecret,
-  // Outside production, use a new cookie name on every server start so a restart
-  // signs everyone out and localhost opens on the public site instead of an old admin session.
-  name: isProduction ? 'connect.sid' : `srca.dev.${crypto.randomBytes(6).toString('hex')}`,
-  resave: false,
-  saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', maxAge: 8 * 60 * 60 * 1000 }
-};
+  const isProduction = process.env.NODE_ENV === 'production';
+  const sessionOptions = {
+    secret: sessionSecret,
+    // Outside production, use a new cookie name on every server start so a restart
+    // signs everyone out and localhost opens on the public site instead of an old admin session.
+    name: isProduction ? 'connect.sid' : `srca.dev.${crypto.randomBytes(6).toString('hex')}`,
+    resave: false,
+    saveUninitialized: false,
+    cookie: { httpOnly: true, sameSite: 'lax', maxAge: 8 * 60 * 60 * 1000 }
+  };
 
-if (isProduction) {
-  sessionOptions.store = new PgSessionStore({
-    conObject: sessionDbConnection,
-    createTableIfMissing: true
-  });
-}
+  if (isProduction) {
+    sessionOptions.store = new PgSessionStore({
+      conObject: sessionDbConnection,
+      createTableIfMissing: true
+    });
+  }
 
-app.use(session(sessionOptions));
+  app.use(session(sessionOptions));
   app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();

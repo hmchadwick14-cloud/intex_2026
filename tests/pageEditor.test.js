@@ -1,4 +1,4 @@
-// Tests the pageEditor behavior.
+// Covers editor validation and project rename behavior before content is saved.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

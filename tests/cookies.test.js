@@ -1,4 +1,4 @@
-// Tests the cookies behavior.
+// Covers consent-cookie parsing, persistence, and secure-cookie behavior.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

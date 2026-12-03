@@ -1,4 +1,4 @@
-// Tests the privacyService behavior.
+// Covers masking personal contact details and removing identifiers from AI input.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

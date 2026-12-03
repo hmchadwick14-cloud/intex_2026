@@ -8,7 +8,7 @@ const {
   verifyTotp, generateSecret, generateURI
 } = require('../services/mfa');
 
-// Route registration groups the endpoints for this feature behind shared database access and middleware.
+// MFA routes enroll factors, verify codes, and manage recovery codes for staff accounts.
 module.exports = function createMfaRoutes(db, key) {
   const router = express.Router();
   const attempts = new Map();

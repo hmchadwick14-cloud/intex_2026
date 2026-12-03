@@ -1,4 +1,4 @@
-<%# Renders the login page or reusable view fragment. %>
+<%# Renders the login page. %>
 
 <%- include('partials/header', { page: 'login', title: (mode === 'register' ? 'Create an account' : 'Sign in') + ' | SR&C' }) %>
 <% const switchLink = target => '/login?' + (target === 'register' ? 'mode=register&' : '') + 'next=' + encodeURIComponent(next); %>
@@ -17,6 +17,7 @@
     <% if (error) { %><p class="notice auth-error" role="alert"><%= error %></p><% } %>
 
     <% if (mode === 'register') { %>
+      <%# Registration and sign-in forms share this page and switch by mode. %>
       <form method="post" action="/register" class="form-card">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="next" value="<%= next %>">

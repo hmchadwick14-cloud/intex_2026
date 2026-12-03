@@ -7,7 +7,7 @@ const conversations = require('../services/conversationService');
 // Partner side of messaging: the /partner/messages page and its reply form.
 // Mounted behind requireUser. Partners only ever see threads on their own submissions,
 // even when the signed-in account is also an admin.
-// Route registration groups the endpoints for this feature behind shared database access and middleware.
+// Partner messaging routes show account threads and support reading and replying.
 module.exports = db => {
   const router = express.Router();
   const messageLimiter = createInquiryRateLimiter({ maxRequests: 30 });

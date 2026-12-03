@@ -1,4 +1,4 @@
-<%# Renders the partner messages page or reusable view fragment. %>
+<%# Renders the partner messages page. %>
 
 <%- include('partials/header', { page: 'partner', title: 'Messages | Your Inquiries | SR&C' }) %>
 <section class="content-section staff-section">
@@ -25,6 +25,7 @@
       </ul>
     </nav>
 
+    <%# Selected conversation and reply form. %>
     <section class="card thread-view" aria-labelledby="thread-title">
       <h3 id="thread-title"><%= selected.title %></h3>
       <p class="muted">Status: <%= selected.status %> · Submitted <%= selected.submittedAt.toISOString().slice(0, 10) %> · <a href="/partner#<%= selected.key %>">View submission</a></p>
