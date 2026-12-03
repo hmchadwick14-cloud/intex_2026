@@ -4,6 +4,11 @@ const pageSlugs = new Set(['home', 'about', 'work', 'impact', 'projects', 'inqui
 const keyPattern = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/;
 const maxEntries = 100;
 const maxValueLength = 10000;
+const publishedContentLockName = 'site-content-published-content';
+
+async function lockPublishedContent(trx) {
+  await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [publishedContentLockName]);
+}
 
 function validPage(page) {
   return page === 'shared' || pageSlugs.has(page);
@@ -144,6 +149,122 @@ async function listDrafts(db, page) {
     .orderBy('page_slug').orderBy('content_key');
 }
 
+async function readPublishedRows(db) {
+  return db('site_page_content').whereNot('published_value', '')
+    .select('page_slug', 'content_key', 'content_type', 'published_value', 'image_alt_text')
+    .orderBy('page_slug').orderBy('content_key');
+}
+
+function snapshotRows(rows) {
+  return rows.map(row => ({
+    page_slug: row.page_slug,
+    content_key: row.content_key,
+    content_type: row.content_type,
+    published_value: row.published_value,
+    image_alt_text: row.image_alt_text || null
+  }));
+}
+
+async function insertSnapshot(trx, userId, versionType, rows, sourceVersionId = null) {
+  const [version] = await trx('site_page_content_version').insert({
+    version_type: versionType,
+    source_version_id: sourceVersionId,
+    created_by_user_id: userId,
+    content_snapshot: JSON.stringify(snapshotRows(rows))
+  }).returning(['version_id', 'created_at']);
+  await trx('audit_log').insert({
+    actor_user_id: userId,
+    action_name: 'site_content_snapshot_created',
+    table_name: 'site_page_content_version',
+    record_key: String(version.version_id),
+    details: { version_type: versionType, source_version_id: sourceVersionId, item_count: rows.length }
+  });
+  return version;
+}
+
+async function ensureBaseline(trx, userId) {
+  // Baseline-only initialization never takes the published-content lock, so this order has no inverse path.
+  await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', ['site-content-version-baseline']);
+  const existing = await trx('site_page_content_version').where({ version_type: 'baseline' }).first('version_id');
+  if (existing) return existing;
+  const rows = await readPublishedRows(trx);
+  return insertSnapshot(trx, userId, 'baseline', rows);
+}
+
+async function ensureBaselineSnapshot(db, userId) {
+  return db.transaction(trx => ensureBaseline(trx, userId));
+}
+
+async function listVersions(db) {
+  return db('site_page_content_version as v')
+    .leftJoin('staff_user as s', 's.userid', 'v.created_by_user_id')
+    .leftJoin('user_account as u', 'u.accountid', 's.userid')
+    .select('v.version_id', 'v.version_type', 'v.source_version_id', 'v.created_at', 'v.content_snapshot',
+      db.raw("NULLIF(trim(concat_ws(' ', u.userfirstname, u.userlastname)), '') as admin_name"))
+    .orderBy('v.created_at', 'desc').orderBy('v.version_id', 'desc');
+}
+
+async function getVersion(db, versionId) {
+  return db('site_page_content_version as v')
+    .leftJoin('staff_user as s', 's.userid', 'v.created_by_user_id')
+    .leftJoin('user_account as u', 'u.accountid', 's.userid')
+    .where('v.version_id', versionId)
+    .select('v.version_id', 'v.version_type', 'v.source_version_id', 'v.created_at', 'v.content_snapshot',
+      db.raw("NULLIF(trim(concat_ws(' ', u.userfirstname, u.userlastname)), '') as admin_name"))
+    .first();
+}
+
+async function restoreVersion(db, userId, versionId) {
+  if (!/^\d+$/.test(String(versionId))) return null;
+  return db.transaction(async trx => {
+    await lockPublishedContent(trx);
+    const target = await trx('site_page_content_version').where({ version_id: versionId }).forUpdate().first();
+    if (!target) return null;
+    const currentRows = await readPublishedRows(trx);
+    await insertSnapshot(trx, userId, 'restore-current', currentRows, target.version_id);
+
+    const restoredRows = Array.isArray(target.content_snapshot) ? target.content_snapshot : JSON.parse(target.content_snapshot);
+    const now = trx.fn.now();
+    const restoredKeys = new Set(restoredRows.map(row => `${row.page_slug}\0${row.content_key}`));
+    for (const row of currentRows) {
+      if (!restoredKeys.has(`${row.page_slug}\0${row.content_key}`)) {
+        await trx('site_page_content').where({ page_slug: row.page_slug, content_key: row.content_key }).update({
+          published_value: '', image_alt_text: null, published_at: now
+        });
+      }
+    }
+    for (const row of restoredRows) {
+      const values = {
+        content_type: row.content_type,
+        published_value: row.published_value,
+        image_alt_text: row.image_alt_text || null,
+        published_at: now
+      };
+      const existing = await trx('site_page_content').where({ page_slug: row.page_slug, content_key: row.content_key }).forUpdate().first('content_id');
+      if (existing) {
+        await trx('site_page_content').where({ content_id: existing.content_id }).update(values);
+      } else {
+        await trx('site_page_content').insert({
+          page_slug: row.page_slug, content_key: row.content_key, ...values, draft_value: null, draft_alt_text: null
+        });
+      }
+    }
+    const afterRows = await readPublishedRows(trx);
+    if (JSON.stringify(snapshotRows(afterRows)) !== JSON.stringify(snapshotRows(restoredRows))) {
+      throw new Error('The restored published content did not match the selected version.');
+    }
+    const restoredVersion = await insertSnapshot(trx, userId, 'restore', afterRows, target.version_id);
+    await trx('audit_log').insert({
+      actor_user_id: userId,
+      action_name: 'site_content_version_restored',
+      table_name: 'site_page_content_version',
+      record_key: String(target.version_id),
+      details: { restored_version_id: restoredVersion.version_id, item_count: afterRows.length }
+    });
+    return { versionId: restoredVersion.version_id, itemCount: afterRows.length };
+  });
+}
+
 async function saveDrafts(db, userId, entries) {
   if (!Array.isArray(entries) || entries.length < 1 || entries.length > maxEntries) {
     return { error: `Submit between 1 and ${maxEntries} edits at a time.` };
@@ -181,14 +302,47 @@ async function saveDrafts(db, userId, entries) {
 async function publishDrafts(db, userId, page) {
   if (!validPage(page) || page === 'shared') return false;
   return db.transaction(async trx => {
+    await lockPublishedContent(trx);
     const drafts = await trx('site_page_content').whereIn('page_slug', ['shared', page]).whereNotNull('draft_value').forUpdate();
     if (!drafts.length) return false;
+    await ensureBaseline(trx, userId);
     const now = trx.fn.now();
     for (const row of drafts) await trx('site_page_content').where({ content_id: row.content_id }).update({
       published_value: row.draft_value, image_alt_text: row.draft_alt_text, draft_value: null,
       draft_alt_text: null, updated_by_user_id: userId, updated_at: now, published_at: now
     });
     await trx('audit_log').insert({ actor_user_id: userId, action_name: 'site_content_published', table_name: 'site_page_content', record_key: page, details: { items: drafts.map(row => ({ page: row.page_slug, key: row.content_key })) } });
+    await insertSnapshot(trx, userId, 'publish', await readPublishedRows(trx));
+    return true;
+  });
+}
+
+async function publishDraftItem(db, userId, page, key) {
+  if (!validPage(page) || typeof key !== 'string' || !keyPattern.test(key) || key.length > 150) return false;
+  return db.transaction(async trx => {
+    await lockPublishedContent(trx);
+    await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [`site-content:${page}:${key}`]);
+    const draft = await trx('site_page_content').where({ page_slug: page, content_key: key }).whereNotNull('draft_value').forUpdate().first();
+    if (!draft) return false;
+    await ensureBaseline(trx, userId);
+    const now = trx.fn.now();
+    await trx('site_page_content').where({ content_id: draft.content_id }).update({
+      published_value: draft.draft_value,
+      image_alt_text: draft.draft_alt_text,
+      draft_value: null,
+      draft_alt_text: null,
+      updated_by_user_id: userId,
+      updated_at: now,
+      published_at: now
+    });
+    await trx('audit_log').insert({
+      actor_user_id: userId,
+      action_name: 'site_content_published',
+      table_name: 'site_page_content',
+      record_key: page,
+      details: { items: [{ page, key }] }
+    });
+    await insertSnapshot(trx, userId, 'publish', await readPublishedRows(trx));
     return true;
   });
 }
@@ -202,6 +356,26 @@ async function discardDrafts(db, userId, page) {
       draft_value: null, draft_alt_text: null, updated_by_user_id: userId, updated_at: trx.fn.now()
     });
     await trx('audit_log').insert({ actor_user_id: userId, action_name: 'site_content_draft_discarded', table_name: 'site_page_content', record_key: page, details: { count: drafts.length } });
+    return true;
+  });
+}
+
+async function discardDraftItem(db, userId, page, key) {
+  if (!validPage(page) || typeof key !== 'string' || !keyPattern.test(key) || key.length > 150) return false;
+  return db.transaction(async trx => {
+    await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [`site-content:${page}:${key}`]);
+    const draft = await trx('site_page_content').where({ page_slug: page, content_key: key }).whereNotNull('draft_value').forUpdate().first('content_id');
+    if (!draft) return false;
+    await trx('site_page_content').where({ content_id: draft.content_id }).update({
+      draft_value: null, draft_alt_text: null, updated_by_user_id: userId, updated_at: trx.fn.now()
+    });
+    await trx('audit_log').insert({
+      actor_user_id: userId,
+      action_name: 'site_content_draft_discarded',
+      table_name: 'site_page_content',
+      record_key: page,
+      details: { items: [{ page, key }] }
+    });
     return true;
   });
 }
@@ -255,4 +429,4 @@ async function storeImage(dataUrl) {
   return publicUrl;
 }
 
-module.exports = { pageSlugs, validPage, readPublished, renderPublishedHtml, listDrafts, saveDrafts, publishDrafts, discardDrafts, storeImage };
+module.exports = { pageSlugs, validPage, readPublished, renderPublishedHtml, listDrafts, readPublishedRows, ensureBaselineSnapshot, listVersions, getVersion, restoreVersion, saveDrafts, publishDrafts, publishDraftItem, discardDrafts, discardDraftItem, storeImage };

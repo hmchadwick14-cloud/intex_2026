@@ -1,0 +1,113 @@
+<%- include('partials/header', { page: 'admin', adminSection: 'site-content', title: 'Site Content | Admin Workspace | SR&C' }) %>
+<section class="content-section staff-section">
+  <div class="site-content-heading">
+    <div>
+      <span class="eyebrow">Staff workspace</span>
+      <h1>Site Content</h1>
+    </div>
+    <a class="button" href="/?edit=1">Edit public site</a>
+  </div>
+  <% if (notice) { %><p class="<%= notice.error ? 'notice' : 'success-notice' %>" role="status"><%= notice.text %></p><% } %>
+  <nav class="admin-tabs" aria-label="Site content views">
+    <a role="tab" aria-selected="<%= view === 'drafts' %>" href="/admin/site-content">Saved drafts</a>
+    <a role="tab" aria-selected="<%= view === 'history' %>" href="/admin/site-content?view=history">Version history</a>
+  </nav>
+
+  <% if (view === 'drafts') { %>
+    <p class="muted">Saved drafts are private until published. Open a page to review its draft in the editor.</p>
+    <% if (!groups.length) { %><p>No saved drafts.</p><% } %>
+    <% groups.forEach(group => { %>
+      <section aria-labelledby="draft-group-<%= group.key %>">
+        <h2 id="draft-group-<%= group.key %>"><%= group.label %></h2>
+        <% group.drafts.forEach(draft => { %>
+          <article class="card list-card">
+            <div class="admin-card-header">
+              <h3><%= draft.content_key %></h3>
+              <span class="status-tag"><%= draft.content_type %></span>
+            </div>
+            <p class="preserve-lines"><%= (draft.content_type === 'image' ? draft.draft_value + (draft.draft_alt_text ? ` — ${draft.draft_alt_text}` : '') : draft.draft_value).slice(0, 400) %><%= draft.draft_value.length > 400 ? '…' : '' %></p>
+            <details class="admin-card-details">
+              <summary>Original value</summary>
+              <% if (draft.published_value) { %>
+                <p class="preserve-lines"><%= draft.published_value %></p>
+                <% if (draft.content_type === 'image') { %><p>Image alt text: <%= draft.image_alt_text || '(no alt text)' %></p><% } %>
+              <% } else { %>
+                <p class="muted">No previously published database value; the page’s original template content remains in place.</p>
+              <% } %>
+            </details>
+            <p class="muted">Last changed by <%= draft.admin_name || 'Unknown admin' %> · <time datetime="<%= draft.updated_at.toISOString() %>"><%= draft.updated_at.toISOString().slice(0, 16).replace('T', ' ') %> UTC</time></p>
+            <div class="admin-card-actions">
+              <a class="button button-small" href="<%= draft.editorPath %>?edit=1">Open in editor</a>
+              <form method="post" action="/admin/site-content/publish-draft" data-confirm="Publish this draft now? It will immediately be visible to all visitors.">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="page" value="<%= draft.page_slug %>">
+                <input type="hidden" name="key" value="<%= draft.content_key %>">
+                <button type="submit" class="button-small">Publish draft</button>
+              </form>
+              <form method="post" action="/admin/site-content/discard-draft" data-confirm="Discard this draft? Its published content will stay unchanged.">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="page" value="<%= draft.page_slug %>">
+                <input type="hidden" name="key" value="<%= draft.content_key %>">
+                <button type="submit" class="button-small button-danger">Discard draft</button>
+              </form>
+            </div>
+          </article>
+        <% }) %>
+      </section>
+    <% }) %>
+  <% } else { %>
+    <p class="muted">Each version contains the published page-editor content, including shared header and footer content. Operational records are not included.</p>
+    <% if (!versions.length) { %><p>No versions have been recorded yet.</p><% } %>
+    <div class="messages-layout">
+      <nav class="thread-list" aria-label="Published content versions">
+        <ul>
+          <% versions.forEach(version => {
+            const labels = { baseline: 'Initial baseline', publish: 'Publish', 'restore-current': 'Restore backup', restore: 'Restore' };
+          %>
+            <li><a href="/admin/site-content?view=history&amp;version=<%= version.version_id %>" <%- selected && String(selected.version_id) === String(version.version_id) ? 'aria-current="page"' : '' %>>
+              <strong><%= labels[version.version_type] || version.version_type %></strong>
+              <span class="muted"><time datetime="<%= version.created_at.toISOString() %>"><%= version.created_at.toISOString().slice(0, 16).replace('T', ' ') %> UTC</time></span>
+              <span class="muted"><%= version.admin_name || 'Unknown admin' %> · <%= version.content_snapshot.length %> fields</span>
+            </a></li>
+          <% }) %>
+        </ul>
+      </nav>
+      <section class="card thread-view" aria-label="Selected version">
+        <% if (!selected) { %>
+          <p>Select a version to inspect its saved content and compare it with the current published site.</p>
+        <% } else { %>
+          <% const labels = { baseline: 'Initial baseline', publish: 'Publish', 'restore-current': 'Restore backup', restore: 'Restore' }; %>
+          <h2><%= labels[selected.version_type] || selected.version_type %></h2>
+          <p class="muted">Saved by <%= selected.admin_name || 'Unknown admin' %> · <time datetime="<%= selected.created_at.toISOString() %>"><%= selected.created_at.toISOString().slice(0, 16).replace('T', ' ') %> UTC</time></p>
+          <% if (selected.source_version_id) { %><p class="muted">Related version: <a href="/admin/site-content?view=history&amp;version=<%= selected.source_version_id %>">#<%= selected.source_version_id %></a></p><% } %>
+          <h3>Differences from current published content</h3>
+          <% if (!differences.length) { %><p>No fields differ from the current published site.</p><% } else { %>
+            <ul>
+              <% differences.forEach(change => { %>
+                <li><strong><%= change.page === 'shared' ? 'Shared' : change.page %> · <%= change.key %></strong> (<%= change.type %>)<br>
+                  <span class="muted">Saved: <span class="preserve-lines"><%= change.savedValue.slice(0, 300) %></span> · Current: <span class="preserve-lines"><%= change.currentValue.slice(0, 300) %></span>
+                  <% if (change.type === 'image') { %><br>Saved alt text: <%= change.savedAlt %> · Current alt text: <%= change.currentAlt %><% } %></span>
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+          <h3>Saved content (<%= savedRows.length %> fields)</h3>
+          <% if (!savedRows.length) { %><p>This snapshot contains no published page content.</p><% } %>
+          <% savedRows.forEach(row => { %>
+            <details class="card admin-card-details">
+              <summary><%= row.page_slug === 'shared' ? 'Shared' : row.page_slug %> · <%= row.content_key %> (<%= row.content_type %>)</summary>
+              <p class="preserve-lines"><%= row.published_value %></p>
+              <% if (row.image_alt_text) { %><p>Image alt text: <%= row.image_alt_text %></p><% } %>
+            </details>
+          <% }) %>
+          <form method="post" action="/admin/site-content/<%= selected.version_id %>/restore" data-confirm="Restore this version now? It will immediately replace the site's published page content. Pending drafts will remain saved and unpublished.">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="button-small">Restore this version</button>
+          </form>
+          <p class="muted">Restoring leaves pending drafts untouched; they remain unpublished.</p>
+        <% } %>
+      </section>
+    </div>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

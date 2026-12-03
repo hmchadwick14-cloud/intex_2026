@@ -102,6 +102,7 @@ if (typeof document !== 'undefined') (() => {
     <div class="actions"><button type="button" class="button-small" data-save disabled>Save draft</button>
       <button type="button" class="button-small" data-publish>Publish drafts</button>
       <button type="button" class="button-small button-light" data-discard>Discard drafts</button>
+      <a class="button button-small button-light" href="/admin/site-content">Site Content</a>
       <button type="button" class="button-small button-light" data-exit>Exit editor</button></div></div>
     <p class="page-editor-status" role="status"></p><div class="page-editor-fields" data-fields></div>
     <section class="page-editor-fields" data-legacy-import hidden aria-label="Import browser edits"></section>`;
