@@ -288,10 +288,18 @@ async function saveDrafts(db, userId, entries) {
         updated_by_user_id: userId,
         updated_at: trx.fn.now()
       };
-      if (found) await trx('site_page_content').where({ content_id: found.content_id }).update(values);
-      else await trx('site_page_content').insert({
-        // Empty published content is ignored by readers until this first draft is published.
-        page_slug: entry.page, content_key: entry.key, published_value: '', image_alt_text: null, ...values
+      const originalValues = typeof entry.original === 'string' ? {
+        published_value: entry.original,
+        image_alt_text: entry.type === 'image' ? (entry.originalAlt || null) : null
+      } : null;
+      if (found) {
+        // Older drafts may have been saved before their template value was retained.
+        const missingOriginal = found.published_value === '' && originalValues;
+        await trx('site_page_content').where({ content_id: found.content_id }).update({ ...values, ...(missingOriginal || {}) });
+      } else await trx('site_page_content').insert({
+        page_slug: entry.page, content_key: entry.key,
+        published_value: originalValues?.published_value ?? '', image_alt_text: originalValues?.image_alt_text ?? null,
+        ...values
       });
     }
     await trx('audit_log').insert({ actor_user_id: userId, action_name: 'site_content_draft_saved', table_name: 'site_page_content', record_key: 'batch', details: { items: entries.map(({ page, key }) => ({ page, key })) } });
