@@ -1,5 +1,6 @@
 // Implements the browser-side admin field reports interactions.
 
+//This gets the elemets for the field reports pop up on the admin page
 (() => {
   const form = document.querySelector('[data-field-project-create]');
   const status = form?.querySelector('[data-field-project-status]');
@@ -28,6 +29,7 @@
     if (!response.ok) throw new Error(data.error || data.message || `Request failed (${response.status}).`);
     return data;
   };
+  //this filters the cards based on the input from the admin
   const filterCards = (inputSelector, listSelector) => {
     const input = document.querySelector(inputSelector), list = document.querySelector(listSelector);
     if (!input || !list) return;
@@ -48,6 +50,7 @@
     if (consent.withdrawn) flags.push('withdrawn');
     return `${consent.obtained ? 'consent obtained' : 'consent not confirmed'}${flags.length ? ` · ${flags.join(' · ')}` : ''}`;
   };
+  //this renders the field projects for the admin page
   const render = async () => {
     const data = await request('/api/admin/field-reports');
     currentWorkers = data.workers;
@@ -57,6 +60,7 @@
       form.elements.workerId.innerHTML = '<option value="">Assign later with a report request</option>' + data.workers.map(worker =>
         `<option value="${escape(worker.id)}">${escape(`${worker.firstName} ${worker.lastName}`.trim())}</option>`).join('');
     }
+    
     const projectList = document.querySelector('[data-field-project-list]');
     if (projectList) projectList.innerHTML = data.projects.map(project => `
       <article class="card list-card" data-search-card>
@@ -75,10 +79,13 @@
         <p><strong>Project:</strong> ${escape(task.projectName)} · <strong>Due:</strong> ${escape(String(task.dueDate).slice(0, 10))}</p>
         <p><strong>Assigned to:</strong> ${escape(task.worker || 'Unassigned')} · <strong>Status:</strong> ${escape(task.status)}</p>
         <details><summary>Instructions (${task.items.length})</summary>${task.items.length ? `<ul>${task.items.map(item => `<li>${item.complete ? 'Complete: ' : ''}${escape(item.text)}</li>`).join('')}</ul>` : '<p>No instructions attached.</p>'}</details>
+              
         <div class="actions"><button type="button" class="button-small" data-edit-field-task="${escape(task.id)}" data-task-name="${escape(task.name)}" data-task-due="${escape(String(task.dueDate).slice(0, 10))}">Edit report</button>
           <button type="button" class="button-small button-light" data-assign-field-report="${escape(task.id)}" data-worker-id="${escape(task.workerId || '')}" data-report-name="${escape(task.name)}">Assign report</button></div>
       </article>`).join('') || '<p>No field reports assigned yet.</p>';
-    const entryList = document.querySelector('[data-field-entry-list]');
+    
+    // this gets the field report entries from the field app and renders them on the admin page
+      const entryList = document.querySelector('[data-field-entry-list]');
     if (entryList) entryList.innerHTML = data.entries.map(entry => {
       const metrics = entry.metrics.length ? `<dl>${entry.metrics.map(metric => `<dt>${escape(metric.name)}</dt><dd>${escape(metric.value)} ${escape(metric.unit || metric.currency || '')}</dd>`).join('')}</dl>` : '<p>No impact metrics recorded.</p>';
       const location = [entry.community, entry.province, entry.island].filter(Boolean).join(', ') ||
@@ -167,6 +174,7 @@
     event.preventDefault();
     const message = taskEditForm.querySelector('[data-field-task-edit-status]');
     message.textContent = 'Saving report…';
+    //this will assign a report to a field worker
     try {
       await request(`/api/admin/field-reports/tasks/${taskEditForm.elements.taskId.value}`, 'PATCH', {
         name: taskEditForm.elements.name.value, dueDate: taskEditForm.elements.dueDate.value
@@ -201,6 +209,7 @@
       buttons.forEach(button => { button.disabled = false; });
     }
   };
+  //this will submit the form to assign a field report to a worker
   assignmentForm?.addEventListener('submit', event => {
     event.preventDefault();
     if (assignmentForm.reportValidity()) saveAssignment(assignmentForm.elements.workerId.value);

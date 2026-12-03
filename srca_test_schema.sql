@@ -769,27 +769,12 @@ ALTER TABLE public.site_page_content_version ALTER COLUMN version_id ADD GENERAT
 
 
 --
--- Name: staff_mfa_factor; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.staff_mfa_factor (
-    staff_user_id integer NOT NULL,
-    encrypted_totp_secret text,
-    verified_at timestamp without time zone,
-    recovery_codes_hash text,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    last_totp_step bigint
-);
-
-
---
 -- Name: staff_user; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.staff_user (
     userid integer NOT NULL,
-    staffrole character varying(40) NOT NULL,
-    mfa_enabled boolean DEFAULT false NOT NULL
+    staffrole character varying(40) NOT NULL
 );
 
 
@@ -1207,14 +1192,6 @@ ALTER TABLE ONLY public.site_page_content
 
 ALTER TABLE ONLY public.site_page_content_version
     ADD CONSTRAINT site_page_content_version_pkey PRIMARY KEY (version_id);
-
-
---
--- Name: staff_mfa_factor staff_mfa_factor_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.staff_mfa_factor
-    ADD CONSTRAINT staff_mfa_factor_pkey PRIMARY KEY (staff_user_id);
 
 
 --
@@ -1761,14 +1738,6 @@ ALTER TABLE ONLY public.site_page_content_version
 
 ALTER TABLE ONLY public.site_page_content_version
     ADD CONSTRAINT site_page_content_version_source_version_id_fkey FOREIGN KEY (source_version_id) REFERENCES public.site_page_content_version(version_id);
-
-
---
--- Name: staff_mfa_factor staff_mfa_factor_staff_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.staff_mfa_factor
-    ADD CONSTRAINT staff_mfa_factor_staff_user_id_fkey FOREIGN KEY (staff_user_id) REFERENCES public.staff_user(userid) ON DELETE CASCADE;
 
 
 --

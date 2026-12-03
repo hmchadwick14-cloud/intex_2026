@@ -12,6 +12,7 @@
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);
+  //this turns the code into readable commands
   const description = entry => {
     const details = entry.details || {};
     const name = details.name ? ` “${details.name}”` : '';
@@ -41,6 +42,7 @@
       pageLabel.textContent = `Page ${data.page} of ${data.pages}`;
       previous.disabled = data.page <= 1;
       next.disabled = data.page >= data.pages;
+      //this renders the list of audit entries
       list.innerHTML = data.entries.map(entry => {
         const when = new Date(entry.timestamp);
         const validTimestamp = !Number.isNaN(when.getTime());

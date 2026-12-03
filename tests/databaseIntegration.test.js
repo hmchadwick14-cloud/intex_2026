@@ -10,8 +10,7 @@ test('database-backed accounts, submissions, and authorization', { skip: process
   assert.equal(process.env.PGPORT || '5432', '5432', 'Write tests require port 5432');
   const db = require('../services/database');
   const { createApp } = require('../index');
-  const mfaKey = crypto.randomBytes(32).toString('base64');
-  const server = createApp({ sessionSecret: crypto.randomBytes(32).toString('hex'), mfaEncryptionKey: mfaKey }).listen(0, '127.0.0.1');
+  const server = createApp({ sessionSecret: crypto.randomBytes(32).toString('hex') }).listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   const suffix = crypto.randomBytes(12).toString('hex');
@@ -51,33 +50,6 @@ test('database-backed accounts, submissions, and authorization', { skip: process
       },
       get cookie() { return cookie; }
     };
-  }
-
-  async function enrollAdmin(browser, email, password) {
-    const { generate } = require('otplib');
-    await browser.get('/login');
-    const login = await browser.post('/login', { email, password, next: '/admin/records' });
-    assert.equal(login.response.status, 302);
-    assert.equal(login.response.headers.get('location'), '/mfa');
-    assert.equal((await browser.get('/api/admin/inquiries')).response.status, 401);
-    const setup = await browser.get('/mfa');
-    assert.match(setup.body, /Google Authenticator/);
-    assert.match(setup.body, /data:image\/png;base64,/);
-    const secret = setup.body.match(/Setup key: <strong>([A-Z2-7]+)<\/strong>/)[1];
-    assert.equal((await browser.post('/mfa', { code: 'invalid' })).response.status, 401);
-    const code = await generate({ secret });
-    const pendingCookie = browser.cookie;
-    const confirm = await browser.post('/mfa', { code });
-    assert.equal(confirm.response.headers.get('location'), '/mfa-recovery');
-    assert.notEqual(browser.cookie, pendingCookie);
-    assert.equal((await fetch(base + '/admin/records', { headers: { cookie: pendingCookie }, redirect: 'manual' })).status, 302);
-    const recovery = await browser.get('/mfa-recovery');
-    const codes = [...recovery.body.matchAll(/<code>([a-f0-9]{20})<\/code>/g)].map(match => match[1]);
-    assert.equal(codes.length, 10);
-    assert.equal((await browser.post('/mfa-recovery', {})).response.headers.get('location'), '/admin/records');
-    assert.equal((await browser.get('/mfa-recovery')).response.status, 302);
-    assert.equal((await browser.get('/admin/records')).response.status, 200);
-    return { secret, code, codes };
   }
 
   try {
@@ -125,52 +97,9 @@ test('database-backed accounts, submissions, and authorization', { skip: process
     const provisionedEmail = `test-${suffix}-admin@example.invalid`;
     accountIds.push(await provisionAdmin(db, { ...register, email: provisionedEmail }));
     const provisionedAdmin = client();
-    const factor = await enrollAdmin(provisionedAdmin, provisionedEmail, register.password);
-    const storedFactor = await db('staff_mfa_factor').where('staff_user_id', accountIds[2]).first();
-    assert.notEqual(storedFactor.encrypted_totp_secret, factor.secret);
-    assert.ok(!storedFactor.recovery_codes_hash.includes(factor.codes[0]));
-    const { encryptSecret, parseEncryptionKey } = require('../services/mfa');
-    await db('staff_mfa_factor').where('staff_user_id', accountIds[2])
-      .update({ encrypted_totp_secret: encryptSecret(factor.secret, crypto.randomBytes(32), accountIds[2]) });
-    assert.equal((await provisionedAdmin.get('/admin/records')).response.status, 302);
     await provisionedAdmin.get('/login');
-    await provisionedAdmin.post('/login', { email: provisionedEmail, password: register.password });
-    await provisionedAdmin.get('/mfa');
-    const unavailable = await provisionedAdmin.post('/mfa', { code: factor.code });
-    assert.equal(unavailable.response.status, 503);
-    assert.match(unavailable.body, /Authenticator temporarily unavailable/);
-    assert.equal((await provisionedAdmin.post('/mfa', { code: factor.codes[9] })).response.status, 302);
+    assert.equal((await provisionedAdmin.post('/login', { email: provisionedEmail, password: register.password })).response.status, 302);
     assert.equal((await provisionedAdmin.get('/admin/records')).response.status, 200);
-    await db('staff_mfa_factor').where('staff_user_id', accountIds[2])
-      .update({ encrypted_totp_secret: encryptSecret(factor.secret, parseEncryptionKey(mfaKey), accountIds[2]) });
-    assert.equal((await provisionedAdmin.get('/admin/records')).response.status, 302, 'Changed factor invalidates existing sessions');
-    await provisionedAdmin.get('/login');
-    assert.equal((await provisionedAdmin.post('/login', { email: provisionedEmail, password: register.password })).response.headers.get('location'), '/mfa');
-    await provisionedAdmin.get('/mfa');
-    assert.equal((await provisionedAdmin.post('/mfa', { code: factor.code })).response.status, 401, 'TOTP cannot be reused');
-    assert.equal((await provisionedAdmin.post('/mfa', { code: factor.codes[0] })).response.status, 302);
-    await provisionedAdmin.get('/admin/records');
-    await provisionedAdmin.post('/logout', {});
-    await provisionedAdmin.get('/login');
-    await provisionedAdmin.post('/login', { email: provisionedEmail, password: register.password });
-    await provisionedAdmin.get('/mfa');
-    assert.equal((await provisionedAdmin.post('/mfa', { code: factor.codes[0] })).response.status, 401, 'Recovery codes are single use');
-    const nextCode = await require('otplib').generate({ secret: factor.secret, epoch: Math.floor(Date.now() / 1000) + 30 });
-    assert.equal((await provisionedAdmin.post('/mfa', { code: nextCode })).response.status, 302);
-    assert.equal((await provisionedAdmin.get('/admin/records')).response.status, 200);
-    await provisionedAdmin.post('/logout', {});
-    await provisionedAdmin.get('/login');
-    await provisionedAdmin.post('/login', { email: provisionedEmail, password: register.password });
-    await provisionedAdmin.get('/mfa');
-    for (let i = 0; i < 5; i++) {
-      assert.equal((await provisionedAdmin.post('/mfa', { code: 'invalid' })).response.status, 401);
-    }
-    const anotherSession = client();
-    await anotherSession.get('/login');
-    await anotherSession.post('/login', { email: provisionedEmail, password: register.password });
-    await anotherSession.get('/mfa');
-    assert.equal((await anotherSession.post('/mfa', { code: factor.codes[1] })).response.status, 429);
-    assert.equal((await anotherSession.get('/api/admin/inquiries')).response.status, 401);
 
     await a.get('/inquiry');
     const inquiry = { type: 'Other', country: 'Canada', representingOrganization: 'No', message: `Private inquiry ${suffix}`,
@@ -199,9 +128,7 @@ test('database-backed accounts, submissions, and authorization', { skip: process
       assert.equal((await a.get(path)).response.status, 403, `Regular user must be denied ${path}`);
     }
     await db('staff_user').insert({ userid: accountIds[1], staffrole: 'admin' });
-    assert.equal((await b.get('/admin/records')).response.status, 302, 'Promotion requires a new MFA sign-in');
-    await enrollAdmin(b, emails[1], register.password);
-    assert.equal((await b.get('/admin/records')).response.status, 200);
+    assert.equal((await b.get('/admin/records')).response.status, 200, 'Admin permissions reflect the current database role');
     assert.equal((await b.get('/admin/board')).response.status, 200);
     assert.equal((await b.get('/admin/inquiries')).response.status, 200);
     assert.equal((await b.get('/admin/businesses')).response.status, 200);
@@ -278,7 +205,7 @@ test('database-backed accounts, submissions, and authorization', { skip: process
     assert.equal((await b.get('/api/admin/applications')).response.status, 403);
 
     await db('staff_user').insert({ userid: accountIds[0], staffrole: 'admin' });
-    assert.equal((await a.get('/admin/records')).response.status, 302, 'Promotion cannot use a password-only session');
+    assert.equal((await a.get('/admin/records')).response.status, 200, 'Admin permissions reflect the current database role');
     await db('staff_user').where('userid', accountIds[0]).update({ staffrole: 'staff' });
     await a.get('/login');
     assert.equal((await a.post('/login', { email: emails[0], password: 'wrong-password', next: '/service' })).response.status, 401);

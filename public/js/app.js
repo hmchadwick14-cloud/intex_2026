@@ -1,7 +1,7 @@
 // Implements the browser-side app interactions.
 
 const pillars = ['Education', 'Basic Human Needs', 'Job Creation'];
-
+//this shows the pillar sections after the respective pillar button is clicked
 const pillarButtons = document.querySelectorAll('[data-open-pillar]');
 if (pillarButtons.length) {
   const pillarSections = document.querySelectorAll('.pillar-detail');
@@ -44,7 +44,7 @@ const migrateLocalProjects = () => {
       fieldProjects.push(entry);
       fieldByName.set(name, entry);
     }
-  });
+  });//this section links tasks to field projects
   const tasks = oldTasks.map(task => ({ ...task, fieldProjectId: task.fieldProjectId || fieldByName.get(task.project)?.id }));
   const records = oldRecords.map(record => ({ ...record, fieldProjectId: record.fieldProjectId || fieldByName.get(record.project)?.id }));
   const applications = read('applications', []);
@@ -63,7 +63,7 @@ const records = read('records', []);
 const tasks = read('tasks', []);
 const inquiries = read('inquiries', []);
 const applicationsData = read('applications', []);
-
+//this section handles the password for input fields on the admin page
 document.querySelectorAll('[data-password-toggle]').forEach(container => {
   const checkbox = container.querySelector('input[type="checkbox"]');
   const password = document.getElementById(checkbox.getAttribute('aria-controls'));
@@ -103,7 +103,7 @@ if (adminTablist) {
     adminTabs[index].focus();
   });
   window.addEventListener('hashchange', () => activateAdminTab(tabForHash() || adminTabs[0], false));
-}
+}//this section allows for navigation between tabs in the admin page
 document.querySelectorAll('[data-edit-draft-project]').forEach(button => {
   button.addEventListener('click', event => {
     event.preventDefault();
@@ -114,7 +114,7 @@ document.querySelectorAll('[data-edit-draft-project]').forEach(button => {
     card.querySelector('.project-form select[name="status"]')?.focus();
   });
 });
-
+//this section displays pillar and impact metrics for approved records
 document.querySelectorAll('[data-pillar-metrics-output]').forEach(container => {
     const pillar = container.dataset.pillarMetricsOutput;
     const approved = records.filter(record => record.status === 'Approved' && record.pillar === pillar);
@@ -145,7 +145,7 @@ document.querySelectorAll('[data-university-pillar-options]').forEach(select => 
 document.querySelectorAll('[data-field-pillar-options]').forEach(select => {
   select.innerHTML = pillars.map(pillar => `<option>${pillar}</option>`).join('');
 });
-
+//this is the event listener for inquiry links
 document.addEventListener('click', event => {
   const link = event.target.closest('a[href="/inquiry"], a[href="/apply"]');
   if (link && !['/inquiry', '/apply'].includes(window.location.pathname)) sessionStorage.setItem('inquirySource', window.location.pathname);
@@ -169,7 +169,7 @@ const saveInquiryChanges = changes => {
   changes.forEach(({ index, updated }) => { inquiries[index] = updated; });
   return true;
 };
-
+//this validates the business form 
 const businessForm = document.querySelector('#business-form');
 if (businessForm) {
   const users = read('users', []);
@@ -201,7 +201,7 @@ if (businessForm) {
     window.location.reload();
   });
 }
-
+//this builds the country dropdown for selecting countries
 const countryCodes = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DM DO DZ EC EE EG ES ET FI FJ FK FM FO FR GA GB GD GE GF GH GI GL GM GN GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 document.querySelectorAll('[data-country-select]').forEach(country => {
@@ -431,7 +431,7 @@ const formatDate = value => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
 };
-
+//this is the applications section for the university projects. 
 const applications = document.querySelector('[data-applications]');
 if (applications) {
   // Approve / Decline buttons for each submitted idea; the choice is saved to the application's status.

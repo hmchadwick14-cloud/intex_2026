@@ -1,7 +1,7 @@
--- Applies the database schema change for split projects and businesses.
 
--- Run the entire script in one transaction. See PROJECT-MIGRATION.md first.
--- Migration steps apply together so the schema cannot be left partially updated.
+
+
+
 BEGIN;
 
 SET LOCAL search_path = public, pg_catalog;
@@ -13,9 +13,9 @@ CREATE TEMP TABLE project_type_mapping (
   project_type varchar(10) NOT NULL CHECK (project_type IN ('field', 'university'))
 ) ON COMMIT DROP;
 
--- For every legacy project, add exactly one reviewed classification here.
--- Do not classify businesses. Example:
--- INSERT INTO project_type_mapping VALUES (123, 'university'), (456, 'field');
+
+
+
 
 DO $$
 BEGIN

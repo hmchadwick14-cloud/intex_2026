@@ -1,10 +1,12 @@
-// Provides database access application services.
+
 
 const fs = require('node:fs');
 const path = require('node:path');
+//imports knex library for database acces and allows us to query the database
 const knex = require('knex');
 
-// Connection settings come from the environment so local and production databases can differ.
+// This connects us to the database! we used environment variables for the password so that it would 
+//stay secure while sharing with others and using AI for coding.
 const connection = {
   host: process.env.PGHOST || 'localhost',
   port: Number(process.env.PGPORT || 5432),
@@ -13,7 +15,6 @@ const connection = {
   password: process.env.PGPASSWORD
 };
 
-// Production TLS verifies the database server using the bundled CA certificate.
 if (process.env.NODE_ENV === 'production') {
   connection.ssl = {
     ca: fs.readFileSync(

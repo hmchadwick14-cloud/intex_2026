@@ -19,10 +19,11 @@ Visit `http://localhost:8080`. Set `PGHOST`, `PGPORT`, `PGUSER`, and
 match those values; do not put credentials in the repository. The development
 database must have the existing schema, the
 [project application migration](migrations/001_project_application_inquiry_fields.sql),
-[staff MFA migration](migrations/002_staff_mfa_replay_protection.sql),
+[legacy MFA replay-protection migration](migrations/002_staff_mfa_replay_protection.sql),
 [project/business migration](migrations/003_split_projects_and_businesses.sql),
 the [site content migration](migrations/004_site_page_content_drafts.sql),
-and the [site content version migration](migrations/005_site_page_content_versions.sql).
+the [site content version migration](migrations/005_site_page_content_versions.sql),
+and the [MFA removal migration](migrations/006_remove_mfa.sql).
 See [PROJECT-MIGRATION.md](PROJECT-MIGRATION.md) before running migration 003
 on another database. A schema reference is available in
 [srca_test_schema.sql](srca_test_schema.sql).
@@ -38,6 +39,9 @@ version history. The first admin visit to `/admin/site-content` creates an
 initial baseline snapshot automatically; publishing and restoring create
 additional snapshots in their content transaction. Fresh databases should use
 the updated [schema reference](srca_test_schema.sql).
+
+Apply migration 006 to existing databases to remove the unused MFA factor table
+and its account flag. The schema reference no longer includes MFA fields.
 
 Visitors may browse the public pages and published database projects without
 signing in. Registration and sign-in use a password and a server-managed

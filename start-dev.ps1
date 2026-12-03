@@ -5,6 +5,11 @@
 # asks for the database password if it isn't set, and starts the dev server.
 # Run it from the project folder:  .\start-dev.ps1
 
+$appPort = 8080
+if ($env:PORT -match '^\d+$' -and [int]$env:PORT -ge 1 -and [int]$env:PORT -le 65535) {
+  $appPort = [int]$env:PORT
+}
+
 # Set PostgreSQL connection variables
 if ([string]::IsNullOrWhiteSpace($env:PGHOST) -or $env:PGHOST -in @('True', 'False')) { $env:PGHOST = 'localhost' }
 if ([string]::IsNullOrWhiteSpace($env:PGPORT) -or $env:PGPORT -notmatch '^\d+$' -or [int]$env:PGPORT -lt 1 -or [int]$env:PGPORT -gt 65535) { $env:PGPORT = '5432' }

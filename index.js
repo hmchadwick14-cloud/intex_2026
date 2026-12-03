@@ -1,5 +1,15 @@
-// Configures the Express application, middleware, routes, and server startup.
+//For the 403 comments:
+/*
+  comments in this file explain our library imports, setting up ejs files, 
+  body parsing, express session, session middleware, user and admin login process,
+  checking login credentials against a database, as well as a get and post route.
 
+  for knex and connection to the database look in services/database
+
+  there are also some specific ejs notes on in /views/admin-messages.ejs
+*/
+
+//this brings in the required libraries for the website, and assigns them to variables
 const express = require('express');
 const session = require('express-session');
 const PgSessionStore = require('connect-pg-simple')(session);
@@ -21,20 +31,25 @@ const pageContent = require('./services/pageContentService');
 const createPartnerMessageRoutes = require('./routes/partnerMessageRoutes');
 const conversations = require('./services/conversationService');
 
-// Application construction: configure shared middleware and page-wide request context.
 function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
   if (!sessionSecret || sessionSecret.length < 32) throw new Error('Set SESSION_SECRET to at least 32 characters.');
   const app = express();
+  //this allows us to use ejs and puts our pages in the views folder
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
+  //the .urlencoded means that the server can read url encoded data. 
+  //the extended:false means the server will not parse nested objects
+  //the limit restricts the size of the objects that can be sent in the request
+  //this is how we set up the body parsing for incoming requests
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
   app.use(express.json({ limit: '32kb', type: req => !req.path.endsWith('/image-upload') && !req.path.endsWith('/projects/import') }));
   app.use(express.static(path.join(__dirname, 'public')));
+
+  //this sets up the session for the app. it configures the session secret and cookie settings
   const isProduction = process.env.NODE_ENV === 'production';
   const sessionOptions = {
     secret: sessionSecret,
-    // Outside production, use a new cookie name on every server start so a restart
-    // signs everyone out and localhost opens on the public site instead of an old admin session.
+
     name: isProduction ? 'connect.sid' : `srca.dev.${crypto.randomBytes(6).toString('hex')}`,
     resave: false,
     saveUninitialized: false,
@@ -47,7 +62,7 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
       createTableIfMissing: true
     });
   }
-
+// this applies the session middleware to the app
   app.use(session(sessionOptions));
   app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -79,6 +94,8 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
     if (!req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(32).toString('hex');
     res.locals.csrfToken = req.session.csrfToken;
     res.locals.currentUser = null;
+    //this checks if the user is logged in using accountId, which is stored in the session
+    //This is similar to the 403 isLoggedIn we used in class
     if (req.session.accountId) {
       const account = await db('user_account as u')
         .leftJoin('staff_user as s', 's.userid', 'u.accountid')
@@ -107,9 +124,15 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
 
   // Limit repeated registration and sign-in attempts.
   const authLimiter = createInquiryRateLimiter({ maxRequests: 20 });
+
+  //this is a get route that will render the login page
+  //it also passes parameters to the page for rendering
   app.get('/login', (req, res) => res.render('login', {
     error: null, next: safeNext(req.query.next), mode: req.query.mode === 'register' ? 'register' : 'login', values: {}
   }));
+  //this is a post route for registering a new user
+  // it checks if the account details are valid and meet requirements, 
+  //then adds the user to teh database if the checks all pass
   app.post('/register', authLimiter, async (req, res) => {
     const firstName = String(req.body.firstName || '').trim();
     const lastName = String(req.body.lastName || '').trim();
@@ -138,6 +161,9 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
       res.redirect(next);
     });
   });
+  //this is the authentication for logging in, and making an account
+  //it queries the database to check if the user exists and if credentials are correct
+  
   app.post('/login', authLimiter, async (req, res) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = typeof req.body.password === 'string' && req.body.password.length <= 128 ? req.body.password : '';
@@ -145,6 +171,7 @@ function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
     const account = await db('user_account as u').leftJoin('staff_user as s', 'u.accountid', 's.userid')
       .select('u.accountid', 'u.passwordhash', 'u.accountisactive', 's.staffrole')
       .whereRaw('lower(u.useremail) = ?', [email]).first();
+      //if the credentials are valid then the user is successfully logged in
     const valid = await verifyPassword(password, account && account.passwordhash);
     if (!account || !valid || !account.accountisactive) {
       return res.status(401).render('login', { error: 'Sign-in failed. Check your credentials.', next, mode: 'login', values: { email } });

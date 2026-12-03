@@ -1,4 +1,8 @@
 // IS 403 REQUIREMENT: COOKIES
+//cookies using express session are located in index.js. 
+//these cookies are just used to manage user consent
+
+
 // The cookie_notice cookie remembers for 180 days that a visitor closed the
 // notice. The server also uses connect.sid for sessions.
 // If you add a cookie, list it in views/partials/cookie-banner.ejs. Ask before

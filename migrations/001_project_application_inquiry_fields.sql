@@ -1,6 +1,6 @@
--- Applies the database schema change for project application inquiry fields.
 
--- Migration steps apply together so the schema cannot be left partially updated.
+
+
 BEGIN;
 
 ALTER TABLE project_application

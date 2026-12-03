@@ -35,6 +35,8 @@
       <p class="muted"><%= selected.title %> · Status: <%= selected.status %> · Submitted <%= selected.submittedAt.toISOString().slice(0, 10) %> · <%= selected.email %></p>
       <% if (!selected.hasAccount) { %><p class="notice">This submission isn't linked to a partner account, so the partner can't see replies here. Email them instead.</p><% } %>
       <% if (!messages.length) { %><p class="muted">No messages yet. Your reply will appear in this conversation.</p><% } %>
+      <%# this has a loop of embedded javascript to make ordered list items
+      for each message we have stored in the messages array.%>
       <ol class="message-list">
         <% messages.forEach(message => { %>
           <li class="message <%= message.fromStaff ? 'message-mine' : 'message-theirs' %>">
@@ -47,11 +49,14 @@
         <% }) %>
       </ol>
       <% if (notice && notice.thread === selected.key) { %><p class="<%= notice.error ? 'notice' : 'muted' %>" role="status"><%= notice.text %></p><% } %>
+      <%# this is a form that replys to the current conversation. %>
       <form method="post" action="/admin/messages" class="form-card message-form">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="kind" value="<%= selected.kind %>">
         <input type="hidden" name="id" value="<%= selected.id %>">
         <label>Reply to <%= selected.partnerName %><textarea name="message" rows="4" maxlength="<%= maxMessageLength %>" required></textarea></label>
+       <%# this is the button that submits the form. when submitted it will run the action,
+       which is calling the /admin/messages post route on the server.%>
         <button type="submit" class="button-small">Send reply</button>
       </form>
     </section>
