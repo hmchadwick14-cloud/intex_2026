@@ -1,3 +1,5 @@
+// Defines HTTP endpoints for multi-factor authentication.
+
 const express = require('express');
 const QRCode = require('qrcode');
 const { createInquiryRateLimiter } = require('../services/inquiryRateLimiter');
@@ -6,6 +8,7 @@ const {
   verifyTotp, generateSecret, generateURI
 } = require('../services/mfa');
 
+// Route registration groups the endpoints for this feature behind shared database access and middleware.
 module.exports = function createMfaRoutes(db, key) {
   const router = express.Router();
   const attempts = new Map();

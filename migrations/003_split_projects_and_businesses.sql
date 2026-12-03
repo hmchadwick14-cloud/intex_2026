@@ -1,4 +1,7 @@
+-- Applies the database schema change for split projects and businesses.
+
 -- Run the entire script in one transaction. See PROJECT-MIGRATION.md first.
+-- Migration steps apply together so the schema cannot be left partially updated.
 BEGIN;
 
 SET LOCAL search_path = public, pg_catalog;

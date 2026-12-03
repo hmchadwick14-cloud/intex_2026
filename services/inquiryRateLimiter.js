@@ -1,4 +1,5 @@
 // Limit repeated inquiry submissions to reduce spam.
+// The middleware tracks request windows per client and limits repeated submissions.
 function createInquiryRateLimiter({
     maxRequests = 5,
     windowMs = 15 * 60 * 1000

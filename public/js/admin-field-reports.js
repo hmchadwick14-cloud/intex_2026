@@ -1,3 +1,5 @@
+// Implements the browser-side admin field reports interactions.
+
 (() => {
   const form = document.querySelector('[data-field-project-create]');
   const status = form?.querySelector('[data-field-project-status]');
@@ -127,7 +129,8 @@
   document.querySelector('[data-close-field-task-edit]')?.addEventListener('click', () => taskEditDialog?.close());
   projectEditDialog?.addEventListener('click', event => { if (event.target === projectEditDialog) projectEditDialog.close(); });
   taskEditDialog?.addEventListener('click', event => { if (event.target === taskEditDialog) taskEditDialog.close(); });
-  document.addEventListener('click', event => {
+  // Field report controls gather and submit updates from the administrative interface.
+document.addEventListener('click', event => {
     const button = event.target.closest('[data-edit-field-project]');
     if (!button || !projectEditForm) return;
     projectEditForm.elements.projectId.value = button.dataset.editFieldProject;

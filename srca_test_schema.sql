@@ -1,3 +1,5 @@
+-- Defines the database schema used by the local test database.
+
 --
 -- PostgreSQL database dump
 --

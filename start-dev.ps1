@@ -1,3 +1,5 @@
+# Prepares local database and session settings, then starts the development server.
+
 # INTEX Development Server Startup Script
 # Stops any server already running on the app's port, sets the database settings,
 # asks for the database password if it isn't set, and starts the dev server.

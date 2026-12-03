@@ -1,7 +1,10 @@
+// Provides adminprovisioning application services.
+
 const { hashPassword } = require('./auth');
 
 class AdminSetupError extends Error {}
 
+// Provisioning validates setup details and creates the initial privileged account safely.
 async function provisionAdmin(db, details) {
   const firstName = details.firstName.trim();
   const lastName = details.lastName.trim();

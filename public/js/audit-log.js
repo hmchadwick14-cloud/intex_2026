@@ -1,3 +1,5 @@
+// Implements the browser-side audit log interactions.
+
 (() => {
   const list = document.querySelector('[data-audit-list]');
   const search = document.querySelector('[data-audit-filter]');

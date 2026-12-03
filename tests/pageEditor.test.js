@@ -1,3 +1,5 @@
+// Tests the pageEditor behavior.
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { isSafeImage, isSafeLink, projectError, renameProjects } = require('../public/js/page-editor');

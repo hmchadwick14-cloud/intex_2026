@@ -1,7 +1,10 @@
+// Defines HTTP endpoints for administrative  page content.
+
 const express = require('express');
 const content = require('../services/pageContentService');
 const projects = require('../services/projectService');
 
+// Route registration groups the endpoints for this feature behind shared database access and middleware.
 module.exports = db => {
   const router = express.Router();
 

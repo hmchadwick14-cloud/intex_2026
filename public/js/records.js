@@ -1,8 +1,11 @@
+// Implements the browser-side records interactions.
+
 const collections = {
   users: read('users', []),
   businesses: read('businesses', [])
 };
 
+// Record helpers provide consistent labels and request handling for admin collections.
 const recordLabel = key => key.replace(/([A-Z])/g, ' $1').replace(/^./, char => char.toUpperCase());
 const currentUserId = document.body.dataset.currentUserId;
 const adminAction = async (url, method) => {

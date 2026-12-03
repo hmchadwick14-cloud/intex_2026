@@ -1,3 +1,5 @@
+// Implements the browser-side app interactions.
+
 const pillars = ['Education', 'Basic Human Needs', 'Job Creation'];
 
 const pillarButtons = document.querySelectorAll('[data-open-pillar]');
@@ -11,6 +13,7 @@ if (pillarButtons.length) {
   }));
 }
 
+// Shared browser helpers persist demo state and safely build display values.
 const read = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; }
   catch { return fallback; }
@@ -72,6 +75,7 @@ document.querySelectorAll('[data-password-toggle]').forEach(container => {
 
 const adminTablist = document.querySelector('[data-admin-tabs]');
 const adminTabs = adminTablist ? Array.from(adminTablist.querySelectorAll('[role="tab"]')) : [];
+// Admin navigation and data helpers keep tabs and inquiry records in sync.
 const activateAdminTab = (tab, updateUrl = true) => {
   if (!tab) return;
   adminTabs.forEach(item => {

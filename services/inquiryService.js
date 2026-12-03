@@ -1,4 +1,5 @@
 // Normalize emails to identify repeat contacts consistently.
+// Inquiry helpers normalize contact details and validate submitted form data.
 function normalizeEmail(email) {
     return String(email ?? '').trim().toLowerCase();
 }
@@ -48,6 +49,7 @@ function validateInquiry(inquiry) {
     };
 }
 
+// Export validation and normalization for route handlers and tests.
 module.exports = {
     normalizeEmail,
     findExistingContact,

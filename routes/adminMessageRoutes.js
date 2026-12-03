@@ -1,9 +1,12 @@
+// Defines HTTP endpoints for administrative  partner messages.
+
 const express = require('express');
 const { createInquiryRateLimiter } = require('../services/inquiryRateLimiter');
 const conversations = require('../services/conversationService');
 const { logAdminChange } = require('../services/auditService');
 
 // Staff side of messaging: the /admin/messages page and its reply form. Mounted behind requireAdmin.
+// Route registration groups the endpoints for this feature behind shared database access and middleware.
 module.exports = db => {
   const router = express.Router();
   const messageLimiter = createInquiryRateLimiter({ maxRequests: 60 });

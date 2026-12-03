@@ -1,3 +1,5 @@
+<%# Renders the login page or reusable view fragment. %>
+
 <%- include('partials/header', { page: 'login', title: (mode === 'register' ? 'Create an account' : 'Sign in') + ' | SR&C' }) %>
 <% const switchLink = target => '/login?' + (target === 'register' ? 'mode=register&' : '') + 'next=' + encodeURIComponent(next); %>
 <section class="content-section auth-section">

@@ -1,3 +1,5 @@
+/* Defines the shared visual styles and responsive layout for the site. */
+
 :root {
   /* Ocean, forest and warm gold */
   --ocean:#0f5b73; --green:#3b6342; --gold:#e8b65a;

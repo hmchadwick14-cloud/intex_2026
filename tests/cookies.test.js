@@ -1,3 +1,5 @@
+// Tests the cookies behavior.
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { parseCookie, cookieText } = require('../public/js/cookies');

@@ -7,6 +7,7 @@ const kinds = {
   application: { table: 'project_application', idColumn: 'applicationid', conversationColumn: 'applicationid' }
 };
 
+// Shared validation and lookup helpers constrain which submission threads can be addressed.
 const isValidKind = kind => Object.prototype.hasOwnProperty.call(kinds, kind);
 const isValidId = value => /^[1-9]\d*$/.test(String(value)) && Number(value) <= 2147483647;
 
@@ -31,6 +32,7 @@ async function canAccess(db, user, kind, id) {
   return user.isAdmin || submission.partnerAccountId === user.id;
 }
 
+// Thread readers shape the partner and staff inbox views.
 async function listMessages(db, kind, id) {
   const { conversationColumn } = kinds[kind];
   const rows = await db('submission_conversation as sc')
@@ -145,6 +147,7 @@ async function countAwaitingThreads(db) {
   return rows[0].count;
 }
 
+// Message writes update the thread and its recipient read state together.
 async function postMessage(db, { kind, id, sender, body }) {
   const { conversationColumn } = kinds[kind];
   return db.transaction(async trx => {

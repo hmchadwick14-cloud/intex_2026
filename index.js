@@ -1,3 +1,5 @@
+// Configures the Express application, middleware, routes, and server startup.
+
 const express = require('express');
 const session = require('express-session');
 const PgSessionStore = require('connect-pg-simple')(session);
@@ -19,6 +21,7 @@ const pageContent = require('./services/pageContentService');
 const createPartnerMessageRoutes = require('./routes/partnerMessageRoutes');
 const conversations = require('./services/conversationService');
 
+// Application construction: configure shared middleware and page-wide request context.
 function createApp({ sessionSecret = process.env.SESSION_SECRET } = {}) {
   if (!sessionSecret || sessionSecret.length < 32) throw new Error('Set SESSION_SECRET to at least 32 characters.');
   const app = express();
@@ -102,7 +105,8 @@ app.use(session(sessionOptions));
     next();
   });
 
-  const authLimiter = createInquiryRateLimiter({ maxRequests: 20 });
+  // Account routes validate submitted details before creating or updating sessions.
+const authLimiter = createInquiryRateLimiter({ maxRequests: 20 });
   app.get('/login', (req, res) => res.render('login', {
     error: null, next: safeNext(req.query.next), mode: req.query.mode === 'register' ? 'register' : 'login', values: {}
   }));
@@ -272,4 +276,5 @@ if (require.main === module) {
   createApp().listen(process.env.PORT || 8080, '127.0.0.1', () => console.log(`Server listening on http://localhost:${process.env.PORT || 8080}`));
 }
 
+// Export the factory so tests and the production entry point can create the same app.
 module.exports = { createApp };

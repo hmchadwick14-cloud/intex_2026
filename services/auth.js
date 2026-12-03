@@ -1,9 +1,12 @@
+// Provides authentication application services.
+
 const crypto = require('crypto');
 const { promisify } = require('util');
 
 const scrypt = promisify(crypto.scrypt);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Password helpers keep credential storage and verification consistent.
 async function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const key = await scrypt(password, salt, 64);
@@ -20,6 +23,7 @@ async function verifyPassword(password, hash) {
   return validFormat && crypto.timingSafeEqual(actual, expected);
 }
 
+// Redirect and access helpers constrain navigation and protect privileged routes.
 function safeNext(value) {
   return typeof value === 'string' && /^\/(?!\/)/.test(value) && !value.includes('\\')
     ? value : '/';

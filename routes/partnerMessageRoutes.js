@@ -1,3 +1,5 @@
+// Defines HTTP endpoints for partner partner messages.
+
 const express = require('express');
 const { createInquiryRateLimiter } = require('../services/inquiryRateLimiter');
 const conversations = require('../services/conversationService');
@@ -5,6 +7,7 @@ const conversations = require('../services/conversationService');
 // Partner side of messaging: the /partner/messages page and its reply form.
 // Mounted behind requireUser. Partners only ever see threads on their own submissions,
 // even when the signed-in account is also an admin.
+// Route registration groups the endpoints for this feature behind shared database access and middleware.
 module.exports = db => {
   const router = express.Router();
   const messageLimiter = createInquiryRateLimiter({ maxRequests: 30 });

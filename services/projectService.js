@@ -3,6 +3,7 @@
 
 const publicationStatuses = ['published', 'draft', 'archived'];
 
+// Validation and query helpers centralize project rules used by administrative routes.
 function validateProject(input, pillarIds) {
   const text = value => (typeof value === 'string' ? value.trim() : '');
   const project = {

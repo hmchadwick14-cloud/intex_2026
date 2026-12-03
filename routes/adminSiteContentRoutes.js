@@ -1,3 +1,5 @@
+// Defines HTTP endpoints for administrative  site content.
+
 const express = require('express');
 const content = require('../services/pageContentService');
 
@@ -20,6 +22,7 @@ function compareSnapshot(snapshot, current) {
   }).filter(Boolean).sort((a, b) => a.page.localeCompare(b.page) || a.key.localeCompare(b.key));
 }
 
+// Route registration groups the endpoints for this feature behind shared database access and middleware.
 module.exports = db => {
   const router = express.Router();
 

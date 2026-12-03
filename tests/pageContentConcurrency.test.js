@@ -1,3 +1,5 @@
+// Tests the pageContentConcurrency behavior.
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const content = require('../services/pageContentService');
